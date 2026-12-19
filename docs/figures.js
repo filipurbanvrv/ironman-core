@@ -21,50 +21,50 @@ const KNEEL = { t: 90, ...A(-90), l1: -90, s1: 180, l2: -90, s2: 180, anc: 'knee
 const HINGE = { t: 42, ...A(-90), l1: -78, s1: -96, l2: -78, s2: -96, anc: 'foot1', at: [92, 0] };
 const FSTAND = { t: 90, a1: -80, f1: -85, a2: -100, f2: -95, l1: -86, s1: -90, l2: -94, s2: -90, anc: 'hip', at: [100, 56] };
 const PIKE = { t: -36, ...A(-36), ...L(-122), anc: 'hip', at: [95, 47] };
-const PUSH_DOWN = { t: 8, ...A(200, -16), ...L(188), anc: 'hand1', at: [138, 0] };
-const CHILD = { t: -14, h: -10, ...A(-4, 0), l1: -40, s1: 180, l2: -40, s2: 180, anc: 'hip', at: [78, 22] };
+const PUSH_DOWN = { t: 8, ...A(168, -90), ...L(188), anc: 'hand1', at: [138, 0] };
+const CHILD = { t: -5, h: -30, ...A(-3, 0), l1: -23, s1: 180, l2: -23, s2: 180, anc: 'hip', at: [70, 14] };
 const P = (base, o = {}) => ({ ...base, ...o });
 
 // --- definice všech cviků: v = pohled, k = snímky, d = ms na přechod, hold = ms výdrže, props, hi = zvýraznění ---
 const SPEC = {
   // ZAHŘÁTÍ
   arm_circles: { k: [P(STAND, A(-90)), P(STAND, A(0)), P(STAND, A(90)), P(STAND, A(180)), P(STAND, A(270))], d: 380, hold: 0, wrap: true },
-  windmills: { v: 'front', k: [P(FSTAND, { l1: -62, l2: -118, a1: 0, f1: 0, a2: 180, f2: 180, at: [100, 50] }), P(FSTAND, { t: 28, l1: -62, l2: -118, a1: -75, f1: -80, a2: 105, f2: 105, at: [100, 50] }), P(FSTAND, { l1: -62, l2: -118, a1: 0, f1: 0, a2: 180, f2: 180, at: [100, 50] }), P(FSTAND, { t: 152, l1: -62, l2: -118, a2: -105, f2: -100, a1: 75, f1: 75, at: [100, 50] })], d: 700 },
+  windmills: { cap: 'široký stoj, předklon s rotací: ruka k opačné noze', k: [P(STAND, { l1: -84, s1: -92, l2: -96, s2: -88, a1: 0, f1: 0, a2: 180, f2: 180 }), P(STAND, { t: -2, h: 40, l1: -84, s1: -92, l2: -96, s2: -88, a1: -95, f1: -95, a2: 85, f2: 85 }), P(STAND, { l1: -84, s1: -92, l2: -96, s2: -88, a1: 0, f1: 0, a2: 180, f2: 180 }), P(STAND, { t: -2, h: 40, l1: -84, s1: -92, l2: -96, s2: -88, a2: -95, f2: -95, a1: 85, f1: 85 })], d: 800, hold: 300 },
   tspine_rot_kneel: { k: [P(QUAD, { a1: -110, f1: -30, h: -15 }), P(QUAD, { a1: 85, f1: 160, h: 25, t: 18 })], d: 900, hold: 400 },
   cat_cow: { k: [P(QUAD, { b: 9, h: -45 }), P(QUAD, { b: -7, h: 30 })], d: 1300, hold: 300 },
   worlds_greatest: { k: [P({ t: 35, l1: -12, s1: -90, l2: -150, s2: -155, a1: -75, f1: -95, a2: -62, f2: -85, anc: 'foot1', at: [140, 0] }), P({ t: 40, l1: -12, s1: -90, l2: -150, s2: -155, a1: 95, f1: 95, a2: -62, f2: -85, h: 30, anc: 'foot1', at: [140, 0] })], d: 1100, hold: 500 },
   jumping_jacks: { v: 'front', k: [P(FSTAND, { at: [100, 55] }), P(FSTAND, { a1: 70, f1: 85, a2: 110, f2: 95, l1: -68, s1: -68, l2: -112, s2: -112, at: [100, 58] })], d: 330, hold: 0 },
   inchworm: { k: [P(PIKE), P(HPLANK, { at: [167, 0] })], d: 1200, hold: 400 },
   swim_arm_swings: { k: [P(HINGE, { a1: 42, f1: 42, a2: -130, f2: -140 }), P(HINGE, { a1: -60, f1: -70, a2: 110, f2: 80 }), P(HINGE, { a1: -130, f1: -140, a2: 42, f2: 42 }), P(HINGE, { a1: 110, f1: 80, a2: -60, f2: -70 }), P(HINGE, { a1: 42, f1: 42, a2: -130, f2: -140 })], d: 450, hold: 0, wrap: true },
-  band_dislocates: { k: [P(STAND, A(-60)), P(STAND, A(90)), P(STAND, A(215))], d: 900, hold: 200, props: { bandHands: true } },
+  band_dislocates: { cap: 'široký úchop gumy, paže propnuté', k: [P(STAND, A(-60)), P(STAND, A(90)), P(STAND, A(215))], d: 900, hold: 200 },
 
   // AKTIVACE
   band_pull_apart: { v: 'front', k: [P(FSTAND, { a1: -10, f1: -10, a2: 190, f2: 190, al: 0.35 }), P(FSTAND, { a1: 0, f1: 0, a2: 180, f2: 180 })], d: 800, hold: 300, props: { band: 'hands' } },
-  ytwl_prone: { v: 'front', cap: 'pohled shora, leh na břiše', k: [P(FSTAND, { a1: 60, f1: 60, a2: 120, f2: 120 }), P(FSTAND, { a1: 0, f1: 0, a2: 180, f2: 180 }), P(FSTAND, { a1: -25, f1: 40, a2: 205, f2: 140 }), P(FSTAND, { a1: -70, f1: 20, a2: 250, f2: 160 })], d: 900, hold: 600 },
+  ytwl_prone: { v: 'front', top: true, cap: 'pohled shora, leh na břiše: Y – T – W – L', k: [P(FSTAND, { a1: 60, f1: 60, a2: 120, f2: 120 }), P(FSTAND, { a1: 0, f1: 0, a2: 180, f2: 180 }), P(FSTAND, { a1: -35, f1: 45, a2: 215, f2: 135 }), P(FSTAND, { a1: 0, f1: 90, a2: 180, f2: 90 })], d: 900, hold: 700 },
   scap_pushup: { k: [P(HPLANK, { t: 21, b: -2 }), P(HPLANK, { t: 25, b: 5 })], d: 800, hold: 200 },
   band_er: { v: 'front', k: [P(FSTAND, { f1: -20, fl: 0.35 }), P(FSTAND, { f1: 5, fl: 1 })], d: 900, hold: 300, props: { band: ['hand1', [30, 70]] } },
   band_ir: { v: 'front', k: [P(FSTAND, { f1: 0, fl: 1 }), P(FSTAND, { f1: 175, fl: 0.8 })], d: 900, hold: 300, props: { band: ['hand1', [175, 70]] } },
   wall_slides: { v: 'front', k: [P(FSTAND, { a1: 10, f1: 88, a2: 170, f2: 92 }), P(FSTAND, { a1: 62, f1: 75, a2: 118, f2: 105 })], d: 1200, hold: 300, props: { wallBack: true } },
-  sidelying_er: { cap: 'leh na boku', k: [P(SUP, { t: 180, a2: 175, f2: 100, a1: 0, f1: -80, l1: 0, s1: -20, l2: 0, s2: -20, at: [112, 8] }), P(SUP, { t: 180, a2: 175, f2: 100, a1: 0, f1: 85, l1: 0, s1: -20, l2: 0, s2: -20, at: [112, 8] })], d: 900, hold: 300, props: { db: true } },
-  breathing_9090: { k: [P(SUP, { ...A(-2, 0), l1: 90, s1: 0, l2: 90, s2: 0 }), P(SUP, { ...A(-2, 0), l1: 90, s1: 0, l2: 90, s2: 0, b: 4 })], d: 2200, hold: 600, props: { wall: 158 } },
-  band_face_pull: { k: [P(STAND, A(0)), P(STAND, A(170, 60))], d: 900, hold: 400, props: { band: ['hand1', [190, 100]] } },
+  sidelying_er: { v: 'front', cap: 'leh na boku, loket u těla', k: [P(FSTAND, { t: 180, a1: 0, f1: -90, a2: 175, f2: 140, l1: -4, s1: 4, l2: -4, s2: 4, anc: 'hip', at: [112, 15] }), P(FSTAND, { t: 180, a1: 0, f1: 90, a2: 175, f2: 140, l1: -4, s1: 4, l2: -4, s2: 4, anc: 'hip', at: [112, 15] })], d: 900, hold: 300, props: { db: 1 } },
+  breathing_9090: { cap: 'chodidla na zdi, kolena a kyčle 90°', k: [P(SUP, { ...A(-2, 0), l1: 90, s1: 0, l2: 90, s2: 0 }), P(SUP, { ...A(-2, 0), l1: 90, s1: 0, l2: 90, s2: 0, b: 3 })], d: 2200, hold: 600, props: { wall: 146 } },
+  band_face_pull: { k: [P(STAND, A(0)), P(STAND, A(160, 20))], d: 900, hold: 400, props: { band: ['hand1', [190, 106]] } },
 
   // CORE – ANTI-EXTENZE
   plank: { k: [P(PLANK), P(PLANK, { b: 1.5 })], d: 1500, hold: 500 },
   knee_plank: { k: [P(PLANK, { t: 20, l1: 200, s1: 160, l2: 200, s2: 160 }), P(PLANK, { t: 20, l1: 200, s1: 160, l2: 200, s2: 160, b: 1.5 })], d: 1500, hold: 500 },
   dead_bug: { k: [P(SUP, { l1: 90, s1: 0, l2: 90, s2: 0 }), P(SUP, { a1: 172, f1: 172, l1: 90, s1: 0, l2: 12, s2: 6 }), P(SUP, { l1: 90, s1: 0, l2: 90, s2: 0 }), P(SUP, { a2: 172, f2: 172, l2: 90, s2: 0, l1: 12, s1: 6 })], d: 900, hold: 300, wrap: true },
   band_dead_bug: { k: [P(SUP, { ...A(100), l1: 90, s1: 0, l2: 90, s2: 0 }), P(SUP, { ...A(100), l1: 90, s1: 0, l2: 12, s2: 6 }), P(SUP, { ...A(100), l1: 90, s1: 0, l2: 90, s2: 0 }), P(SUP, { ...A(100), l2: 90, s2: 0, l1: 12, s1: 6 })], d: 900, hold: 300, wrap: true, props: { band: ['hand1', [22, 40]] } },
-  hollow_hold: { k: [P(SUP, { t: 166, b: 3, ...A(172), ...L(14), at: [112, 3] }), P(SUP, { t: 168, b: 3.5, ...A(174), ...L(12), at: [112, 3] })], d: 1500, hold: 400 },
-  hollow_rock: { k: [P(SUP, { t: 155, b: 3, ...A(165), ...L(6), at: [110, 3] }), P(SUP, { t: 172, b: 3, ...A(180), ...L(24), at: [114, 3] })], d: 600, hold: 0 },
+  hollow_hold: { k: [P(SUP, { t: 166, b: 2, ...A(172), ...L(14), at: [112, 9] }), P(SUP, { t: 168, b: 2.4, ...A(174), ...L(12), at: [112, 9] })], d: 1500, hold: 400 },
+  hollow_rock: { k: [P(SUP, { t: 156, b: 2, ...A(166), ...L(6), at: [110, 9] }), P(SUP, { t: 172, b: 2, ...A(180), ...L(24), at: [114, 9] })], d: 600, hold: 0 },
   long_lever_plank: { k: [P(PLANK, { t: 10, a1: -55, a2: -55, ...L(190), at: [150, 2] }), P(PLANK, { t: 10, a1: -55, a2: -55, ...L(190), at: [150, 2], b: 1.5 })], d: 1500, hold: 500 },
   body_saw: { k: [P(PLANK, { at: [140, 2] }), P(PLANK, { t: 9, a1: -45, a2: -45, ...L(189), at: [140, 2] })], d: 1100, hold: 200, props: { towel: true } },
-  ab_rollout_ball: { k: [P(KNEEL, { t: 58, l1: -100, l2: -100, ...A(-35), at: [62, 2] }), P(KNEEL, { t: 18, l1: -150, l2: -150, ...A(8), at: [62, 2] })], d: 1300, hold: 300, props: { ball: true } },
+  ab_rollout_ball: { k: [P(KNEEL, { t: 40, l1: -100, l2: -100, ...A(-55), at: [62, 2] }), P(KNEEL, { t: 15, l1: -150, l2: -150, ...A(-5), at: [62, 2] })], d: 1300, hold: 300, props: { ball: true } },
 
   // CORE – ROTACE
   pallof_press: { cap: 'guma ukotvená z boku', k: [P(STAND, { l1: -84, l2: -96, a1: -80, f1: 60, a2: -80, f2: 60 }), P(STAND, { l1: -84, l2: -96, ...A(0) })], d: 900, hold: 700 },
   side_plank: { k: [P({ t: 15, a2: -90, f2: 0, a1: 90, f1: 90, ...L(195), anc: 'elb2', at: [140, 2] }), P({ t: 15, b: 1.5, a2: -90, f2: 0, a1: 95, f1: 95, ...L(195), anc: 'elb2', at: [140, 2] })], d: 1500, hold: 500 },
-  side_plank_rotation: { k: [P({ t: 15, a2: -90, f2: 0, a1: 90, f1: 90, ...L(195), anc: 'elb2', at: [140, 2] }), P({ t: 20, h: -30, a2: -90, f2: 0, a1: -110, f1: -165, ...L(200), anc: 'elb2', at: [140, 2] })], d: 1000, hold: 300 },
-  bird_dog: { k: [P(QUAD), P(QUAD, { a1: 14, f1: 14, l2: 192, s2: 192 }), P(QUAD), P(QUAD, { a2: 14, f2: 14, l1: 192, s1: 192 })], d: 900, hold: 500, wrap: true },
+  side_plank_rotation: { k: [P({ t: 15, a2: -90, f2: 0, a1: 90, f1: 90, ...L(195), anc: 'elb2', at: [140, 2] }), P({ t: 15, h: -25, a2: -90, f2: 0, a1: -100, f1: -170, ...L(195), anc: 'elb2', at: [140, 2] })], d: 1000, hold: 300 },
+  bird_dog: { k: [P(QUAD), P(QUAD, { a1: 14, f1: 14, l2: 192, s2: 192 }), P(QUAD), P(QUAD, { a2: 14, f2: 14, l1: 192, s1: 192, anc: 'knee2' })], d: 900, hold: 500, wrap: true },
   russian_twist: { cap: 'rotace trupu ze strany na stranu', k: [P({ t: 125, a1: -10, f1: 10, a2: 10, f2: 30, l1: 42, s1: -32, l2: 42, s2: -32, anc: 'hip', at: [105, 4] }), P({ t: 132, a1: 25, f1: 40, a2: -15, f2: 0, l1: 42, s1: -32, l2: 42, s2: -32, anc: 'hip', at: [105, 4] })], d: 600, hold: 100, props: { db: true } },
   plank_shoulder_taps: { k: [P(HPLANK), P(HPLANK, { a1: -125, f1: 60, anc: 'hand2' }), P(HPLANK), P(HPLANK, { a2: -125, f2: 60 })], d: 450, hold: 150, wrap: true },
   band_woodchop: { v: 'front', k: [P(FSTAND, { l1: -78, l2: -102, a1: 50, f1: 50, a2: 42, f2: 42, t: 86 }), P(FSTAND, { l1: -74, s1: -95, l2: -106, s2: -85, a1: -128, f1: -128, a2: -135, f2: -135, t: 96, at: [100, 53] })], d: 900, hold: 300, props: { band: ['hand1', [185, 135]] } },
@@ -75,31 +75,31 @@ const SPEC = {
   prone_flutter: { k: [P(PRONE, { t: 6, b: -3, a1: 14, f1: 14, a2: -2, f2: -2, l1: 170, s1: 170, l2: 186, s2: 186 }), P(PRONE, { t: 6, b: -3, a1: -2, f1: -2, a2: 14, f2: 14, l1: 186, s1: 186, l2: 170, s2: 170 })], d: 260, hold: 0 },
   glute_bridge: { k: [P(SUP, { ...A(0), l1: 50, s1: -70, l2: 50, s2: -70, at: [110, 5] }), P(SUP, { t: 200, ...A(-2, 0), l1: 15, s1: -90, l2: 15, s2: -90, anc: 'foot1', at: [138, 0] })], d: 900, hold: 600 },
   single_leg_bridge: { k: [P(SUP, { ...A(0), l2: 50, s2: -70, l1: 70, s1: 20, at: [110, 5] }), P(SUP, { t: 200, ...A(-2, 0), l2: 15, s2: -90, l1: 18, s1: 18, anc: 'foot2', at: [138, 0] })], d: 900, hold: 600 },
-  back_extension_prone: { k: [P(PRONE, { a1: 150, f1: -20, a2: 150, f2: -20 }), P(PRONE, { t: 14, b: -3, h: 8, a1: 160, f1: -10, a2: 160, f2: -10 })], d: 900, hold: 500 },
-  prone_swimmer_arms: { v: 'front', cap: 'pohled shora, leh na břiše', k: [P(FSTAND, { a1: 60, f1: 60, a2: 120, f2: 120 }), P(FSTAND, { a1: 0, f1: 0, a2: 180, f2: 180 }), P(FSTAND, { a1: -70, f1: -75, a2: -110, f2: -105 })], d: 1000, hold: 300 },
+  back_extension_prone: { cap: 'ruce podél těla', k: [P(PRONE), P(PRONE, { t: 14, b: -3, h: 8 })], d: 900, hold: 500 },
+  prone_swimmer_arms: { v: 'front', top: true, cap: 'pohled shora, leh na břiše', k: [P(FSTAND, { a1: 60, f1: 60, a2: 120, f2: 120 }), P(FSTAND, { a1: 0, f1: 0, a2: 180, f2: 180 }), P(FSTAND, { a1: -70, f1: -75, a2: -110, f2: -105 })], d: 1000, hold: 300 },
   band_pull_through: { k: [P(HINGE, { t: 18, l1: -72, s1: -100, l2: -72, s2: -100, ...A(-105), at: [100, 0] }), P(STAND, { at: [100, 0], ...A(-70) })], d: 900, hold: 300, props: { band: ['hand1', [25, 8]] } },
 
   // PAŽE A ZÁBĚR
   band_straight_arm_pulldown: { k: [P(STAND, { t: 78, ...A(38) }), P(STAND, { t: 78, ...A(-100) })], d: 1000, hold: 300, props: { band: ['hand1', [190, 128]] } },
   band_freestyle_pull: { k: [P(HINGE, { a1: 42, f1: 42 }), P(HINGE, { a1: 22, f1: -62 }), P(HINGE, { a1: -80, f1: -100 }), P(HINGE, { a1: -150, f1: -160 }), P(HINGE, { a1: 100, f1: 70 })], d: 450, hold: 100, wrap: true, props: { band: ['hand1', [192, 92]] } },
   triceps_kickback: { k: [P(HINGE, { t: 30, a1: 200, f1: -90, a2: -90, f2: -90 }), P(HINGE, { t: 30, a1: 200, f1: 198, a2: -90, f2: -90 })], d: 700, hold: 400, props: { db: true } },
-  reverse_fly: { v: 'front', cap: 'v předklonu, pohled zepředu', k: [P(FSTAND, { a1: -82, f1: -78, a2: -98, f2: -102 }), P(FSTAND, { a1: -2, f1: 6, a2: 182, f2: 174 })], d: 900, hold: 400, props: { db: true } },
+  reverse_fly: { cap: 'předklon, paže rozpažit do stran (k divákovi)', k: [P(HINGE, { t: 12, h: -10, l1: -76, s1: -98, l2: -76, s2: -98, ...A(-90), at: [88, 0] }), P(HINGE, { t: 12, h: -10, l1: -76, s1: -98, l2: -76, s2: -98, ...A(-80), al: .28, at: [88, 0] })], d: 900, hold: 400, props: { db: true } },
   pushup: { k: [P(HPLANK), P(PUSH_DOWN)], d: 900, hold: 150 },
-  knee_pushup: { k: [P(HPLANK, { t: 32, l1: 212, s1: 160, l2: 212, s2: 160 }), P(PUSH_DOWN, { t: 16, l1: 196, s1: 150, l2: 196, s2: 150 })], d: 900, hold: 150 },
+  knee_pushup: { k: [P(HPLANK, { t: 31, l1: 211, s1: 160, l2: 211, s2: 160 }), P(PUSH_DOWN, { t: 10, l1: 190, s1: 150, l2: 190, s2: 150 })], d: 900, hold: 150 },
   pushup_plus: { k: [P(HPLANK), P(PUSH_DOWN), P(HPLANK), P(HPLANK, { t: 26, b: 5 })], d: 800, hold: 200, wrap: true },
-  pike_pushup: { k: [P(PIKE, { t: -50, ...A(-50), ...L(-118), at: [95, 54] }), P(PIKE, { t: -62, a1: -128, f1: -40, a2: -128, f2: -40, ...L(-112), anc: 'hand1', at: [141, 0] })], d: 1000, hold: 200 },
-  close_grip_pushup: { k: [P(HPLANK), P(PUSH_DOWN, { a1: 205, a2: 205 })], d: 900, hold: 150 },
+  pike_pushup: { k: [P({ t: -50, ...A(-50), ...L(-100), anc: 'hand1', at: [140, 0] }), P({ t: -65, ...A(200, -60), ...L(-100), anc: 'hand1', at: [140, 0] })], d: 1000, hold: 200 },
+  close_grip_pushup: { k: [P(HPLANK), P(PUSH_DOWN, { ...A(174, -90) })], d: 900, hold: 150 },
   band_bent_row: { k: [P(HINGE, { t: 38 }), P(HINGE, { t: 38, a1: 205, f1: -55, a2: 205, f2: -55 })], d: 800, hold: 400, props: { band: ['hand1', [96, 0]] } },
   band_lat_pulldown: { k: [P(KNEEL, { ...A(82) }), P(KNEEL, { ...A(-115, 72) })], d: 900, hold: 300, props: { band: ['hand1', [118, 146]] } },
-  australian_row: { k: [P({ t: 160, ...A(90), ...L(-20), anc: 'hand1', at: [80, 70] }), P({ t: 170, a1: -15, f1: 90, a2: -15, f2: 90, ...L(-10), anc: 'hand1', at: [80, 70] })], d: 900, hold: 300, props: { bar: true } },
-  pullup: { v: 'front', k: [P(FSTAND, { a1: 72, f1: 72, a2: 108, f2: 108, anc: 'hand1', at: [122, 132] }), P(FSTAND, { a1: -25, f1: 95, a2: 205, f2: 85, anc: 'hand1', at: [122, 132] })], d: 1000, hold: 300, props: { bar: true } },
+  australian_row: { cap: 'paty na zemi, tělo rovné', k: [P({ t: 160, ...A(90), ...L(-20), anc: 'foot1', at: [170, 0] }), P({ t: 140, ...A(208, 87), ...L(-40), anc: 'foot1', at: [170, 0] })], d: 900, hold: 300, props: { bar: [78, 71.6] } },
+  pullup: { v: 'front', k: [P(FSTAND, { a1: 72, f1: 72, a2: 108, f2: 108, anc: 'hand1', at: [122, 150] }), P(FSTAND, { a1: -25, f1: 95, a2: 205, f2: 85, anc: 'hand1', at: [122, 150] })], d: 1000, hold: 300, props: { bar: true } },
 
   // PROTAŽENÍ
-  lat_stretch: { k: [P(CHILD), P(CHILD, { b: 2, ...A(2, 4) })], d: 2000, hold: 600 },
+  lat_stretch: { cap: 'dětská pozice, ruce šikmo do strany', k: [P(CHILD), P(CHILD, { b: 1.5, ...A(-1, 2) })], d: 2000, hold: 600 },
   doorway_pec: { k: [P(STAND, { a1: 180, f1: 90, a2: -90, f2: -90, l1: -80, s1: -90 }), P(STAND, { t: 84, a1: 188, f1: 92, a2: -90, f2: -90, l1: -72, s1: -92 })], d: 1600, hold: 600, props: { wall: 72 } },
   cross_body: { v: 'front', k: [P(FSTAND, { a1: 172, f1: 172, a2: -55, f2: 35 }), P(FSTAND, { a1: 176, f1: 176, a2: -50, f2: 40 })], d: 1600, hold: 600 },
   triceps_stretch: { v: 'front', k: [P(FSTAND, { a1: 98, f1: -100, a2: 58, f2: 8 }), P(FSTAND, { a1: 104, f1: -96, a2: 62, f2: 12, t: 94 })], d: 1600, hold: 600 },
-  childs_pose: { k: [P(CHILD), P(CHILD, { b: 2.5 })], d: 2200, hold: 600 },
+  childs_pose: { k: [P(CHILD), P(CHILD, { b: 2 })], d: 2200, hold: 600 },
   thread_needle: { k: [P(QUAD, { a1: 80, f1: 80, h: 15 }), P(QUAD, { t: 0, h: -25, a1: -125, f1: -172, a2: -80, f2: -95, at: [78, 2] })], d: 1300, hold: 600 },
   hip_flexor_stretch: { k: [P({ t: 90, ...A(-90), l1: -5, s1: -90, l2: -115, s2: 180, anc: 'knee2', at: [80, 2] }), P({ t: 92, ...A(-90), l1: -18, s1: -84, l2: -100, s2: 178, anc: 'knee2', at: [80, 2] })], d: 1600, hold: 600 },
   figure4: { k: [P(SUP, { ...A(30, 20), l2: 50, s2: -70, l1: 72, s1: 0 }), P(SUP, { ...A(40, 30), l2: 82, s2: -10, l1: 100, s1: 20 })], d: 1600, hold: 600 },
@@ -111,7 +111,7 @@ const SPEC = {
 function joints(p, view) {
   const o = Object.assign({ h: 0, b: 0, al: 1, fl: 1 }, p);
   const H = [0, 0];
-  const S = add(H, dir(o.t), LEN.T);
+  const S = add(H, dir(o.t), LEN.T * (o.tl ?? 1));
   const head = add(S, dir(o.t + o.h), LEN.NECK);
   const front = view === 'front';
   const pp = dir(o.t - 90);
@@ -139,8 +139,8 @@ function resolve(spec) {
     return { ...p, hx: at[0] - ref[0], hy: at[1] - ref[1] };
   });
 }
-const KEYS = ['t', 'h', 'b', 'al', 'fl', 'a1', 'f1', 'a2', 'f2', 'l1', 's1', 'l2', 's2', 'hx', 'hy'];
-const DEF = { h: 0, b: 0, al: 1, fl: 1 };
+const KEYS = ['t', 'h', 'b', 'al', 'fl', 'tl', 'a1', 'f1', 'a2', 'f2', 'l1', 's1', 'l2', 's2', 'hx', 'hy'];
+const DEF = { h: 0, b: 0, al: 1, fl: 1, tl: 1 };
 function lerp(p, q, u) {
   const r = {};
   for (const k of KEYS) { const a = p[k] ?? DEF[k], b = q[k] ?? DEF[k]; r[k] = a + (b - a) * u; }
@@ -204,14 +204,14 @@ function torsoPts(j, o, front, u0 = 0, u1 = 1) {
 }
 
 function build(svg, spec, cat) {
-  svg.setAttribute('viewBox', '0 0 200 150');
+  svg.setAttribute('viewBox', '0 -12 200 162');
   const uid = 'f' + Math.random().toString(36).slice(2, 8);
   svg.innerHTML = `<defs>
       <radialGradient id="${uid}sh"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
       <filter id="${uid}gl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter>
       <linearGradient id="${uid}lt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
     </defs>
-    <rect x="10" y="${Y(0) - 1}" width="180" height="5" rx="2.5" fill="#24485a"/>
+    ${spec.top ? `<rect x="62" y="-6" width="76" height="152" rx="4" fill="#24485a"/>` : `<rect x="10" y="${Y(0) - 1}" width="180" height="5" rx="2.5" fill="#24485a"/>`}
     <ellipse class="fg-shadow" fill="url(#${uid}sh)"/>
     <g class="fg-props"></g><g class="fg-body"></g>
     ${spec.cap ? `<text x="100" y="11" text-anchor="middle" font-size="8.5" fill="currentColor" fill-opacity=".65">${spec.cap}</text>` : ''}`;
@@ -229,9 +229,10 @@ function draw(el, spec, pose) {
   const xs = ['hip', 'sho', 'head', 'hand1', 'hand2', 'foot1', 'foot2', 'knee1', 'knee2'].map(k => j[k][0]);
   const minY = Math.min(...['hip', 'sho', 'foot1', 'foot2', 'hand1', 'hand2'].map(k => j[k][1]));
   const sh = el('shadow');
-  sh.setAttribute('cx', f1((Math.min(...xs) + Math.max(...xs)) / 2)); sh.setAttribute('cy', f1(Y(0) + 1));
+  if (spec.top) sh.setAttribute('opacity', '0'); else
+  { sh.setAttribute('cx', f1((Math.min(...xs) + Math.max(...xs)) / 2)); sh.setAttribute('cy', f1(Y(0) + 1));
   sh.setAttribute('rx', f1((Math.max(...xs) - Math.min(...xs)) / 2 + 10)); sh.setAttribute('ry', '4');
-  sh.setAttribute('opacity', f1(Math.max(.35, 1 - minY / 60)));
+  sh.setAttribute('opacity', f1(Math.max(.35, 1 - minY / 60))); }
 
   const P = k => S2(j[k]);
   const out = [];
@@ -299,7 +300,8 @@ function draw(el, spec, pose) {
   if (front) {
     out.push(`<ellipse cx="${f1(Hs[0])}" cy="${f1(Hs[1])}" rx="6.6" ry="8" transform="rotate(${f1(ang)} ${f1(Hs[0])} ${f1(Hs[1])})" fill="${COL.skin}" stroke="${COL.skinLine}" stroke-width=".6"/>`);
     const top = S2(add(hc, dir(o.t + o.h), 3));
-    out.push(`<ellipse cx="${f1(top[0])}" cy="${f1(top[1])}" rx="6.8" ry="5" transform="rotate(${f1(ang)} ${f1(top[0])} ${f1(top[1])})" fill="${COL.hair}"/>`);
+    if (spec.top) out.push(`<ellipse cx="${f1(Hs[0])}" cy="${f1(Hs[1])}" rx="6.8" ry="8.2" transform="rotate(${f1(ang)} ${f1(Hs[0])} ${f1(Hs[1])})" fill="${COL.hair}"/>`);
+    else out.push(`<ellipse cx="${f1(top[0])}" cy="${f1(top[1])}" rx="6.8" ry="5" transform="rotate(${f1(ang)} ${f1(top[0])} ${f1(top[1])})" fill="${COL.hair}"/>`);
   } else {
     const face = dir(o.t + o.h - 90);
     out.push(`<ellipse cx="${f1(Hs[0])}" cy="${f1(Hs[1])}" rx="7.6" ry="8.2" transform="rotate(${f1(ang)} ${f1(Hs[0])} ${f1(Hs[1])})" fill="${COL.skin}" stroke="${COL.skinLine}" stroke-width=".6"/>`);
@@ -330,14 +332,14 @@ function draw(el, spec, pose) {
   if (pr.band === 'hands') s += `<polyline points="${pt(j.hand1)} ${pt(j.hand2)}" ${A}/>`;
   else if (Array.isArray(pr.band)) { const a = j[pr.band[0]], b = pr.band[1]; s += `<polyline points="${pt(a)} ${pt(b)}" ${A}/><rect x="${b[0] - 3}" y="${Y(b[1]) - 3}" width="6" height="6" rx="1" fill="#5d6b74"/>`; }
   if (pr.bandHands) s += `<circle cx="${f1(j.hand1[0])}" cy="${f1(Y(j.hand1[1]))}" r="5" ${A}/>`;
-  if (pr.ball) s += `<circle cx="${f1(j.hand1[0] + 2)}" cy="${Y(11)}" r="11" fill="#3e7fd0" stroke="#2a5d9e" stroke-width="1"/><path d="M${f1(j.hand1[0] - 6)},${Y(14)} q8,-6 16,0" stroke="#fff" stroke-opacity=".35" fill="none"/>`;
-  if (pr.bar) s += `<line x1="${f1(j.hand1[0] - 32)}" y1="${f1(Y(j.hand1[1]))}" x2="${f1(j.hand1[0] + 32)}" y2="${f1(Y(j.hand1[1]))}" stroke="#9aa7ae" stroke-width="3.2" stroke-linecap="round"/>`;
+  if (pr.ball) s += `<circle cx="${f1(j.hand1[0])}" cy="${Y(12)}" r="12" fill="#3e7fd0" stroke="#2a5d9e" stroke-width="1"/><path d="M${f1(j.hand1[0] - 7)},${Y(16)} q8,-6 16,0" stroke="#fff" stroke-opacity=".35" fill="none"/>`;
+  if (pr.bar) { const c = Array.isArray(pr.bar) ? pr.bar : [(j.hand1[0] + j.hand2[0]) / 2, j.hand1[1]]; s += `<line x1="${f1(c[0] - 34)}" y1="${f1(Y(c[1]))}" x2="${f1(c[0] + 34)}" y2="${f1(Y(c[1]))}" stroke="#9aa7ae" stroke-width="3.2" stroke-linecap="round"/>`; }
   if (pr.wall) s += `<rect x="${pr.wall - 3}" y="${Y(122)}" width="6" height="122" fill="#40606f"/>`;
   if (pr.wallBack) s += `<rect x="56" y="${Y(124)}" width="88" height="124" fill="#163a4a"/>`;
   if (pr.towel) s += `<rect x="${f1(j.foot1[0] - 9)}" y="${Y(0) - 3}" width="18" height="4" rx="1" fill="#e9e1cf"/>`;
   el('props').innerHTML = s;
   // činky kreslíme přes ruce
-  if (pr.db) el('body').insertAdjacentHTML('beforeend', [j.hand1, j.hand2].map(h => `<g transform="translate(${f1(h[0])},${f1(Y(h[1]))})"><rect x="-6" y="-1.2" width="12" height="2.4" fill="#8d979d"/><rect x="-7.5" y="-3.4" width="3" height="6.8" rx="1" fill="#30373c"/><rect x="4.5" y="-3.4" width="3" height="6.8" rx="1" fill="#30373c"/></g>`).join(''));
+  if (pr.db) el('body').insertAdjacentHTML('beforeend', (pr.db === 1 ? [j.hand1] : [j.hand1, j.hand2]).map(h => `<g transform="translate(${f1(h[0])},${f1(Y(h[1]))})"><rect x="-6" y="-1.2" width="12" height="2.4" fill="#8d979d"/><rect x="-7.5" y="-3.4" width="3" height="6.8" rx="1" fill="#30373c"/><rect x="4.5" y="-3.4" width="3" height="6.8" rx="1" fill="#30373c"/></g>`).join(''));
 }
 
 // Časová osa: snímky 0→1→…→n (wrap = poslední navazuje na první, jinak tam a zpět).
@@ -373,5 +375,6 @@ window.Figures = {
     return () => cancelAnimationFrame(raf);
   },
   ids: () => Object.keys(SPEC),
+  frames: id => SPEC[id] ? SPEC[id].k.length : 0,
 };
 })();
