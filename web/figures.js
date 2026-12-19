@@ -92,7 +92,7 @@ const SPEC = {
   band_bent_row: { k: [P(HINGE, { t: 38 }), P(HINGE, { t: 38, a1: 205, f1: -55, a2: 205, f2: -55 })], d: 800, hold: 400, props: { band: ['hand1', [96, 0]] } },
   band_lat_pulldown: { k: [P(KNEEL, { ...A(82) }), P(KNEEL, { ...A(-115, 72) })], d: 900, hold: 300, props: { band: ['hand1', [118, 146]] } },
   australian_row: { k: [P({ t: 160, ...A(90), ...L(-20), anc: 'hand1', at: [80, 70] }), P({ t: 170, a1: -15, f1: 90, a2: -15, f2: 90, ...L(-10), anc: 'hand1', at: [80, 70] })], d: 900, hold: 300, props: { bar: true } },
-  pullup: { v: 'front', k: [P(FSTAND, { a1: 72, f1: 72, a2: 108, f2: 108, anc: 'hand1', at: [122, 138] }), P(FSTAND, { a1: -25, f1: 95, a2: 205, f2: 85, anc: 'hand1', at: [122, 138] })], d: 1000, hold: 300, props: { bar: true } },
+  pullup: { v: 'front', k: [P(FSTAND, { a1: 72, f1: 72, a2: 108, f2: 108, anc: 'hand1', at: [122, 132] }), P(FSTAND, { a1: -25, f1: 95, a2: 205, f2: 85, anc: 'hand1', at: [122, 132] })], d: 1000, hold: 300, props: { bar: true } },
 
   // PROTAŽENÍ
   lat_stretch: { k: [P(CHILD), P(CHILD, { b: 2, ...A(2, 4) })], d: 2000, hold: 600 },
@@ -106,11 +106,6 @@ const SPEC = {
   sphinx: { k: [P(PRONE, { t: 20, b: -3, h: 10, ...A(-90, 0), anc: 'elb1', at: [124, 2] }), P(PRONE, { t: 22, b: -4, h: 12, ...A(-90, 0), anc: 'elb1', at: [124, 2] })], d: 2000, hold: 600 },
 };
 
-// Zvýraznění pracujících partií podle kategorie (lze přepsat polem hi ve SPEC).
-const HI = {
-  core_antiext: ['torso'], core_rotation: ['torso'], core_posterior: ['torso', 'thigh'],
-  arms: ['arm'], activation: ['upper'], warmup: [], stretch: [],
-};
 
 // --- kinematika ---
 function joints(p, view) {
@@ -153,70 +148,196 @@ function lerp(p, q, u) {
 }
 const ease = u => u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
 
-// --- vykreslení ---
+// --- vykreslení: realistická postava (tvarované končetiny, oblečení, stín, zvýraznění svalů) ---
 const NS = 'http://www.w3.org/2000/svg';
 const Y = y => 142 - y;
-const pt = p => `${p[0].toFixed(1)},${Y(p[1]).toFixed(1)}`;
+const S2 = p => [p[0], Y(p[1])];                         // do souřadnic obrazovky
+const f1 = n => n.toFixed(1);
+const pt = p => `${f1(p[0])},${f1(Y(p[1]))}`;
+const COL = {
+  skin: '#e2a983', skinFar: '#b97f5c', skinLine: '#8a5a3d',
+  shirt: '#1f8fa8', shirtFar: '#166a7e', shorts: '#1c2833', shortsFar: '#121b23',
+  shoe: '#eef2f4', shoeFar: '#b8c2c8', sole: '#55606a', hair: '#3b2a1f',
+  hot: 'var(--fig-hot,#ff5a3c)', prop: 'var(--fig-prop,#ffc145)',
+};
+// Zvýraznění pracujících partií podle kategorie (lze přepsat polem hi ve SPEC).
+const HI = {
+  core_antiext: ['abs'], core_rotation: ['abs', 'obl'], core_posterior: ['back', 'glute'],
+  arms: ['lat', 'tri', 'delt'], activation: ['delt', 'upback'], warmup: [], stretch: [],
+};
+
+// zaoblená zužující se končetina mezi body A a B (obrazovkové souřadnice)
+function limb(A, B, rA, rB, fill, stroke) {
+  const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1;
+  const nx = -dy / L, ny = dx / L;
+  const a1 = [A[0] + nx * rA, A[1] + ny * rA], a2 = [A[0] - nx * rA, A[1] - ny * rA];
+  const b1 = [B[0] + nx * rB, B[1] + ny * rB], b2 = [B[0] - nx * rB, B[1] - ny * rB];
+  return `<path d="M${f1(a1[0])},${f1(a1[1])} L${f1(b1[0])},${f1(b1[1])} A${f1(rB)},${f1(rB)} 0 0 0 ${f1(b2[0])},${f1(b2[1])} L${f1(a2[0])},${f1(a2[1])} A${f1(rA)},${f1(rA)} 0 0 0 ${f1(a1[0])},${f1(a1[1])}Z" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width=".6"` : ''}/>`;
+}
+const mix = (A, B, u) => [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u];
+// hladký uzavřený obrys (Chaikin)
+function smooth(pts, it = 2) {
+  for (let k = 0; k < it; k++) {
+    const o = [];
+    for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; o.push(mix(p, q, .25), mix(p, q, .75)); }
+    pts = o;
+  }
+  return 'M' + pts.map(p => `${f1(p[0])},${f1(p[1])}`).join(' L') + 'Z';
+}
+// trup: profil šířek podél osy kyčel→rameno (u = 0..1); front = strana hrudníku
+const PROF_SIDE = [[0, 7, 9.5], [.18, 6.5, 8.5], [.4, 7, 6.5], [.65, 8.5, 7], [.85, 9, 7.5], [1, 6, 6.5]];
+const PROF_FRONT = [[0, 11, 11], [.2, 10.5, 10.5], [.45, 9.2, 9.2], [.75, 12.5, 12.5], [.92, 13.5, 13.5], [1, 11, 11]];
+function torsoPts(j, o, front, u0 = 0, u1 = 1) {
+  const H = j.hip, S = j.sho;
+  const mid = mix(H, S, .5), c = add(mid, dir(o.t + 90), o.b * 2);
+  const bez = u => [(1 - u) ** 2 * H[0] + 2 * (1 - u) * u * c[0] + u * u * S[0], (1 - u) ** 2 * H[1] + 2 * (1 - u) * u * c[1] + u * u * S[1]];
+  const tan = u => { const d = [2 * (1 - u) * (c[0] - H[0]) + 2 * u * (S[0] - c[0]), 2 * (1 - u) * (c[1] - H[1]) + 2 * u * (S[1] - c[1])]; const l = Math.hypot(...d) || 1; return [d[0] / l, d[1] / l]; };
+  const prof = front ? PROF_FRONT : PROF_SIDE;
+  const at = u => { let i = 0; while (i < prof.length - 2 && prof[i + 1][0] < u) i++; const [ua, fa, ba] = prof[i], [ub, fb, bb] = prof[i + 1]; const k = (u - ua) / (ub - ua); return [fa + (fb - fa) * k, ba + (bb - ba) * k]; };
+  const fr = [], bk = [];
+  for (let i = 0; i <= 10; i++) {
+    const u = u0 + (u1 - u0) * i / 10, p = bez(u), t = tan(u), w = at(u);
+    const n = [t[1], -t[0]];                     // normála k přední straně (směr t-90)
+    fr.push(S2(add(p, n, w[0]))); bk.push(S2(add(p, n, -w[1])));
+  }
+  return [...fr, ...bk.reverse()];
+}
 
 function build(svg, spec, cat) {
   svg.setAttribute('viewBox', '0 0 200 150');
-  svg.innerHTML = `
-    <line x1="4" y1="${Y(-1)}" x2="196" y2="${Y(-1)}" stroke="currentColor" stroke-opacity=".25" stroke-width="2"/>
-    <g class="fg-props"></g>
-    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <polyline class="fg-legF" stroke-width="7"/><polyline class="fg-armF" stroke-width="6"/>
-      <path class="fg-torso" stroke-width="12"/>
-      <polyline class="fg-legN" stroke-width="7.5"/><polyline class="fg-armN" stroke-width="6.5"/>
-    </g>
-    <circle class="fg-head" r="${LEN.HR}"/><circle class="fg-eye" r="1.6"/>
-    ${spec.cap ? `<text x="100" y="12" text-anchor="middle" font-size="9" fill="currentColor" fill-opacity=".6">${spec.cap}</text>` : ''}`;
-  const hi = spec.hi || HI[cat] || [];
+  const uid = 'f' + Math.random().toString(36).slice(2, 8);
+  svg.innerHTML = `<defs>
+      <radialGradient id="${uid}sh"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+      <filter id="${uid}gl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter>
+      <linearGradient id="${uid}lt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    </defs>
+    <rect x="10" y="${Y(0) - 1}" width="180" height="5" rx="2.5" fill="#24485a"/>
+    <ellipse class="fg-shadow" fill="url(#${uid}sh)"/>
+    <g class="fg-props"></g><g class="fg-body"></g>
+    ${spec.cap ? `<text x="100" y="11" text-anchor="middle" font-size="8.5" fill="currentColor" fill-opacity=".65">${spec.cap}</text>` : ''}`;
   const el = n => svg.querySelector('.fg-' + n);
-  const C = { body: 'var(--fig-body,#e8f1f5)', far: 'var(--fig-far,#8fb0c0)', hot: 'var(--fig-hot,#ff5a3c)', hotFar: 'var(--fig-hot-far,#c9503a)' };
-  const front = spec.v === 'front';
-  el('torso').setAttribute('stroke', hi.includes('torso') ? C.hot : C.body);
-  el('head').setAttribute('fill', C.body);
-  el('eye').setAttribute('fill', 'var(--bg,#07222f)');
-  const armHot = hi.includes('arm') || hi.includes('upper');
-  el('armN').setAttribute('stroke', armHot ? C.hot : C.body);
-  el('armF').setAttribute('stroke', armHot ? (front ? C.hot : C.hotFar) : (front ? C.body : C.far));
-  el('legN').setAttribute('stroke', hi.includes('thigh') ? C.hot : C.body);
-  el('legF').setAttribute('stroke', hi.includes('thigh') ? (front ? C.hot : C.hotFar) : (front ? C.body : C.far));
+  el.uid = uid;
+  el.hi = spec.hi || HI[cat] || [];
   return el;
 }
 
 function draw(el, spec, pose) {
-  const view = spec.v || 'side';
+  const view = spec.v || 'side', front = view === 'front';
   const j = shift(joints(pose, view), pose.hx, pose.hy);
-  const o = j.o;
-  // trup jako křivka (b = prohnutí)
-  const mid = [(j.hip[0] + j.sho[0]) / 2, (j.hip[1] + j.sho[1]) / 2];
-  const c = add(mid, dir(o.t + 90), o.b * 2);
-  el('torso').setAttribute('d', view === 'front'
-    ? `M${pt(j.H1)} L${pt(j.H2)} M${pt(j.hip)} Q${pt(c)} ${pt(j.sho)} M${pt(j.S1)} L${pt(j.S2)}`
-    : `M${pt(j.hip)} Q${pt(c)} ${pt(j.sho)}`);
-  el('armN').setAttribute('points', [j.S1, j.elb1, j.hand1].map(pt).join(' '));
-  el('armF').setAttribute('points', [j.S2, j.elb2, j.hand2].map(pt).join(' '));
-  el('legN').setAttribute('points', [j.H1, j.knee1, j.foot1, j.toe1].map(pt).join(' '));
-  el('legF').setAttribute('points', [j.H2, j.knee2, j.foot2, j.toe2].map(pt).join(' '));
-  const hc = add(j.sho, dir(o.t + o.h), LEN.HR + 2);
-  el('head').setAttribute('cx', hc[0].toFixed(1)); el('head').setAttribute('cy', Y(hc[1]).toFixed(1));
-  const eye = view === 'front' ? [-99, -99] : add(hc, dir(o.t + o.h - 90), 3.5);
-  el('eye').setAttribute('cx', eye[0].toFixed(1)); el('eye').setAttribute('cy', Y(eye[1]).toFixed(1));
+  const o = j.o, hi = el.hi, uid = el.uid;
+  // stín na podložce
+  const xs = ['hip', 'sho', 'head', 'hand1', 'hand2', 'foot1', 'foot2', 'knee1', 'knee2'].map(k => j[k][0]);
+  const minY = Math.min(...['hip', 'sho', 'foot1', 'foot2', 'hand1', 'hand2'].map(k => j[k][1]));
+  const sh = el('shadow');
+  sh.setAttribute('cx', f1((Math.min(...xs) + Math.max(...xs)) / 2)); sh.setAttribute('cy', f1(Y(0) + 1));
+  sh.setAttribute('rx', f1((Math.max(...xs) - Math.min(...xs)) / 2 + 10)); sh.setAttribute('ry', '4');
+  sh.setAttribute('opacity', f1(Math.max(.35, 1 - minY / 60)));
+
+  const P = k => S2(j[k]);
+  const out = [];
+  // --- končetina se svaly a oblečením ---
+  const leg = (H, K, F, T, far) => {
+    const skin = far ? COL.skinFar : COL.skin, shorts = far ? COL.shortsFar : COL.shorts;
+    out.push(limb(S2(K), S2(F), 4.6, 3.2, skin, COL.skinLine));               // lýtko
+    out.push(limb(mix(S2(K), S2(F), .15), mix(S2(K), S2(F), .55), 4.9, 4.2, skin)); // lýtkový sval
+    out.push(limb(S2(H), S2(K), 6.8, 4.8, skin, COL.skinLine));               // stehno
+    out.push(limb(S2(H), mix(S2(H), S2(K), .42), 7.4, 6.2, shorts));          // šortky
+    // bota
+    const Fs = S2(F), Ts = S2(T);
+    if (front) out.push(`<ellipse cx="${f1(Ts[0])}" cy="${f1(Ts[1] - 1)}" rx="5.5" ry="3" fill="${far ? COL.shoeFar : COL.shoe}"/>`);
+    else {
+      const d = [Ts[0] - Fs[0], Ts[1] - Fs[1]], L = Math.hypot(...d) || 1, u = [d[0] / L, d[1] / L], n = [-u[1], u[0]];
+      const heel = [Fs[0] - u[0] * 3, Fs[1] - u[1] * 3], toe = [Fs[0] + u[0] * 8.5, Fs[1] + u[1] * 8.5];
+      const pts = [add(heel, n, 2.8), add(toe, n, 1.6), add(toe, n, -2.2), add(heel, n, -3.2)].map(p => `${f1(p[0])},${f1(p[1])}`).join(' ');
+      out.push(`<polygon points="${pts}" fill="${far ? COL.shoeFar : COL.shoe}" stroke="${COL.sole}" stroke-width="1" stroke-linejoin="round"/>`);
+    }
+  };
+  const arm = (Sh, E, W, far) => {
+    const skin = far ? COL.skinFar : COL.skin, shirt = far ? COL.shirtFar : COL.shirt;
+    out.push(limb(S2(E), S2(W), 3.6, 2.6, skin, COL.skinLine));               // předloktí
+    out.push(limb(S2(Sh), S2(E), 4.6, 3.6, skin, COL.skinLine));              // paže
+    out.push(limb(mix(S2(Sh), S2(E), .1), mix(S2(Sh), S2(E), .6), 5, 4.3, skin)); // biceps/triceps
+    out.push(limb(S2(Sh), mix(S2(Sh), S2(E), .38), 5.6, 4.6, shirt));         // rukáv
+    const Ws = S2(W), Es = S2(E), d = [Ws[0] - Es[0], Ws[1] - Es[1]], L = Math.hypot(...d) || 1;
+    out.push(`<ellipse cx="${f1(Ws[0] + d[0] / L * 2.5)}" cy="${f1(Ws[1] + d[1] / L * 2.5)}" rx="3.4" ry="2.6" transform="rotate(${f1(Math.atan2(d[1], d[0]) * 180 / Math.PI)} ${f1(Ws[0] + d[0] / L * 2.5)} ${f1(Ws[1] + d[1] / L * 2.5)})" fill="${skin}" stroke="${COL.skinLine}" stroke-width=".6"/>`);
+  };
+  const glow = (A, B, rA, rB) => out.push(`<g filter="url(#${uid}gl)" opacity=".75">${limb(A, B, rA, rB, COL.hot)}</g>`);
+
+  // pořadí: vzdálené končetiny → trup → hlava → blízké končetiny
+  if (!front) { arm(j.S2, j.elb2, j.hand2, true); leg(j.H2, j.knee2, j.foot2, j.toe2, true); }
+  if (!front && (hi.includes('tri') || hi.includes('delt'))) { /* vzdálená paže se zvýrazní níž */ }
+  // trup
+  const tp = torsoPts(j, o, front);
+  out.push(`<path d="${smooth(tp)}" fill="${COL.shirt}" stroke="#0f4f5e" stroke-width=".7"/>`);
+  out.push(`<path d="${smooth(torsoPts(j, o, front, 0, .26))}" fill="${COL.shorts}"/>`);
+  out.push(`<path d="${smooth(tp)}" fill="url(#${uid}lt)"/>`);
+  // zvýraznění svalů na trupu
+  const zone = (u0, u1, side, scale = 1) => {
+    const z = torsoPts(j, o, front, u0, u1);
+    const n = z.length / 2;
+    let pts = z;
+    if (!front && side) {                                 // jen přední (abs) nebo zadní (záda) polovina
+      const fr = z.slice(0, n), bk = z.slice(n).reverse();
+      const midl = fr.map((p, i) => mix(p, bk[i], .5));
+      pts = side === 'front' ? [...fr, ...midl.reverse()] : [...midl, ...bk.reverse()];
+    } else if (front && scale < 1) {
+      const fr = z.slice(0, n), bk = z.slice(n).reverse();
+      pts = [...fr.map((p, i) => mix(p, bk[i], (1 - scale) / 2)), ...bk.map((p, i) => mix(p, fr[i], (1 - scale) / 2)).reverse()];
+    }
+    out.push(`<path d="${smooth(pts)}" fill="${COL.hot}" opacity=".7" filter="url(#${uid}gl)"/>`);
+  };
+  if (hi.includes('abs')) zone(.22, .72, 'front', .55);
+  if (hi.includes('obl')) zone(.2, .6, front ? null : 'front', .95);
+  if (hi.includes('back')) zone(.15, .8, 'back', .5);
+  if (hi.includes('glute')) zone(0, .22, 'back', .9);
+  if (hi.includes('lat')) zone(.45, .85, 'back', .9);
+  if (hi.includes('upback')) zone(.7, .98, 'back', .7);
+  // krk a hlava
+  const hc = add(j.sho, dir(o.t + o.h), LEN.HR + 2.5);
+  out.push(limb(S2(j.sho), S2(add(j.sho, dir(o.t + o.h), 6)), 3.4, 3, COL.skin));
+  const Hs = S2(hc), ang = -(o.t + o.h - 90);
+  if (front) {
+    out.push(`<ellipse cx="${f1(Hs[0])}" cy="${f1(Hs[1])}" rx="6.6" ry="8" transform="rotate(${f1(ang)} ${f1(Hs[0])} ${f1(Hs[1])})" fill="${COL.skin}" stroke="${COL.skinLine}" stroke-width=".6"/>`);
+    const top = S2(add(hc, dir(o.t + o.h), 3));
+    out.push(`<ellipse cx="${f1(top[0])}" cy="${f1(top[1])}" rx="6.8" ry="5" transform="rotate(${f1(ang)} ${f1(top[0])} ${f1(top[1])})" fill="${COL.hair}"/>`);
+  } else {
+    const face = dir(o.t + o.h - 90);
+    out.push(`<ellipse cx="${f1(Hs[0])}" cy="${f1(Hs[1])}" rx="7.6" ry="8.2" transform="rotate(${f1(ang)} ${f1(Hs[0])} ${f1(Hs[1])})" fill="${COL.skin}" stroke="${COL.skinLine}" stroke-width=".6"/>`);
+    const back = S2(add(add(hc, face, -2.2), dir(o.t + o.h), 2));
+    out.push(`<ellipse cx="${f1(back[0])}" cy="${f1(back[1])}" rx="6.8" ry="6.4" transform="rotate(${f1(ang)} ${f1(back[0])} ${f1(back[1])})" fill="${COL.hair}"/>`);
+    const nose = S2(add(add(hc, face, 7.6), dir(o.t + o.h), -0.5)), eye = S2(add(add(hc, face, 4.6), dir(o.t + o.h), 1.6));
+    out.push(`<circle cx="${f1(nose[0])}" cy="${f1(nose[1])}" r="1.6" fill="${COL.skin}"/><circle cx="${f1(eye[0])}" cy="${f1(eye[1])}" r=".95" fill="#2a1b12"/>`);
+    const ear = S2(add(hc, face, -0.5));
+    out.push(`<ellipse cx="${f1(ear[0])}" cy="${f1(ear[1])}" rx="1.6" ry="2.3" fill="${COL.skinFar}"/>`);
+  }
+  // blízké / přední končetiny
+  if (front) { leg(j.H2, j.knee2, j.foot2, j.toe2, false); leg(j.H1, j.knee1, j.foot1, j.toe1, false); }
+  else leg(j.H1, j.knee1, j.foot1, j.toe1, false);
+  if (front) { arm(j.S2, j.elb2, j.hand2, false); arm(j.S1, j.elb1, j.hand1, false); }
+  else arm(j.S1, j.elb1, j.hand1, false);
+  // zvýraznění na pažích / nohou
+  for (const [S, E] of front ? [[j.S1, j.elb1], [j.S2, j.elb2]] : [[j.S1, j.elb1]]) {
+    if (hi.includes('tri')) glow(mix(S2(S), S2(E), .2), mix(S2(S), S2(E), .85), 3.6, 2.8);
+    if (hi.includes('delt')) glow(S2(S), mix(S2(S), S2(E), .3), 5, 4);
+  }
+  if (hi.includes('glute') || hi.includes('ham')) for (const [H, K] of front ? [[j.H1, j.knee1], [j.H2, j.knee2]] : [[j.H1, j.knee1]]) glow(mix(S2(H), S2(K), .45), mix(S2(H), S2(K), .9), 4.8, 3.6);
+  el('body').innerHTML = out.join('');
+
   // pomůcky
   const pr = spec.props || {};
   let s = '';
-  const A = 'stroke="var(--fig-prop,#ffc145)" stroke-width="2" fill="none"';
-  if (pr.band === 'hands') s += `<line x1="${pt(j.hand1).split(',')[0]}" y1="${pt(j.hand1).split(',')[1]}" x2="${pt(j.hand2).split(',')[0]}" y2="${pt(j.hand2).split(',')[1]}" ${A}/>`;
-  else if (Array.isArray(pr.band)) { const a = j[pr.band[0]], b = pr.band[1]; s += `<polyline points="${pt(a)} ${pt(b)}" ${A} stroke-dasharray="4 3"/><rect x="${b[0] - 3}" y="${Y(b[1]) - 3}" width="6" height="6" fill="var(--fig-prop,#ffc145)"/>`; }
-  if (pr.bandHands) s += `<circle cx="${pt(j.hand1).split(',')[0]}" cy="${pt(j.hand1).split(',')[1]}" r="4" ${A}/>`;
-  if (pr.db) for (const h of [j.hand1, j.hand2]) s += `<rect x="${h[0] - 4}" y="${Y(h[1]) - 2.5}" width="8" height="5" rx="1.5" fill="var(--fig-prop,#ffc145)"/>`;
-  if (pr.ball) s += `<circle cx="${j.hand1[0] + 2}" cy="${Y(10)}" r="10" ${A}/>`;
-  if (pr.bar) s += `<line x1="${j.hand1[0] - 30}" y1="${Y(j.hand1[1])}" x2="${j.hand1[0] + 30}" y2="${Y(j.hand1[1])}" stroke="var(--fig-prop,#ffc145)" stroke-width="3"/>`;
-  if (pr.wall) s += `<line x1="${pr.wall}" y1="${Y(0)}" x2="${pr.wall}" y2="${Y(120)}" stroke="currentColor" stroke-opacity=".35" stroke-width="3"/>`;
-  if (pr.wallBack) s += `<rect x="60" y="${Y(122)}" width="80" height="122" fill="currentColor" fill-opacity=".06"/>`;
-  if (pr.towel) s += `<rect x="${j.foot1[0] - 8}" y="${Y(0) - 3}" width="16" height="4" rx="1" fill="var(--fig-prop,#ffc145)"/>`;
+  const A = `stroke="${COL.prop}" stroke-width="2" fill="none" stroke-linecap="round"`;
+  if (pr.band === 'hands') s += `<polyline points="${pt(j.hand1)} ${pt(j.hand2)}" ${A}/>`;
+  else if (Array.isArray(pr.band)) { const a = j[pr.band[0]], b = pr.band[1]; s += `<polyline points="${pt(a)} ${pt(b)}" ${A}/><rect x="${b[0] - 3}" y="${Y(b[1]) - 3}" width="6" height="6" rx="1" fill="#5d6b74"/>`; }
+  if (pr.bandHands) s += `<circle cx="${f1(j.hand1[0])}" cy="${f1(Y(j.hand1[1]))}" r="5" ${A}/>`;
+  if (pr.ball) s += `<circle cx="${f1(j.hand1[0] + 2)}" cy="${Y(11)}" r="11" fill="#3e7fd0" stroke="#2a5d9e" stroke-width="1"/><path d="M${f1(j.hand1[0] - 6)},${Y(14)} q8,-6 16,0" stroke="#fff" stroke-opacity=".35" fill="none"/>`;
+  if (pr.bar) s += `<line x1="${f1(j.hand1[0] - 32)}" y1="${f1(Y(j.hand1[1]))}" x2="${f1(j.hand1[0] + 32)}" y2="${f1(Y(j.hand1[1]))}" stroke="#9aa7ae" stroke-width="3.2" stroke-linecap="round"/>`;
+  if (pr.wall) s += `<rect x="${pr.wall - 3}" y="${Y(122)}" width="6" height="122" fill="#40606f"/>`;
+  if (pr.wallBack) s += `<rect x="56" y="${Y(124)}" width="88" height="124" fill="#163a4a"/>`;
+  if (pr.towel) s += `<rect x="${f1(j.foot1[0] - 9)}" y="${Y(0) - 3}" width="18" height="4" rx="1" fill="#e9e1cf"/>`;
   el('props').innerHTML = s;
+  // činky kreslíme přes ruce
+  if (pr.db) el('body').insertAdjacentHTML('beforeend', [j.hand1, j.hand2].map(h => `<g transform="translate(${f1(h[0])},${f1(Y(h[1]))})"><rect x="-6" y="-1.2" width="12" height="2.4" fill="#8d979d"/><rect x="-7.5" y="-3.4" width="3" height="6.8" rx="1" fill="#30373c"/><rect x="4.5" y="-3.4" width="3" height="6.8" rx="1" fill="#30373c"/></g>`).join(''));
 }
 
 // Časová osa: snímky 0→1→…→n (wrap = poslední navazuje na první, jinak tam a zpět).
