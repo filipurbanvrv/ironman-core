@@ -34,7 +34,7 @@ const SPEC = {
   cat_cow: { k: [P(QUAD, { b: 9, h: -45 }), P(QUAD, { b: -7, h: 30 })], d: 1300, hold: 300 },
   worlds_greatest: { k: [P({ t: 35, l1: -12, s1: -90, l2: -150, s2: -155, a1: -75, f1: -95, a2: -62, f2: -85, anc: 'foot1', at: [140, 0] }), P({ t: 40, l1: -12, s1: -90, l2: -150, s2: -155, a1: 95, f1: 95, a2: -62, f2: -85, h: 30, anc: 'foot1', at: [140, 0] })], d: 1100, hold: 500 },
   jumping_jacks: { v: 'front', k: [P(FSTAND, { at: [100, 55] }), P(FSTAND, { a1: 70, f1: 85, a2: 110, f2: 95, l1: -68, s1: -68, l2: -112, s2: -112, at: [100, 58] })], d: 330, hold: 0 },
-  inchworm: { k: [P(PIKE), P(HPLANK, { at: [167, 0] })], d: 1200, hold: 400 },
+  inchworm: { cap: 'předklon → rukama dojdi do vzporu → zpět', k: [P(STAND, { at: [55, 0] }), P({ t: -48, h: 30, l1: -62, s1: -118, l2: -62, s2: -118, ...A(-26), anc: 'foot1', at: [55, 0] }), P(PIKE, { anc: 'foot1', at: [55, 0] }), P(HPLANK, { anc: 'foot1', at: [55, 0] })], d: 900, hold: 250 },
   swim_arm_swings: { k: [P(HINGE, { a1: 42, f1: 42, a2: -130, f2: -140 }), P(HINGE, { a1: -60, f1: -70, a2: 110, f2: 80 }), P(HINGE, { a1: -130, f1: -140, a2: 42, f2: 42 }), P(HINGE, { a1: 110, f1: 80, a2: -60, f2: -70 }), P(HINGE, { a1: 42, f1: 42, a2: -130, f2: -140 })], d: 450, hold: 0, wrap: true },
   band_dislocates: { cap: 'široký úchop gumy, paže propnuté', k: [P(STAND, A(-60)), P(STAND, A(90)), P(STAND, A(215))], d: 900, hold: 200 },
 
