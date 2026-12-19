@@ -1,0 +1,318 @@
+// Generátor tréninku: (délka, fáze, úroveň, vybavení, omezení) → seznam kroků.
+// Čistá funkce bez UI, deterministická díky seedu.
+import type { Exercise, GeneratorInput, Workout, Step, Category, SessionPart, PlanPhase } from './types';
+
+// Rozdělení času podle zadání (minuty): zahřátí / aktivace / hlavní / zklidnění.
+const SPLIT: Record<number, [number, number, number, number]> = {
+  15: [3, 2, 8, 2],
+  20: [4, 2, 11, 3],
+  25: [5, 2, 14, 4],
+  30: [6, 3, 16, 5],
+  45: [8, 4, 26, 7],
+  60: [10, 5, 36, 9],
+};
+
+// Kolik různých cviků má hlavní blok (delší trénink = více cviků i kol).
+const MAIN_COUNT: Record<number, number> = { 15: 4, 20: 4, 25: 5, 30: 6, 45: 8, 60: 10 };
+
+const LEVEL_BASE = { beginner: 2, advanced: 3, expert: 4 } as const;
+const PHASE_OFFSET: Record<PlanPhase, number> = { base: 0, build: 0.5, peak: 0.5, taper: -0.5, recovery: -1 };
+
+// Cviky s přímým přenosem do plavání: ve fázi Build/Peak dostanou přednost.
+const SWIM_SPECIFIC = new Set([
+  'band_freestyle_pull', 'band_straight_arm_pulldown', 'band_lat_pulldown', 'prone_flutter',
+  'long_lever_plank', 'band_dead_bug', 'band_woodchop', 'prone_swimmer_arms', 'hollow_hold',
+]);
+
+// Pořadí slotů hlavního bloku: střídá tah, core a tlak, aby se svaly střídaly.
+type Slot = Category | 'arms:pull' | 'arms:push';
+const MAIN_SLOTS: Record<PlanPhase, Slot[]> = {
+  base:     ['core_antiext', 'arms:pull', 'core_rotation', 'core_posterior', 'arms:push', 'arms:pull', 'core_antiext', 'core_rotation', 'core_posterior', 'arms:pull'],
+  build:    ['arms:pull', 'core_rotation', 'arms:pull', 'core_antiext', 'arms:push', 'core_posterior', 'arms:pull', 'core_rotation', 'arms:push', 'core_antiext'],
+  peak:     ['arms:pull', 'core_antiext', 'arms:push', 'core_rotation', 'arms:pull', 'core_posterior', 'arms:pull', 'core_rotation', 'arms:push', 'core_antiext'],
+  taper:    ['arms:pull', 'core_antiext', 'core_rotation', 'core_posterior', 'arms:pull', 'arms:push', 'core_antiext', 'core_rotation', 'arms:pull', 'core_posterior'],
+  recovery: ['core_posterior', 'core_antiext', 'arms:pull', 'core_rotation', 'core_posterior', 'core_antiext', 'arms:pull', 'core_rotation', 'core_posterior', 'core_antiext'],
+};
+
+// Dávkování hlavního bloku podle fáze.
+interface Dosing { work: number; rest: number; roundRest: number; useReps: boolean; tempo: number; format: string; }
+function dosing(phase: PlanPhase, level: GeneratorInput['level'], deload: boolean): Dosing {
+  const lvl = level === 'beginner' ? -5 : level === 'expert' ? 5 : 0;
+  let d: Dosing;
+  switch (phase) {
+    case 'base':     d = { work: 40 + lvl, rest: 20, roundRest: 45, useReps: false, tempo: 3,   format: 'Okruh: práce na čas, krátké pauzy (silová vytrvalost, izometrie)' }; break;
+    case 'build':    d = { work: 40 + lvl, rest: 30, roundRest: 60, useReps: true,  tempo: 4,   format: 'Supersety: tah + core, pomalé excentriky (3–4 s dolů)' }; break;
+    case 'peak':     d = { work: 30 + lvl, rest: 15, roundRest: 45, useReps: false, tempo: 2.5, format: 'Intervaly 30/15: simulace záběru, vyšší tempo' }; break;
+    case 'taper':    d = { work: 30,       rest: 30, roundRest: 60, useReps: false, tempo: 3,   format: 'Udržovací okruh: nízký objem, kvalita pohybu' }; break;
+    case 'recovery': d = { work: 30,       rest: 30, roundRest: 60, useReps: false, tempo: 3,   format: 'Regenerace: lehká stabilita a mobilita' }; break;
+  }
+  if (deload) { d.rest = Math.round(d.rest * 1.5); d.format += ' – odlehčovací týden'; }
+  return d;
+}
+
+// --- pomocné funkce ---------------------------------------------------------
+export function mulberry32(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function isAvailable(ex: Exercise, equipment: string[], contra: string[]): boolean {
+  const have = new Set(['mat', ...equipment]);
+  const equipOk = ex.equipment.some(alt => alt.every(e => have.has(e)));
+  const safe = !ex.contraTags.some(t => contra.includes(t));
+  return equipOk && safe;
+}
+
+function loadFor(ex: Exercise, equipment: string[], target: number): string | undefined {
+  if (!ex.optionalLoad || target < ex.difficulty + 1) return undefined;
+  const pick = ex.optionalLoad.find(l => equipment.includes(l));
+  if (pick === 'wrist_weight') return '0,5 kg na zápěstí';
+  if (pick === 'db_light') return 'jednoručky 1 kg';
+  return undefined;
+}
+
+function repSeconds(ex: Exercise, reps: number, tempo?: number): number {
+  return Math.round(reps * (tempo ?? ex.secPerRep ?? 3));
+}
+
+function name(ex: Exercise) { return ex.name.cs; }
+
+// --- výběr cviků ------------------------------------------------------------
+interface Picker {
+  pick(slot: Slot, opts?: { maxDiff?: number; preferSwim?: boolean }): Exercise | undefined;
+  take(ids: string[]): Exercise | undefined;   // první dostupný z výčtu (a označí jako použitý)
+}
+
+function makePicker(lib: Exercise[], input: GeneratorInput, target: number, rnd: () => number): Picker {
+  const used = new Set<string>();
+  const avoid = new Set(input.avoidIds ?? []);
+  const pool = lib.filter(ex => isAvailable(ex, input.equipment, input.contraTags));
+  return {
+    pick(slot, opts = {}) {
+      const [cat, pattern] = slot.split(':') as [Category, string | undefined];
+      const maxDiff = opts.maxDiff ?? target + 0.5;
+      const minDiff = cat === 'arms' || cat.startsWith('core') ? target - 2 : 0;
+      let cands = pool.filter(ex => ex.category === cat && (!pattern || ex.pattern === pattern) && !used.has(ex.id));
+      const inRange = cands.filter(ex => ex.difficulty <= maxDiff && ex.difficulty >= minDiff);
+      if (inRange.length) cands = inRange;
+      else cands = cands.filter(ex => ex.difficulty <= maxDiff + 1);
+      if (!cands.length) return undefined;
+      const scored = cands.map(ex => ({
+        ex,
+        score: -Math.abs(ex.difficulty - target) * 0.7
+          + rnd() * 1.2
+          - (avoid.has(ex.id) ? 0.8 : 0)
+          + (opts.preferSwim && SWIM_SPECIFIC.has(ex.id) ? 0.9 : 0),
+      }));
+      scored.sort((a, b) => b.score - a.score);
+      const chosen = scored[0].ex;
+      used.add(chosen.id);
+      return chosen;
+    },
+    take(ids) {
+      const order = [...ids].sort(() => rnd() - 0.5);
+      const ex = order.map(id => pool.find(e => e.id === id)).find(e => e && !used.has(e.id));
+      if (ex) used.add(ex.id);
+      return ex;
+    },
+  };
+}
+
+// --- časované části (zahřátí, aktivace, zklidnění) --------------------------
+function timedPart(
+  part: SessionPart, budgetSec: number, slots: Slot[], picker: Picker,
+  itemSec: number, transition: number, maxDiff: number,
+  first?: Exercise, last?: Exercise,
+): Step[] {
+  const lastSec = last ? 45 : 0;
+  const budget = budgetSec - lastSec;
+  // 1) vyber cviky, dokud se vejdou
+  const chosen: { ex: Exercise; per: number }[] = [];
+  let used = 0;
+  const queue: (Exercise | Slot)[] = [...(first ? [first] : []), ...slots];
+  for (const q of queue) {
+    if (used >= budget - 20) break;
+    const ex = typeof q === 'string' ? picker.pick(q, { maxDiff }) : q;
+    if (!ex) continue;
+    const per = ex.perSide ? Math.max(20, Math.round(itemSec * 0.7)) : itemSec;
+    const cost = (ex.perSide ? per * 2 : per) + transition;
+    if (used + cost > budget + 25 && chosen.length) continue; // zkus kratší cvik
+    chosen.push({ ex, per });
+    used += cost;
+  }
+  // 2) vytvoř kroky a dorovnej čas úpravou délek práce; když to nejde, ubere poslední cvik
+  const minSec = part === 'cooldown' ? 20 : 15;
+  const build = () => {
+    const steps: Step[] = [];
+    for (const { ex, per } of chosen) {
+      for (const side of (ex.perSide ? ['L', 'P'] : [undefined]) as (undefined | 'L' | 'P')[]) {
+        steps.push({ kind: 'work', part, exerciseId: ex.id, mode: 'time', seconds: per, side, label: name(ex) + (side ? ` (${side})` : '') });
+      }
+      steps.push({ kind: 'transition', part, seconds: transition, label: 'Přechod' });
+    }
+    let diff = budget - steps.reduce((s, x) => s + x.seconds, 0);
+    const works = steps.filter(x => x.kind === 'work');
+    for (let guard = 0; diff !== 0 && guard < 200; guard++) {
+      let moved = false;
+      for (const w of works) {
+        if (diff === 0) break;
+        const step = Math.sign(diff) * Math.min(5, Math.abs(diff));
+        if (w.seconds + step < minSec) continue;
+        w.seconds += step; diff -= step; moved = true;
+      }
+      if (!moved) break;
+    }
+    return { steps, diff };
+  };
+  let { steps, diff } = build();
+  while (diff < 0 && chosen.length > 1) { chosen.pop(); ({ steps, diff } = build()); }
+  if (last) steps.push({ kind: 'work', part, exerciseId: last.id, mode: 'time', seconds: lastSec + Math.max(0, diff), label: name(last) + ' + klidný dech' });
+  return steps;
+}
+
+// --- hlavní blok -------------------------------------------------------------
+interface MainItem { ex: Exercise; seconds: number; reps?: number; mode: 'time' | 'reps'; load?: string; }
+
+function mainItem(ex: Exercise, d: Dosing, input: GeneratorInput, target: number): MainItem {
+  const prog = 1 + 0.1 * input.progression;
+  const load = loadFor(ex, input.equipment, target);
+  if (d.useReps && ex.mode === 'reps' && ex.dose.reps) {
+    const reps = Math.max(5, Math.round(ex.dose.reps * input.weekLoad * prog));
+    return { ex, mode: 'reps', reps, seconds: repSeconds(ex, reps, Math.max(d.tempo, ex.secPerRep ?? 3)), load };
+  }
+  const base = ex.perSide ? Math.round(d.work * 0.75) : d.work;
+  const seconds = Math.round((base * input.weekLoad * prog) / 5) * 5;
+  return { ex, mode: 'time', seconds: Math.max(20, seconds), load };
+}
+
+function mainBlock(budgetSec: number, items: MainItem[], d: Dosing): Step[] {
+  const unit = (it: MainItem) => (it.ex.perSide ? it.seconds * 2 + 5 : it.seconds);
+  const roundDur = items.reduce((s, it) => s + unit(it) + d.rest, 0) - d.rest;
+  let rounds = Math.max(1, Math.floor((budgetSec + d.roundRest) / (roundDur + d.roundRest)));
+  // Zbývá-li hodně času, přidá se částečné kolo z prvních cviků.
+  let used = rounds * roundDur + (rounds - 1) * d.roundRest;
+  let partial: MainItem[] = [];
+  let left = budgetSec - used - d.roundRest;
+  for (const it of items) {
+    if (left >= unit(it) + d.rest) { partial.push(it); left -= unit(it) + d.rest; } else break;
+  }
+  if (partial.length < 2) partial = [];
+
+  const steps: Step[] = [];
+  const totalRounds = rounds + (partial.length ? 1 : 0);
+  const emit = (list: MainItem[], r: number) => {
+    list.forEach((it, i) => {
+      const sides: (undefined | 'L' | 'P')[] = it.ex.perSide ? ['L', 'P'] : [undefined];
+      sides.forEach((side, si) => {
+        steps.push({
+          kind: 'work', part: 'main', exerciseId: it.ex.id, mode: it.mode, seconds: it.seconds,
+          reps: it.reps, side, round: r, rounds: totalRounds, load: it.load,
+          label: name(it.ex) + (side ? ` (${side})` : '') + (it.reps ? ` – ${it.reps}×` : ''),
+        });
+        if (si === 0 && sides.length === 2) steps.push({ kind: 'transition', part: 'main', seconds: 5, label: 'Druhá strana' });
+      });
+      if (i < list.length - 1) steps.push({ kind: 'rest', part: 'main', seconds: d.rest, label: 'Pauza' });
+    });
+  };
+  for (let r = 1; r <= rounds; r++) {
+    emit(items, r);
+    if (r < totalRounds) steps.push({ kind: 'rest', part: 'main', seconds: d.roundRest, label: 'Pauza mezi koly' });
+  }
+  if (partial.length) emit(partial, totalRounds);
+
+  // Dorovnání: zbytek času rozprostře do pauz.
+  const sum = steps.reduce((s, st) => s + st.seconds, 0);
+  const rests = steps.filter(s => s.kind === 'rest');
+  let diff = budgetSec - sum;
+  if (rests.length && diff !== 0) {
+    const each = Math.trunc(diff / rests.length);
+    rests.forEach(r => { r.seconds = Math.max(10, r.seconds + each); });
+    diff = budgetSec - steps.reduce((s, st) => s + st.seconds, 0);
+    rests[rests.length - 1].seconds = Math.max(10, rests[rests.length - 1].seconds + diff);
+  }
+  return steps;
+}
+
+// --- testovací blok (každé 4 týdny) -----------------------------------------
+const TESTS: { id: string; side?: 'L' | 'P'; cap: number; label: string }[] = [
+  { id: 'plank', cap: 180, label: 'TEST: plank – max. výdrž' },
+  { id: 'pushup', cap: 60, label: 'TEST: kliky – max. opakování (60 s)' },
+  { id: 'side_plank', side: 'L', cap: 120, label: 'TEST: boční plank L – max. výdrž' },
+  { id: 'side_plank', side: 'P', cap: 120, label: 'TEST: boční plank P – max. výdrž' },
+  { id: 'hollow_hold', cap: 120, label: 'TEST: hollow hold – max. výdrž' },
+];
+
+// --- veřejné API -------------------------------------------------------------
+export function generateWorkout(lib: Exercise[], input: GeneratorInput): Workout {
+  const split = SPLIT[input.durationMin] ?? scaleSplit(input.durationMin);
+  const [wSec, aSec, mSec, cSec] = split.map(m => m * 60);
+  const rnd = mulberry32(input.seed);
+  const target = LEVEL_BASE[input.level] + PHASE_OFFSET[input.phase]
+    + 0.5 * input.progression - (input.deload ? 0.5 : 0);
+  const picker = makePicker(lib, input, target, rnd);
+  const d = dosing(input.phase, input.level, input.deload);
+
+  // Zahřátí: nejdřív obecné (tep), pak dynamická mobilita.
+  const general = picker.take(['jumping_jacks', 'swim_arm_swings', 'arm_circles']);
+  const warm = timedPart('warmup', wSec, Array(8).fill('warmup'), picker, 35, 5, 2, general);
+  const act = timedPart('activation', aSec, Array(4).fill('activation'), picker, 40, 10, Math.max(2, Math.ceil(target - 1)));
+
+  let main: Step[];
+  let format = d.format;
+  if (input.test) {
+    format = 'Test: max. výkony (každé 4 týdny)';
+    main = [];
+    const byId = new Map(lib.map(e => [e.id, e]));
+    for (const t of TESTS) {
+      const ex = byId.get(t.id)!;
+      main.push({ kind: 'work', part: 'test', exerciseId: ex.id, mode: 'max', seconds: Math.min(t.cap, 60), side: t.side, label: t.label });
+      main.push({ kind: 'rest', part: 'test', seconds: 75, label: 'Pauza' });
+    }
+    main.pop();
+    // rozpočet testu nahrazuje hlavní blok (délka je jen odhad, výdrž je „do selhání techniky“)
+  } else {
+    const count = MAIN_COUNT[input.durationMin] ?? Math.max(4, Math.round(input.durationMin / 6));
+    const preferSwim = input.phase === 'build' || input.phase === 'peak';
+    const chosen: Exercise[] = [];
+    const slots = MAIN_SLOTS[input.phase];
+    for (let i = 0; chosen.length < count && i < slots.length * 2; i++) {
+      const ex = picker.pick(slots[i % slots.length], { preferSwim });
+      if (ex) chosen.push(ex);
+    }
+    const items = chosen.map(ex => mainItem(ex, d, input, target));
+    main = mainBlock(mSec, items, d);
+  }
+
+  // Zklidnění: protažení, vždy zakončené dětskou pozicí (dech).
+  const finalStretch = picker.take(['childs_pose']);
+  const cool = timedPart('cooldown', cSec, Array(6).fill('stretch'), picker, 30, 5, 5, undefined, finalStretch);
+
+  const steps = [...warm, ...act, ...main, ...cool];
+  const parts = { warmup: 0, activation: 0, main: 0, cooldown: 0, test: 0 } as Record<SessionPart, number>;
+  steps.forEach(s => { parts[s.part] += s.seconds; });
+  return {
+    durationMin: input.durationMin, phase: input.phase, deload: input.deload, format,
+    parts, steps, totalSec: steps.reduce((s, st) => s + st.seconds, 0),
+  };
+}
+
+function scaleSplit(min: number): [number, number, number, number] {
+  const w = Math.max(3, Math.round(min * 0.18));
+  const a = Math.max(2, Math.round(min * 0.09));
+  const c = Math.max(2, Math.round(min * 0.15));
+  return [w, a, min - w - a - c, c];
+}
+
+// Adaptace podle hodnocení po tréninku (cílové RPE 6–7).
+export function adjustProgression(current: number, last: { rpe: number; pain: boolean }, prev?: { rpe: number }): number {
+  let p = current;
+  if (last.pain || last.rpe >= 9) p -= 1;
+  else if (last.rpe <= 5 && prev && prev.rpe <= 5) p += 1;
+  return Math.max(-2, Math.min(3, p));
+}

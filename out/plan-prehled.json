@@ -1,0 +1,989 @@
+{
+  "profile": {
+    "raceDate": "2027-06-13",
+    "level": "advanced",
+    "equipment": [
+      "mat",
+      "band",
+      "db_light",
+      "wrist_weight"
+    ],
+    "sessionsPerWeek": 3,
+    "contraTags": []
+  },
+  "generated": "2026-12-19",
+  "weeks": [
+    {
+      "index": 1,
+      "start": "2026-12-21",
+      "phase": "base",
+      "deload": false,
+      "weekLoad": 1,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2026-12-21",
+          "weekIndex": 1,
+          "phase": "base",
+          "deload": false,
+          "durationMin": 25,
+          "type": "test",
+          "status": "planned"
+        },
+        {
+          "date": "2026-12-23",
+          "weekIndex": 1,
+          "phase": "base",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2026-12-25",
+          "weekIndex": 1,
+          "phase": "base",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "start": "2026-12-28",
+      "phase": "base",
+      "deload": false,
+      "weekLoad": 1.08,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2026-12-28",
+          "weekIndex": 2,
+          "phase": "base",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2026-12-30",
+          "weekIndex": 2,
+          "phase": "base",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-01-01",
+          "weekIndex": 2,
+          "phase": "base",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "start": "2027-01-04",
+      "phase": "base",
+      "deload": false,
+      "weekLoad": 1.16,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-01-04",
+          "weekIndex": 3,
+          "phase": "base",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-01-06",
+          "weekIndex": 3,
+          "phase": "base",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-01-08",
+          "weekIndex": 3,
+          "phase": "base",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "start": "2027-01-11",
+      "phase": "base",
+      "deload": true,
+      "weekLoad": 1,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-01-11",
+          "weekIndex": 4,
+          "phase": "base",
+          "deload": true,
+          "durationMin": 20,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-01-13",
+          "weekIndex": 4,
+          "phase": "base",
+          "deload": true,
+          "durationMin": 20,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-01-15",
+          "weekIndex": 4,
+          "phase": "base",
+          "deload": true,
+          "durationMin": 20,
+          "type": "test",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "start": "2027-01-18",
+      "phase": "base",
+      "deload": false,
+      "weekLoad": 1,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-01-18",
+          "weekIndex": 5,
+          "phase": "base",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-01-20",
+          "weekIndex": 5,
+          "phase": "base",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-01-22",
+          "weekIndex": 5,
+          "phase": "base",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "start": "2027-01-25",
+      "phase": "base",
+      "deload": false,
+      "weekLoad": 1.08,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-01-25",
+          "weekIndex": 6,
+          "phase": "base",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-01-27",
+          "weekIndex": 6,
+          "phase": "base",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-01-29",
+          "weekIndex": 6,
+          "phase": "base",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "start": "2027-02-01",
+      "phase": "base",
+      "deload": false,
+      "weekLoad": 1.16,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-02-01",
+          "weekIndex": 7,
+          "phase": "base",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-02-03",
+          "weekIndex": 7,
+          "phase": "base",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-02-05",
+          "weekIndex": 7,
+          "phase": "base",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "start": "2027-02-08",
+      "phase": "base",
+      "deload": true,
+      "weekLoad": 1,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-02-08",
+          "weekIndex": 8,
+          "phase": "base",
+          "deload": true,
+          "durationMin": 20,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-02-10",
+          "weekIndex": 8,
+          "phase": "base",
+          "deload": true,
+          "durationMin": 20,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-02-12",
+          "weekIndex": 8,
+          "phase": "base",
+          "deload": true,
+          "durationMin": 20,
+          "type": "test",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "start": "2027-02-15",
+      "phase": "build",
+      "deload": false,
+      "weekLoad": 1,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-02-15",
+          "weekIndex": 9,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-02-17",
+          "weekIndex": 9,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-02-19",
+          "weekIndex": 9,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "start": "2027-02-22",
+      "phase": "build",
+      "deload": false,
+      "weekLoad": 1.08,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-02-22",
+          "weekIndex": 10,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-02-24",
+          "weekIndex": 10,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-02-26",
+          "weekIndex": 10,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "start": "2027-03-01",
+      "phase": "build",
+      "deload": false,
+      "weekLoad": 1.16,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-03-01",
+          "weekIndex": 11,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-03-03",
+          "weekIndex": 11,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-03-05",
+          "weekIndex": 11,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "start": "2027-03-08",
+      "phase": "build",
+      "deload": true,
+      "weekLoad": 1,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-03-08",
+          "weekIndex": 12,
+          "phase": "build",
+          "deload": true,
+          "durationMin": 20,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-03-10",
+          "weekIndex": 12,
+          "phase": "build",
+          "deload": true,
+          "durationMin": 20,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-03-12",
+          "weekIndex": 12,
+          "phase": "build",
+          "deload": true,
+          "durationMin": 20,
+          "type": "test",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "start": "2027-03-15",
+      "phase": "build",
+      "deload": false,
+      "weekLoad": 1,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-03-15",
+          "weekIndex": 13,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-03-17",
+          "weekIndex": 13,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-03-19",
+          "weekIndex": 13,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "start": "2027-03-22",
+      "phase": "build",
+      "deload": false,
+      "weekLoad": 1.08,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-03-22",
+          "weekIndex": 14,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-03-24",
+          "weekIndex": 14,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-03-26",
+          "weekIndex": 14,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "start": "2027-03-29",
+      "phase": "build",
+      "deload": false,
+      "weekLoad": 1.16,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-03-29",
+          "weekIndex": 15,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-03-31",
+          "weekIndex": 15,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-04-02",
+          "weekIndex": 15,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "start": "2027-04-05",
+      "phase": "build",
+      "deload": true,
+      "weekLoad": 1,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-04-05",
+          "weekIndex": 16,
+          "phase": "build",
+          "deload": true,
+          "durationMin": 20,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-04-07",
+          "weekIndex": 16,
+          "phase": "build",
+          "deload": true,
+          "durationMin": 20,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-04-09",
+          "weekIndex": 16,
+          "phase": "build",
+          "deload": true,
+          "durationMin": 20,
+          "type": "test",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "start": "2027-04-12",
+      "phase": "build",
+      "deload": false,
+      "weekLoad": 1,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-04-12",
+          "weekIndex": 17,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-04-14",
+          "weekIndex": 17,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-04-16",
+          "weekIndex": 17,
+          "phase": "build",
+          "deload": false,
+          "durationMin": 30,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "start": "2027-04-19",
+      "phase": "peak",
+      "deload": false,
+      "weekLoad": 1.08,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-04-19",
+          "weekIndex": 18,
+          "phase": "peak",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-04-21",
+          "weekIndex": 18,
+          "phase": "peak",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-04-23",
+          "weekIndex": 18,
+          "phase": "peak",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "start": "2027-04-26",
+      "phase": "peak",
+      "deload": false,
+      "weekLoad": 1.16,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-04-26",
+          "weekIndex": 19,
+          "phase": "peak",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-04-28",
+          "weekIndex": 19,
+          "phase": "peak",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-04-30",
+          "weekIndex": 19,
+          "phase": "peak",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 20,
+      "start": "2027-05-03",
+      "phase": "peak",
+      "deload": true,
+      "weekLoad": 1,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-05-03",
+          "weekIndex": 20,
+          "phase": "peak",
+          "deload": true,
+          "durationMin": 20,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-05-05",
+          "weekIndex": 20,
+          "phase": "peak",
+          "deload": true,
+          "durationMin": 20,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-05-07",
+          "weekIndex": 20,
+          "phase": "peak",
+          "deload": true,
+          "durationMin": 20,
+          "type": "test",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 21,
+      "start": "2027-05-10",
+      "phase": "peak",
+      "deload": false,
+      "weekLoad": 1,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-05-10",
+          "weekIndex": 21,
+          "phase": "peak",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-05-12",
+          "weekIndex": 21,
+          "phase": "peak",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-05-14",
+          "weekIndex": 21,
+          "phase": "peak",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 22,
+      "start": "2027-05-17",
+      "phase": "peak",
+      "deload": false,
+      "weekLoad": 1.08,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-05-17",
+          "weekIndex": 22,
+          "phase": "peak",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-05-19",
+          "weekIndex": 22,
+          "phase": "peak",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-05-21",
+          "weekIndex": 22,
+          "phase": "peak",
+          "deload": false,
+          "durationMin": 25,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 23,
+      "start": "2027-05-24",
+      "phase": "taper",
+      "deload": false,
+      "weekLoad": 1,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-05-24",
+          "weekIndex": 23,
+          "phase": "taper",
+          "deload": false,
+          "durationMin": 20,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-05-26",
+          "weekIndex": 23,
+          "phase": "taper",
+          "deload": false,
+          "durationMin": 20,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-05-28",
+          "weekIndex": 23,
+          "phase": "taper",
+          "deload": false,
+          "durationMin": 20,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 24,
+      "start": "2027-05-31",
+      "phase": "taper",
+      "deload": false,
+      "weekLoad": 1,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-05-31",
+          "weekIndex": 24,
+          "phase": "taper",
+          "deload": false,
+          "durationMin": 20,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-06-02",
+          "weekIndex": 24,
+          "phase": "taper",
+          "deload": false,
+          "durationMin": 20,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-06-04",
+          "weekIndex": 24,
+          "phase": "taper",
+          "deload": false,
+          "durationMin": 20,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 25,
+      "start": "2027-06-07",
+      "phase": "taper",
+      "deload": false,
+      "weekLoad": 1,
+      "raceWeek": true,
+      "sessions": [
+        {
+          "date": "2027-06-07",
+          "weekIndex": 25,
+          "phase": "taper",
+          "deload": false,
+          "durationMin": 15,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-06-09",
+          "weekIndex": 25,
+          "phase": "taper",
+          "deload": false,
+          "durationMin": 15,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 26,
+      "start": "2027-06-14",
+      "phase": "recovery",
+      "deload": false,
+      "weekLoad": 1,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-06-14",
+          "weekIndex": 26,
+          "phase": "recovery",
+          "deload": false,
+          "durationMin": 15,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-06-16",
+          "weekIndex": 26,
+          "phase": "recovery",
+          "deload": false,
+          "durationMin": 15,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "index": 27,
+      "start": "2027-06-21",
+      "phase": "recovery",
+      "deload": false,
+      "weekLoad": 1,
+      "raceWeek": false,
+      "sessions": [
+        {
+          "date": "2027-06-21",
+          "weekIndex": 27,
+          "phase": "recovery",
+          "deload": false,
+          "durationMin": 15,
+          "type": "training",
+          "status": "planned"
+        },
+        {
+          "date": "2027-06-23",
+          "weekIndex": 27,
+          "phase": "recovery",
+          "deload": false,
+          "durationMin": 15,
+          "type": "training",
+          "status": "planned"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ironman core a paže</title>
+<meta name="claude:search" content="Tréninková aplikace na doplňkový trénink core a paží pro triatlonisty a plavce. Uživatel si zvolí délku 15–60 minut, aplikace vygeneruje trénink podle fáze plánu a přehrávač ho provede s odpočty, hlasovými pokyny a pípáním. Tmavý sportovní vzhled s barevnými fázemi zahřátí, aktivace, hlavního bloku a protažení. Obsahuje periodizovaný plán do závodu, testy a hodnocení RPE.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07222f;--bg2:#0c3346;--card:#0f3b51;--ink:#f2f7fa;--mute:#9fbccb;--acc:#ff5a3c;
+--warmup:#ff7a45;--activation:#ffc145;--main:#3fb6ff;--cooldown:#6fd39a;--test:#c58bff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:48px;border-radius:14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--activation);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+.hidden{display:none!important}
+.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===== Domů ===== -->
+<style>
+#home .hero{background:linear-gradient(160deg,#0e4762,#07222f 70%);padding:24px 16px 20px}
+#home .hero .wrap{padding:0 16px}
+.days{font-size:clamp(64px,22vw,120px);color:var(--ink)}
+.days small{font-size:.32em;color:var(--mute);font-weight:600;margin-left:8px}
+.phase-tag{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:600;font-size:14px;background:var(--bg2)}
+.next{background:var(--card);border-radius:18px;padding:16px;margin-top:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chips button{flex:1 1 60px;background:var(--bg2);font-family:"Barlow Condensed";font-size:22px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.go{width:100%;background:var(--acc);font-size:22px;font-weight:700;min-height:64px;font-family:"Barlow Condensed";letter-spacing:.02em}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:16px}
+.week div{background:var(--bg2);border-radius:12px;padding:8px 2px;text-align:center;font-size:13px;color:var(--mute)}
+.week div.s{color:var(--ink);box-shadow:inset 0 -4px 0 var(--main)}
+.week div.done{background:#1d5a43;color:var(--ink)}
+.week div.today{outline:2px solid var(--ink)}
+.navrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.navrow button{background:var(--card)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.stats div{background:var(--card);border-radius:14px;padding:12px}
+.stats b{display:block;font-family:"Barlow Condensed";font-size:30px}
+</style>
+<section id="home">
+  <div class="hero"><div class="wrap">
+    <p class="mute" style="margin:0">Do závodu Ironman zbývá</p>
+    <h1 class="days num"><span id="daysLeft">–</span><small>dní</small></h1>
+    <p style="margin:8px 0 0"><span class="phase-tag" id="phaseTag">–</span> <span class="mute" id="weekInfo"></span></p>
+  </div></div>
+  <div class="wrap">
+    <div class="next">
+      <h2 style="font-size:28px" id="nextTitle">Další trénink</h2>
+      <p class="mute" style="margin:4px 0 0" id="nextSub"></p>
+      <div class="chips" id="durChips"></div>
+      <button class="go" id="startBtn">Začít trénink</button>
+      <p class="mute" style="font-size:14px;margin:10px 0 0" id="previewLine"></p>
+    </div>
+    <div class="week" id="weekStrip"></div>
+    <div class="stats" id="stats"></div>
+    <div class="navrow">
+      <button id="toPlan">Plán</button>
+      <button id="toPreview">Náhled</button>
+      <button id="toLib">Cviky</button>
+      <button id="toSettings">Nastavení</button>
+    </div>
+    <p class="mute" style="font-size:13px;margin-top:20px">Ukázková verze: data se ukládají jen v tomto prohlížeči. Hudba a Chromecast přijdou v dalších krocích.</p>
+  </div>
+</section>
+
+<!-- ===== Přehrávač ===== -->
+<style>
+#player{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column}
+.pbar{display:flex;height:10px;gap:2px}
+.pbar span{position:relative;background:rgba(255,255,255,.12);overflow:hidden}
+.pbar i{position:absolute;inset:0;width:0;background:currentColor}
+.ptop{display:flex;justify-content:space-between;align-items:center;padding:10px 16px}
+.ptop .num{font-size:28px}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 16px;text-align:center;gap:8px}
+.ring{position:relative;width:min(44vw,26vh,240px);aspect-ratio:1}
+.fig{width:min(100%,520px);height:min(32vh,300px);color:var(--ink);--fig-hot:var(--acc)}
+.stage-row{display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .big{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .big b{font-family:"Barlow Condensed";font-size:min(18vw,11vh,100px);line-height:1}
+.ring .big small{color:var(--mute);font-size:16px}
+#exName{font-size:clamp(26px,7vw,46px)}
+#exMeta{color:var(--mute);font-size:18px}
+#exTips{margin:4px 0 0;padding:0;list-style:none;color:var(--mute);font-size:15px;max-width:520px}
+#nextUp{background:var(--card);border-radius:14px;padding:8px 14px;font-size:17px}
+.ctrl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.ctrl button{background:var(--card);min-height:64px;font-weight:600}
+.ctrl #pauseBtn{background:var(--ink);color:var(--bg)}
+#doneBtn{background:var(--acc);font-size:22px;font-family:"Barlow Condensed";min-height:64px;padding:0 40px}
+.partlabel{font-weight:600;letter-spacing:.02em}
+</style>
+<section id="player" class="hidden" aria-live="polite">
+  <div class="pbar" id="pbar"></div>
+  <div class="ptop">
+    <span class="partlabel" id="partLabel">Zahřátí</span>
+    <span><span class="mute" style="font-size:14px">zbývá </span><span class="num" id="totalLeft">0:00</span></span>
+  </div>
+  <div class="stage">
+    <svg class="fig" id="fig" aria-label="Animace cviku"></svg>
+    <div class="ring">
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="7"/><circle id="arc" cx="50" cy="50" r="45" fill="none" stroke="var(--main)" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg>
+      <div class="big"><b id="bigNum">0</b><small id="bigUnit">s</small></div>
+    </div>
+    <h2 id="exName">–</h2>
+    <div id="exMeta"></div>
+    <ul id="exTips"></ul>
+    <button id="doneBtn" class="hidden">Hotovo</button>
+    <div id="nextUp" class="hidden"></div>
+  </div>
+  <div class="ctrl">
+    <button id="prevBtn" aria-label="Opakovat">↺<br><small>znovu</small></button>
+    <button id="addBtn" aria-label="Prodloužit pauzu">+15 s</button>
+    <button id="pauseBtn" aria-label="Pauza">❚❚</button>
+    <button id="skipBtn" aria-label="Přeskočit">⏭<br><small>dál</small></button>
+    <button id="endBtn" aria-label="Ukončit">✕<br><small>konec</small></button>
+  </div>
+</section>
+
+<!-- ===== Hodnocení ===== -->
+<style>
+.sheet{position:fixed;inset:0;background:rgba(3,15,22,.92);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet>div{background:var(--bg2);width:100%;max-width:720px;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.rpe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}
+.rpe button{background:var(--card);font-family:"Barlow Condensed";font-size:24px}
+.rpe button[aria-pressed=true],.yn button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.yn button{background:var(--card)}
+textarea,input,select{width:100%;font:16px Barlow,sans-serif;background:var(--card);color:var(--ink);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:12px}
+label{display:block;margin:14px 0 6px;font-weight:600}
+</style>
+<section id="rate" class="sheet hidden"><div>
+  <h2 style="font-size:32px">Hotovo!</h2>
+  <p class="mute" id="rateSum" style="margin:4px 0 0"></p>
+  <label>Jak těžké to bylo? (RPE 1–10)</label>
+  <div class="rpe" id="rpeBtns"></div>
+  <label>Bolest během cvičení?</label>
+  <div class="yn" id="painBtns"><button data-v="0" aria-pressed="true">Ne</button><button data-v="1">Ano</button></div>
+  <label for="note">Poznámka</label>
+  <textarea id="note" rows="2" placeholder="Např. pravé rameno v pohodě"></textarea>
+  <button class="go" id="saveRate" style="margin-top:16px">Uložit</button>
+</div></section>
+
+<!-- ===== Plán ===== -->
+<style>
+.page{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:4}
+.page header{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:12px;padding:12px 16px;z-index:1}
+.page header button{background:var(--card);padding:0 16px}
+.wk{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.wk .n{font-family:"Barlow Condensed";font-size:26px}
+.wk .bar{height:10px;border-radius:5px}
+.wk.cur{background:rgba(255,255,255,.05)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:14px;margin:4px 0 12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.pv h3{font-size:22px;margin-top:16px}
+.pv li{margin:2px 0}
+</style>
+<section id="plan" class="page hidden">
+  <header><button data-close>← Zpět</button><h2 style="font-size:26px">Plán do závodu</h2></header>
+  <div class="wrap" id="planBody"></div>
+</section>
+<section id="preview" class="page hidden">
+  <header><button data-close>← Zpět</button><h2 style="font-size:26px">Náhled tréninku</h2></header>
+  <div class="wrap pv" id="previewBody"></div>
+</section>
+
+<section id="lib" class="page hidden">
+  <header><button data-close>← Zpět</button><h2 style="font-size:26px">Knihovna cviků</h2></header>
+  <div class="wrap" id="libBody"></div>
+</section>
+<section id="exd" class="sheet hidden"><div id="exdBody"></div></section>
+
+<!-- ===== Nastavení ===== -->
+<section id="settings" class="page hidden">
+  <header><button data-close>← Zpět</button><h2 style="font-size:26px">Nastavení</h2></header>
+  <form class="wrap" id="setForm">
+    <label for="raceDate">Datum závodu</label>
+    <input type="date" id="raceDate">
+    <label for="level">Úroveň</label>
+    <select id="level"><option value="beginner">Začátečník</option><option value="advanced">Pokročilý</option><option value="expert">Zkušený</option></select>
+    <label for="spw">Tréninků týdně</label>
+    <select id="spw"><option>2</option><option>3</option><option>4</option></select>
+    <label>Vybavení (podložka vždy)</label>
+    <div id="equipBox"></div>
+    <label>Omezení</label>
+    <div><label style="font-weight:400;margin:6px 0"><input type="checkbox" id="c_shoulder" style="width:auto"> Citlivé rameno (bez cviků nad hlavou)</label>
+    <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="c_lumbar" style="width:auto"> Citlivá bedra (bez opakované flexe)</label>
+    <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="c_impact" style="width:auto"> Bez doskoků</label></div>
+    <label>Zvuk</label>
+    <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="voiceOn" style="width:auto"> Hlasové pokyny (čeština)</label>
+    <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="beepOn" style="width:auto"> Pípání 3-2-1</label>
+    <button class="go" type="submit" style="margin-top:20px">Uložit</button>
+    <p class="mute" style="font-size:14px">Změna data závodu nebo počtu tréninků přepočítá plán. Hotové tréninky zůstanou.</p>
+  </form>
+</section>
+
+<!-- ===== Upozornění ===== -->
+<section id="safety" class="sheet hidden"><div>
+  <h2 style="font-size:30px">Než začneš</h2>
+  <p>Před zahájením tréninku se poraď s lékařem, zvlášť pokud máš zdravotní potíže. Při ostré nebo nezvyklé bolesti cvik ihned ukonči. Technika má vždy přednost před zátěží a počtem opakování.</p>
+  <button class="go" id="safetyOk">Rozumím</button>
+</div></section>
+
+<style>
+.lib-cat{font-size:22px;margin:18px 0 8px}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.lib-grid button{background:var(--card);text-align:left;padding:8px;display:flex;flex-direction:column;gap:2px;color:var(--ink)}
+.lib-grid svg{width:100%;height:auto;aspect-ratio:4/3;--fig-hot:var(--acc)}
+.lib-grid span{font-weight:600;line-height:1.2}
+.lib-grid small{color:var(--mute)}
+.exd-fig{width:100%;height:auto;max-height:42vh;color:var(--ink);--fig-hot:var(--acc)}
+#exdBody h3{font-size:20px;margin:14px 0 4px}
+#exdBody ul{margin:0;padding-left:20px}
+.var{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.var div{background:var(--card);border-radius:12px;padding:10px;font-size:15px}
+.pv li{cursor:pointer}
+</style>
+<script src="figures.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
