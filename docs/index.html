@@ -90,6 +90,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #exName{flex:none;font-size:clamp(24px,6.5vw,42px)}
 #exMeta{flex:none;color:var(--mute);font-size:17px}
 #exTips{flex:none;margin:2px 0 0;padding:0;list-style:none;color:var(--mute);font-size:15px;max-width:520px}
+#subtitle{flex:none;margin:0;max-width:520px;font-size:15px;color:var(--ink);background:rgba(255,255,255,.07);border-radius:10px;padding:6px 12px}
+#subtitle::before{content:"🔊 ";}
 #nextUp{flex:none;background:var(--card);border-radius:14px;padding:6px 14px;font-size:17px}
 #doneBtn{flex:none;background:var(--acc);font-size:22px;font-family:"Barlow Condensed";min-height:56px;padding:0 40px}
 @media (max-height:780px){#exTips{display:none}}
@@ -113,10 +115,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <section id="player" class="hidden" aria-live="polite">
   <div class="ptop">
     <span class="partlabel" id="partLabel">Zahřátí</span>
-    <span><span class="mute" style="font-size:14px">zbývá </span><span class="num" id="totalLeft">0:00</span></span>
+    <span style="display:flex;align-items:center;gap:10px"><button id="musicBtn" aria-pressed="true" aria-label="Zapnout nebo vypnout hudbu" style="background:var(--card);min-height:40px;padding:0 12px;font-size:15px">♪ hudba</button><span><span class="mute" style="font-size:14px">zbývá </span><span class="num" id="totalLeft">0:00</span></span></span>
   </div>
   <div class="stage">
     <div class="media" id="media"><svg class="fig" id="fig" aria-label="Animace cviku"></svg></div>
+    <button id="ytChip" class="hidden" style="flex:none;background:#c4302b;min-height:40px;padding:0 14px;font-weight:600;margin-top:-4px">▶ Video</button>
     <div class="ring">
       <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="7"/><circle id="arc" cx="50" cy="50" r="45" fill="none" stroke="var(--main)" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg>
       <div class="big"><b id="bigNum">0</b><small id="bigUnit">s</small></div>
@@ -124,6 +127,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <h2 id="exName">–</h2>
     <div id="exMeta"></div>
     <ul id="exTips"></ul>
+    <p id="subtitle" class="hidden" aria-live="polite"></p>
     <button id="doneBtn" class="hidden">Hotovo</button>
     <div id="nextUp" class="hidden"></div>
   </div>
@@ -193,6 +197,8 @@ label{display:block;margin:14px 0 6px;font-weight:600}
 </section>
 <section id="exd" class="sheet hidden"><div id="exdBody"></div></section>
 
+<section id="ytSheet" class="sheet hidden"><div id="ytBody"></div></section>
+
 <!-- ===== Nastavení ===== -->
 <section id="settings" class="page hidden">
   <header><button data-close>← Zpět</button><h2 style="font-size:26px">Nastavení</h2></header>
@@ -209,11 +215,22 @@ label{display:block;margin:14px 0 6px;font-weight:600}
     <div><label style="font-weight:400;margin:6px 0"><input type="checkbox" id="c_shoulder" style="width:auto"> Citlivé rameno (bez cviků nad hlavou)</label>
     <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="c_lumbar" style="width:auto"> Citlivá bedra (bez opakované flexe)</label>
     <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="c_impact" style="width:auto"> Bez doskoků</label></div>
+    <label>Hudba</label>
+    <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="musicOn" style="width:auto"> Hudba během tréninku (tempo podle fáze, ztiší se při pokynech)</label>
+    <label for="musicVol" style="font-weight:400;margin:6px 0">Hlasitost hudby</label>
+    <input type="range" id="musicVol" min="0" max="100" step="5" style="padding:0">
     <label>Zvuk</label>
     <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="voiceOn" style="width:auto"> Hlasové pokyny (čeština)</label>
     <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="beepOn" style="width:auto"> Pípání 3-2-1</label>
     <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="explainOn" style="width:auto"> U nového cviku přečíst popis a pokyny</label>
+    <button type="button" id="voiceTest" style="background:var(--card);padding:0 16px;margin-top:6px">🔊 Vyzkoušet hlas</button>
+    <p class="mute" id="voiceInfo" style="font-size:14px;margin:6px 0 0"></p>
     <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="videoOn" style="width:auto"> Přehrávat vlastní videa cviků (pokud jsou nahraná)</label>
+    <label>Videa cviků z YouTube</label>
+    <p class="mute" style="font-size:14px;margin:0 0 6px">Odkazy se ukládají v tomto zařízení. Seznam můžeš zkopírovat a poslat kolegům, kteří si ho tady vloží.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="ytCopy" style="background:var(--card);padding:0 14px">Kopírovat seznam</button><button type="button" id="ytImport" style="background:var(--card);padding:0 14px">Načíst vložený seznam</button></div>
+    <textarea id="ytShare" rows="2" placeholder="Sem vlož seznam od kolegy" style="margin-top:8px"></textarea>
+    <p class="mute" id="ytShareMsg" style="font-size:14px;margin:6px 0 0"></p>
     <button class="go" type="submit" style="margin-top:20px">Uložit</button>
     <p class="mute" style="font-size:14px">Změna data závodu nebo počtu tréninků přepočítá plán. Hotové tréninky zůstanou.</p>
   </form>
@@ -240,6 +257,7 @@ label{display:block;margin:14px 0 6px;font-weight:600}
 .var div{background:var(--card);border-radius:12px;padding:10px;font-size:15px}
 .pv li{cursor:pointer}
 </style>
+<script src="music.js"></script>
 <script src="figures.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>

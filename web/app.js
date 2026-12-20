@@ -23,7 +23,7 @@ const hash = s => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >
 let settings = Object.assign({
   raceDate: '2027-06-13', level: 'advanced', sessionsPerWeek: 3,
   equipment: ['band', 'db_light', 'wrist_weight'], contraTags: [],
-  voice: true, beep: true, explain: true, video: true, planStart: localISO(), progression: 0,
+  voice: true, beep: true, explain: true, video: true, music: true, musicVol: 0.6, planStart: localISO(), progression: 0,
 }, store.get('settings', {}));
 if (!store.get('settings', null)) store.set('settings', settings);   // pevný začátek plánu
 let logs = store.get('logs', []);           // {date, durationMin, rpe, pain, note, sec}
@@ -116,10 +116,11 @@ function makeWorkout() {
 
 // ---------- zvuk a hlas ----------
 let actx = null;
+const getCtx = () => { try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); actx.resume?.(); } catch {} return actx; };
 function beep(f = 880, ms = 120) {
   if (!settings.beep) return;
   try {
-    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    getCtx();
     const o = actx.createOscillator(), g = actx.createGain();
     o.frequency.value = f; o.connect(g); g.connect(actx.destination);
     g.gain.setValueAtTime(0.25, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + ms / 1000);
@@ -127,18 +128,41 @@ function beep(f = 880, ms = 120) {
   } catch {}
 }
 let csVoice = null;
-function pickVoice() { try { csVoice = speechSynthesis.getVoices().find(v => /^cs/i.test(v.lang)) || null; } catch {} }
-try { speechSynthesis.onvoiceschanged = pickVoice; pickVoice(); } catch {}
-function say(text, keep = false) {
-  if (!settings.voice) return;
-  try {
-    if (keep && speechSynthesis.speaking) return;      // nepřerušuj čtení pokynů krátkými hláškami
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'cs-CZ'; if (csVoice) u.voice = csVoice; u.rate = 1.05;
-    speechSynthesis.speak(u);
-  } catch {}
+function pickVoice() {
+  try { const vs = speechSynthesis.getVoices(); csVoice = vs.find(v => /^cs/i.test(v.lang) && /google/i.test(v.name)) || vs.find(v => /^cs/i.test(v.lang)) || null; } catch {}
 }
+try { speechSynthesis.onvoiceschanged = pickVoice; pickVoice(); } catch {}
+// Hlas: dlouhý text se rozdělí na věty a řadí do fronty (Chrome na Androidu dlouhé promluvy uřízne),
+// mezi zrušením a novou promluvou je krátká pauza (jinak se nová promluva občas ztratí).
+const SP = { token: 0, busyUntil: 0, timer: 0 };
+function say(text, keep = false) {
+  if (!settings.voice || !text) return;
+  if (keep && Date.now() < SP.busyUntil) return;             // krátké hlášky nepřeruší čtení pokynů
+  const parts = text.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/).map(t => t.trim()).filter(Boolean);
+  const tok = ++SP.token;
+  const est = parts.reduce((a, t) => a + 400 + t.length * 75, 0);   // odhad délky čtení (ms)
+  SP.busyUntil = Date.now() + est;
+  showSub(parts[0]);
+  setTimeout(() => { if (tok === SP.token) showSub(''); }, est + 1500);   // pojistka, když zařízení nehlásí konec
+  try { speechSynthesis.cancel(); } catch {}
+  clearTimeout(SP.timer);
+  SP.timer = setTimeout(() => {
+    if (tok !== SP.token) return;
+    try {
+      speechSynthesis.resume();
+      parts.forEach((t, i) => {
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = 'cs-CZ'; if (csVoice) u.voice = csVoice; u.rate = 1.05;
+        u.onstart = () => { if (tok === SP.token) showSub(t); };
+        u.onend = () => { if (tok === SP.token && i === parts.length - 1) { SP.busyUntil = 0; showSub(''); } };
+        u.onerror = () => { if (tok === SP.token && i === parts.length - 1) { SP.busyUntil = 0; showSub(''); } };
+        speechSynthesis.speak(u);
+      });
+    } catch {}
+  }, 120);
+}
+// titulky: co se právě čte (i jako záloha, když hlas na zařízení nefunguje)
+function showSub(t) { const el = document.getElementById('subtitle'); if (el) { el.textContent = t || ''; el.classList.toggle('hidden', !t); } }
 const buzz = p => { try { navigator.vibrate?.(p); } catch {} };
 let wakeLock = null;
 async function lockScreen() { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {} }
@@ -161,6 +185,39 @@ function showMedia(box, id) {
 }
 const ytLink = ex => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(ex.name.en + ' exercise proper form');
 
+// ---------- hudba ----------
+const isSpeaking = () => Date.now() < SP.busyUntil;
+function musicOn() { if (!settings.music || !P.active || P.paused) return; Music.setVolume(settings.musicVol ?? .6); Music.start(getCtx(), isSpeaking); }
+function updateMusicBtn() { const b = $('musicBtn'); b.setAttribute('aria-pressed', String(!!settings.music)); b.textContent = settings.music ? '♪ hudba' : '♪ vyp.'; b.style.opacity = settings.music ? 1 : .55; }
+$('musicBtn').addEventListener('click', () => {
+  settings.music = !settings.music; store.set('settings', settings); updateMusicBtn();
+  if (settings.music) musicOn(); else Music.stop();
+});
+
+// ---------- YouTube ukázky (odkazy uložené v tomto prohlížeči) ----------
+let ytMap = store.get('yt', {});
+const CAN_EMBED = /github\.io$|^localhost$|^127\./.test(location.hostname);
+function parseYt(url) {
+  const m = String(url || '').trim().match(/(?:youtu\.be\/|v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);
+  if (!m) return null;
+  const t = String(url).match(/[?&](?:t|start)=(\d+)(?:s)?/);
+  return { id: m[1], start: t ? +t[1] : 0, url: String(url).trim() };
+}
+const ytEmbed = (v, autoplay) => `https://www.youtube-nocookie.com/embed/${v.id}?rel=0&modestbranding=1&playsinline=1&start=${v.start}${autoplay ? '&autoplay=1&mute=1' : ''}`;
+const ytWatch = v => `https://www.youtube.com/watch?v=${v.id}${v.start ? '&t=' + v.start + 's' : ''}`;
+function ytBlock(v, autoplay) {
+  return CAN_EMBED
+    ? `<div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000"><iframe src="${esc(ytEmbed(v, autoplay))}" title="Ukázka cviku z YouTube" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>`
+    : `<p><a href="${esc(ytWatch(v))}" target="_blank" rel="noopener" style="color:var(--activation);font-weight:600">▶ Přehrát ukázku na YouTube</a><br><span class="mute" style="font-size:14px">Přímo v aplikaci se video přehraje ve verzi na GitHub Pages.</span></p>`;
+}
+function openYt(id) {
+  const v = ytMap[id]; if (!v) return;
+  $('ytBody').innerHTML = `<h3 style="font-size:22px;margin:0 0 10px">${esc(byId.get(id).name.cs)}</h3>${ytBlock(v, true)}<button class="go" id="ytClose" style="margin-top:12px">Zavřít</button>`;
+  $('ytSheet').classList.remove('hidden');
+  $('ytClose').addEventListener('click', () => { $('ytBody').innerHTML = ''; $('ytSheet').classList.add('hidden'); });
+}
+$('ytChip').addEventListener('click', () => { if (P.figId) openYt(P.figId); });
+
 // ---------- přehrávač ----------
 const P = { active: false, wo: null, i: 0, endsAt: 0, left: 0, paused: false, timer: null, spoken: {}, halfSaid: false, startedAt: 0, elapsedWork: 0 };
 
@@ -169,7 +226,7 @@ function startWorkout() {
   $('player').classList.remove('hidden');
   const parts = ['warmup', 'activation', 'main', 'test', 'cooldown'].filter(p => P.wo.parts[p] > 0);
   $('pbar').innerHTML = parts.map(p => `<span style="flex:${P.wo.parts[p]};color:var(--${p})" data-p="${p}"><i></i></span>`).join('');
-  lockScreen(); beep(660, 80);
+  lockScreen(); beep(660, 80); updateMusicBtn(); musicOn(); Music.setPart('warmup');
   say('Začínáme. ' + P.wo.format.split(':')[0]);
   setTimeout(() => go(0), 1200);
   clearInterval(P.timer); P.timer = setInterval(tick, 200);
@@ -179,6 +236,7 @@ function go(i) {
   if (i >= P.wo.steps.length) return finish();
   P.i = Math.max(0, i); P.spoken = {};
   const st = P.wo.steps[P.i];
+  try { Music.setPart(st.part); } catch {}
   P.left = st.seconds; P.endsAt = Date.now() + st.seconds * 1000;
   render(true);
   const ex = st.exerciseId ? byId.get(st.exerciseId) : null;
@@ -191,6 +249,10 @@ function go(i) {
     if (settings.explain && !P.seen.has(ex.id)) say(`${head} ${ex.swimTransfer} Technika: ${ex.technique.join('. ')}.`);
     else say(head);
     P.seen.add(ex.id);
+  } else if (nxt && settings.explain && !P.seen.has(nxt.exerciseId) && st.seconds >= 12 && nxt.mode !== 'max') {
+    const nex = byId.get(nxt.exerciseId);
+    say(`${st.kind === 'rest' ? 'Pauza. ' : ''}Další cvik: ${nex.name.cs}. ${nex.swimTransfer} Technika: ${nex.technique.join('. ')}.`);
+    P.seen.add(nex.id);
   } else if (nxt) {
     const nex = byId.get(nxt.exerciseId);
     say(st.kind === 'rest' ? `Pauza. Další cvik: ${nex.name.cs}` : (nxt.side === 'P' && P.wo.steps[P.i - 1]?.exerciseId === nxt.exerciseId ? 'Druhá strana' : `Další: ${nex.name.cs}`));
@@ -240,6 +302,7 @@ function render(full) {
   const figId = st.exerciseId || upcomingWork(P.i + 1)?.exerciseId;
   if (figId !== P.figId) { P.stopFig?.(); P.figId = figId; P.stopFig = figId ? showMedia($('media'), figId) : null; }
   $('media').style.opacity = st.kind === 'work' ? 1 : 0.55;
+  $('ytChip').classList.toggle('hidden', !(figId && ytMap[figId]));
   $('partLabel').textContent = PART[st.part]; $('partLabel').style.color = `var(--${st.part})`;
   const ex = st.exerciseId ? byId.get(st.exerciseId) : null;
   const work = st.kind === 'work';
@@ -311,11 +374,11 @@ function seekTo(sec) {
 function togglePause() {
   if (!P.active) return;
   P.paused = !P.paused;
-  if (P.paused) { P.left = (P.endsAt - Date.now()) / 1000; $('pauseBtn').textContent = '▶'; say('Pauza'); }
-  else { P.endsAt = Date.now() + P.left * 1000; $('pauseBtn').textContent = '❚❚'; }
+  if (P.paused) { P.left = (P.endsAt - Date.now()) / 1000; $('pauseBtn').textContent = '▶'; say('Pauza'); Music.stop(); }
+  else { P.endsAt = Date.now() + P.left * 1000; $('pauseBtn').textContent = '❚❚'; musicOn(); }
 }
 function finish(early) {
-  P.active = false; clearInterval(P.timer); P.stopFig?.(); P.figId = null;
+  P.active = false; clearInterval(P.timer); P.stopFig?.(); P.figId = null; Music.stop();
   try { wakeLock?.release(); } catch {} wakeLock = null;
   $('player').classList.add('hidden');
   const sec = Math.round((Date.now() - P.startedAt) / 1000);
@@ -388,11 +451,22 @@ function openExercise(id) {
     <h3>Technika</h3><ul>${e.technique.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
     <h3>Častá chyba</h3><ul>${e.mistakes.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
     <div class="var"><div><span class="mute">Jednodušší</span><br>${v(e.easier)}${esc(e.easier.note)}</div><div><span class="mute">Těžší</span><br>${v(e.harder)}${esc(e.harder.note)}</div></div>
-    <p style="margin:14px 0 0"><a href="${ytLink(e)}" target="_blank" rel="noopener" style="color:var(--activation);font-weight:600">▶ Najít video na YouTube</a> <span class="mute" style="font-size:14px">(vyhledávání „${esc(e.name.en)}“)</span></p>
+    <h3>Ukázka z YouTube</h3>
+    <div id="exdYt">${ytMap[e.id] ? ytBlock(ytMap[e.id], false) : '<p class="mute" style="font-size:15px;margin:0">Zatím bez videa. Najdi ukázku, zkopíruj odkaz a vlož ho sem. Uloží se v tomto telefonu.</p>'}</div>
+    <p style="margin:10px 0 6px"><a href="${ytLink(e)}" target="_blank" rel="noopener" style="color:var(--activation);font-weight:600">🔎 Najít video na YouTube</a></p>
+    <div style="display:flex;gap:8px"><input id="ytInput" type="url" inputmode="url" placeholder="Vlož odkaz, např. https://youtu.be/…" value="${esc(ytMap[e.id]?.url || '')}"><button type="button" id="ytSave" style="background:var(--card);padding:0 14px">Uložit</button></div>
+    <p class="mute" id="ytMsg" style="font-size:14px;margin:6px 0 0"></p>
     <button class="go" id="exdClose" style="margin-top:16px">Zavřít</button>`;
   stopExd?.(); stopExd = showMedia($('exdMedia'), e.id);
   $('exd').classList.remove('hidden');
   $('exdClose').addEventListener('click', () => { stopExd?.(); stopExd = null; $('exd').classList.add('hidden'); });
+  $('ytSave').addEventListener('click', () => {
+    const val = $('ytInput').value.trim();
+    if (!val) { delete ytMap[e.id]; store.set('yt', ytMap); $('exdYt').innerHTML = '<p class="mute" style="font-size:15px;margin:0">Video odebráno.</p>'; $('ytMsg').textContent = ''; return; }
+    const v = parseYt(val);
+    if (!v) { $('ytMsg').textContent = 'Tohle nevypadá jako odkaz na YouTube video.'; return; }
+    ytMap[e.id] = v; store.set('yt', ytMap); $('exdYt').innerHTML = ytBlock(v, false); $('ytMsg').textContent = 'Uloženo. Video se ukáže i v přehrávači (tlačítko ▶ Video).';
+  });
 }
 $('libBody').addEventListener('click', ev => { const b = ev.target.closest('[data-ex]'); if (b) openExercise(b.dataset.ex); });
 $('previewBody').addEventListener('click', ev => { const b = ev.target.closest('[data-ex]'); if (b) openExercise(b.dataset.ex); });
@@ -405,14 +479,36 @@ function fillSettings() {
   $('c_shoulder').checked = settings.contraTags.includes('shoulder_overhead');
   $('c_lumbar').checked = settings.contraTags.includes('lumbar_flexion');
   $('c_impact').checked = settings.contraTags.includes('impact');
+  $('musicOn').checked = settings.music !== false; $('musicVol').value = String(Math.round((settings.musicVol ?? .6) * 100));
   $('voiceOn').checked = settings.voice; $('beepOn').checked = settings.beep; $('explainOn').checked = settings.explain !== false; $('videoOn').checked = settings.video !== false;
 }
+$('ytCopy').addEventListener('click', async () => {
+  const txt = JSON.stringify(Object.fromEntries(Object.entries(ytMap).map(([k, v]) => [k, v.url])));
+  $('ytShare').value = txt;
+  try { await navigator.clipboard.writeText(txt); $('ytShareMsg').textContent = `Zkopírováno (${Object.keys(ytMap).length} videí). Pošli kolegům, ti to vloží sem.`; }
+  catch { $('ytShareMsg').textContent = 'Seznam je v poli níže, zkopíruj ho ručně.'; }
+});
+$('ytImport').addEventListener('click', () => {
+  try {
+    const obj = JSON.parse($('ytShare').value); let n = 0;
+    for (const [k, u] of Object.entries(obj)) { const v = parseYt(u); if (v && byId.has(k)) { ytMap[k] = v; n++; } }
+    store.set('yt', ytMap); $('ytShareMsg').textContent = `Načteno ${n} odkazů na videa.`;
+  } catch { $('ytShareMsg').textContent = 'Vložený text není platný seznam videí.'; }
+});
+$('voiceTest').addEventListener('click', () => {
+  const was = settings.voice; settings.voice = true; pickVoice();
+  say('Test hlasu. Plank na předloktích. Lokty pod rameny, tělo v jedné linii. Klidné dýchání.');
+  settings.voice = was || $('voiceOn').checked;
+  let n = 0; try { n = speechSynthesis.getVoices().length; } catch {}
+  $('voiceInfo').textContent = csVoice ? `Hlas: ${csVoice.name} (${csVoice.lang}).` : (n ? 'Český hlas v zařízení nenalezen – čte se výchozím hlasem. Android: Nastavení → Převod textu na řeč → nainstalovat češtinu.' : 'Seznam hlasů se zatím nenačetl, zkus to za chvíli znovu.');
+});
 $('setForm').addEventListener('submit', e => {
   e.preventDefault();
   settings.raceDate = $('raceDate').value || settings.raceDate;
   settings.level = $('level').value; settings.sessionsPerWeek = +$('spw').value;
   settings.equipment = [...$('equipBox').querySelectorAll('input:checked')].map(i => i.dataset.k);
   settings.contraTags = [['c_shoulder', 'shoulder_overhead'], ['c_lumbar', 'lumbar_flexion'], ['c_impact', 'impact']].filter(([id]) => $(id).checked).map(([, t]) => t);
+  settings.music = $('musicOn').checked; settings.musicVol = (+$('musicVol').value || 60) / 100;
   settings.voice = $('voiceOn').checked; settings.beep = $('beepOn').checked; settings.explain = $('explainOn').checked; settings.video = $('videoOn').checked;
   store.set('settings', settings); rebuildPlan(); dur = null; workoutCache = null;
   closePages(); renderHome();
