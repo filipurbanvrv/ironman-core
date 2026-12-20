@@ -152,7 +152,7 @@ function useClips() {
 function loadClip(key) {
   if (VOICE.buf.has(key)) return Promise.resolve(VOICE.buf.get(key));
   if (VOICE.loading.has(key)) return VOICE.loading.get(key);
-  const pr = fetch('voice/' + key + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+  const pr = fetch('voice/' + key + '.mp3?v=2').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
     .then(ab => new Promise((res, rej) => getCtx().decodeAudioData(ab, res, rej)))
     .then(b => { VOICE.buf.set(key, b); return b; }).catch(() => null);
   VOICE.loading.set(key, pr); return pr;
