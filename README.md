@@ -7,9 +7,11 @@ Doplňkový trénink core a paží (ramenní pletenec) pro přípravu na Ironman
 ## Co umí
 - Volba délky tréninku 15–60 min; struktura zahřátí 20 % / aktivace 10 % / hlavní blok 55 % / zklidnění 15 %.
 - Periodizovaný plán do závodu: Base → Build → Peak → Taper → Regenerace, odlehčovací týden každý 4. týden, testy každé 4 týdny.
-- Přehrávač: animace cviku, odpočet cviku i celého tréninku, české hlasové pokyny, pípání 3-2-1, pauza / dál / znovu / +15 s.
+- Přehrávač: animace nebo vlastní video cviku, odpočet cviku i celého tréninku, posuvník celého tréninku (jako u hudby), české hlasové pokyny včetně popisu a techniky nového cviku, pípání 3-2-1, pauza / dál / znovu / +15 s.
+- Plnohodnotný trénink pro jakékoli vybavení (i jen podložka).
+- Vlastní videa cviků: viz `docs/videos/README.md`.
 - Hodnocení po tréninku (RPE, bolest) – další trénink se podle něj zlehčí nebo ztíží.
-- Knihovna 64 cviků s animací, technikou, chybami a variantami.
+- Knihovna 66 cviků s animací, technikou, chybami a variantami.
 - Filtr podle vybavení a omezení (např. citlivé rameno).
 
 ## Struktura

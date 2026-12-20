@@ -23,7 +23,7 @@ const hash = s => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >
 let settings = Object.assign({
   raceDate: '2027-06-13', level: 'advanced', sessionsPerWeek: 3,
   equipment: ['band', 'db_light', 'wrist_weight'], contraTags: [],
-  voice: true, beep: true, planStart: localISO(), progression: 0,
+  voice: true, beep: true, explain: true, video: true, planStart: localISO(), progression: 0,
 }, store.get('settings', {}));
 if (!store.get('settings', null)) store.set('settings', settings);   // pevný začátek plánu
 let logs = store.get('logs', []);           // {date, durationMin, rpe, pain, note, sec}
@@ -129,9 +129,10 @@ function beep(f = 880, ms = 120) {
 let csVoice = null;
 function pickVoice() { try { csVoice = speechSynthesis.getVoices().find(v => /^cs/i.test(v.lang)) || null; } catch {} }
 try { speechSynthesis.onvoiceschanged = pickVoice; pickVoice(); } catch {}
-function say(text) {
+function say(text, keep = false) {
   if (!settings.voice) return;
   try {
+    if (keep && speechSynthesis.speaking) return;      // nepřerušuj čtení pokynů krátkými hláškami
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'cs-CZ'; if (csVoice) u.voice = csVoice; u.rate = 1.05;
@@ -143,11 +144,28 @@ let wakeLock = null;
 async function lockScreen() { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => { if (P.active && document.visibilityState === 'visible') lockScreen(); });
 
+// ---------- média cviku: vlastní video (videos/<id>.mp4), jinak animace ----------
+function showMedia(box, id) {
+  const ex = byId.get(id);
+  box.innerHTML = '<svg class="fig" aria-label="Animace cviku"></svg>';
+  let stop = Figures.animate(box.firstChild, id, ex.category);
+  if (settings.video) {
+    const v = document.createElement('video');
+    Object.assign(v, { muted: true, loop: true, playsInline: true, autoplay: true, preload: 'auto' });
+    v.setAttribute('aria-label', 'Video cviku ' + ex.name.cs);
+    v.addEventListener('loadeddata', () => { if (!box.isConnected) return; stop(); stop = () => v.pause(); box.innerHTML = ''; box.appendChild(v); v.play().catch(() => {}); }, { once: true });
+    v.addEventListener('error', () => {}, { once: true });
+    v.src = 'videos/' + id + '.mp4';
+  }
+  return () => stop();
+}
+const ytLink = ex => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(ex.name.en + ' exercise proper form');
+
 // ---------- přehrávač ----------
 const P = { active: false, wo: null, i: 0, endsAt: 0, left: 0, paused: false, timer: null, spoken: {}, halfSaid: false, startedAt: 0, elapsedWork: 0 };
 
 function startWorkout() {
-  P.wo = makeWorkout(); P.i = -1; P.active = true; P.paused = false; P.halfSaid = false; P.startedAt = Date.now();
+  P.wo = makeWorkout(); P.i = -1; P.active = true; P.paused = false; P.halfSaid = false; P.startedAt = Date.now(); P.seen = new Set();
   $('player').classList.remove('hidden');
   const parts = ['warmup', 'activation', 'main', 'test', 'cooldown'].filter(p => P.wo.parts[p] > 0);
   $('pbar').innerHTML = parts.map(p => `<span style="flex:${P.wo.parts[p]};color:var(--${p})" data-p="${p}"><i></i></span>`).join('');
@@ -168,7 +186,11 @@ function go(i) {
   if (st.kind === 'work') {
     buzz(200); beep(1046, 180);
     const sideTxt = st.side ? (st.side === 'L' ? ', levá strana' : ', pravá strana') : '';
-    say(st.mode === 'reps' ? `${ex.name.cs}${sideTxt}. ${st.reps} opakování.` : st.mode === 'max' ? `${st.label.replace('TEST: ', 'Test. ')}` : `${ex.name.cs}${sideTxt}`);
+    const head = st.mode === 'reps' ? `${ex.name.cs}${sideTxt}. ${st.reps} opakování.` : st.mode === 'max' ? `${st.label.replace('TEST: ', 'Test. ')}.` : `${ex.name.cs}${sideTxt}.`;
+    // u prvního výskytu cviku v tréninku přečti i popis a pokyny techniky
+    if (settings.explain && !P.seen.has(ex.id)) say(`${head} ${ex.swimTransfer} Technika: ${ex.technique.join('. ')}.`);
+    else say(head);
+    P.seen.add(ex.id);
   } else if (nxt) {
     const nex = byId.get(nxt.exerciseId);
     say(st.kind === 'rest' ? `Pauza. Další cvik: ${nex.name.cs}` : (nxt.side === 'P' && P.wo.steps[P.i - 1]?.exerciseId === nxt.exerciseId ? 'Druhá strana' : `Další: ${nex.name.cs}`));
@@ -185,7 +207,7 @@ function tick() {
   P.left = (P.endsAt - Date.now()) / 1000;
   if (!reps) {
     const s = Math.ceil(P.left);
-    if (st.kind === 'work' && st.seconds >= 25 && s === 10 && !P.spoken[10]) { P.spoken[10] = 1; say('Ještě 10 sekund'); }
+    if (st.kind === 'work' && st.seconds >= 25 && s === 10 && !P.spoken[10]) { P.spoken[10] = 1; say('Ještě 10 sekund', true); }
     if (s <= 3 && s >= 1 && !P.spoken['b' + s]) { P.spoken['b' + s] = 1; beep(s === 1 ? 990 : 740, 110); }
     if (P.left <= 0) return go(P.i + 1);
   }
@@ -207,6 +229,7 @@ function render(full) {
   const rest = P.wo.steps.slice(P.i + 1).reduce((a, s) => a + s.seconds, 0) + (reps ? Math.max(0, P.left) : Math.max(0, P.left));
   $('totalLeft').textContent = mmss(rest);
   // progress fází
+  updateSeek();
   for (const sp of $('pbar').children) {
     const p = sp.dataset.p, steps = P.wo.steps.filter(s => s.part === p), tot = P.wo.parts[p];
     let d = 0; for (const s of steps) { const k = P.wo.steps.indexOf(s); if (k < P.i) d += s.seconds; else if (k === P.i) d += s.seconds - Math.max(0, P.left); }
@@ -215,8 +238,8 @@ function render(full) {
   if (!full) return;
   // animace: při práci aktuální cvik, v pauze náhled dalšího
   const figId = st.exerciseId || upcomingWork(P.i + 1)?.exerciseId;
-  if (figId !== P.figId) { P.stopFig?.(); P.figId = figId; P.stopFig = figId ? Figures.animate($('fig'), figId, byId.get(figId).category) : null; if (!figId) $('fig').innerHTML = ''; }
-  $('fig').style.opacity = st.kind === 'work' ? 1 : 0.55;
+  if (figId !== P.figId) { P.stopFig?.(); P.figId = figId; P.stopFig = figId ? showMedia($('media'), figId) : null; }
+  $('media').style.opacity = st.kind === 'work' ? 1 : 0.55;
   $('partLabel').textContent = PART[st.part]; $('partLabel').style.color = `var(--${st.part})`;
   const ex = st.exerciseId ? byId.get(st.exerciseId) : null;
   const work = st.kind === 'work';
@@ -232,6 +255,57 @@ function render(full) {
   $('nextUp').classList.toggle('hidden', work || !nxt);
   if (!work && nxt) { const n = byId.get(nxt.exerciseId); $('nextUp').textContent = `Další: ${nxt.mode === 'max' ? nxt.label.replace('TEST: ', '') : n.name.cs}${nxt.side ? ' (' + nxt.side + ')' : ''}${nxt.reps ? ' – ' + nxt.reps + '×' : nxt.mode === 'time' ? ' – ' + nxt.seconds + ' s' : ''}`; }
   $('addBtn').disabled = work; $('addBtn').style.opacity = work ? .4 : 1;
+}
+
+// ---------- posuvník celého tréninku ----------
+const elapsedSec = () => P.wo.steps.slice(0, Math.max(0, P.i)).reduce((a, s) => a + s.seconds, 0) + (P.i >= 0 ? Math.min(P.wo.steps[P.i].seconds, Math.max(0, P.wo.steps[P.i].seconds - Math.max(0, P.left))) : 0);
+const totalSec = () => P.wo.steps.reduce((a, s) => a + s.seconds, 0);
+function stepAt(sec) {
+  let acc = 0;
+  for (let i = 0; i < P.wo.steps.length; i++) { const d = P.wo.steps[i].seconds; if (sec < acc + d) return { i, off: sec - acc }; acc += d; }
+  return { i: P.wo.steps.length - 1, off: P.wo.steps.at(-1).seconds - 1 };
+}
+const seekDrag = { on: false, sec: 0 };
+function updateSeek() {
+  if (!P.wo) return;
+  const tot = totalSec(), el = seekDrag.on ? seekDrag.sec : elapsedSec();
+  $('sthumb').style.left = (el / tot * 100) + '%';
+  $('tElapsed').textContent = mmss(el);
+  $('tTotal').textContent = '−' + mmss(tot - el);
+  const sk = $('seek'); sk.setAttribute('aria-valuemax', String(Math.round(tot))); sk.setAttribute('aria-valuenow', String(Math.round(el))); sk.setAttribute('aria-valuetext', `${mmss(el)} z ${mmss(tot)}`);
+  if (seekDrag.on) {
+    const { i } = stepAt(seekDrag.sec), st = P.wo.steps[i];
+    const w = st.exerciseId ? st : upcomingWork(i + 1) || st;
+    const nm = w.exerciseId ? (w.mode === 'max' ? w.label.replace('TEST: ', '') : byId.get(w.exerciseId).name.cs) : '';
+    $('seekTip').textContent = `${PART[st.part]}${nm ? ' · ' + (st.kind === 'work' ? '' : 'před: ') + nm : ''}`;
+  } else $('seekTip').textContent = '';
+}
+function seekTo(sec) {
+  if (!P.active) return;
+  const tot = totalSec(); sec = Math.max(0, Math.min(tot - 1, sec));
+  const { i, off } = stepAt(sec);
+  const wasPaused = P.paused;
+  go(i);
+  const st = P.wo.steps[i];
+  P.left = st.seconds - off; P.endsAt = Date.now() + P.left * 1000;
+  P.halfSaid = sec >= tot / 2;
+  P.paused = wasPaused;
+  render(false);
+}
+{
+  const sk = $('seek');
+  const secFromX = x => { const r = $('pbar').getBoundingClientRect(); return Math.max(0, Math.min(1, (x - r.left) / r.width)) * totalSec(); };
+  sk.addEventListener('pointerdown', e => { if (!P.active) return; seekDrag.on = true; seekDrag.sec = secFromX(e.clientX); sk.classList.add('drag'); try { sk.setPointerCapture(e.pointerId); } catch {} updateSeek(); });
+  sk.addEventListener('pointermove', e => { if (!seekDrag.on) return; seekDrag.sec = secFromX(e.clientX); updateSeek(); });
+  const end = () => { if (!seekDrag.on) return; seekDrag.on = false; sk.classList.remove('drag'); buzz(30); seekTo(seekDrag.sec); };
+  sk.addEventListener('pointerup', end); sk.addEventListener('pointercancel', () => { seekDrag.on = false; sk.classList.remove('drag'); updateSeek(); });
+  sk.addEventListener('keydown', e => {
+    if (!P.active) return;
+    const d = { ArrowRight: 10, ArrowUp: 10, ArrowLeft: -10, ArrowDown: -10, PageUp: 60, PageDown: -60 }[e.key];
+    if (d) { e.preventDefault(); seekTo(elapsedSec() + d); }
+    else if (e.key === 'Home') { e.preventDefault(); seekTo(0); }
+    else if (e.key === 'End') { e.preventDefault(); seekTo(totalSec() - 1); }
+  });
 }
 
 function togglePause() {
@@ -308,14 +382,15 @@ let stopExd = null;
 function openExercise(id) {
   const e = byId.get(id); if (!e) return;
   const v = x => x.id && byId.get(x.id) ? `<b>${esc(byId.get(x.id).name.cs)}</b><br>` : '';
-  $('exdBody').innerHTML = `<svg class="exd-fig" id="exdFig"></svg>
+  $('exdBody').innerHTML = `<div class="media" id="exdMedia" style="height:min(42vh,320px)"></div>
     <h2 style="font-size:30px">${esc(e.name.cs)}</h2><p class="mute" style="margin:2px 0 0">${esc(e.name.en)} · obtížnost ${e.difficulty}/5 · ${esc(e.muscles.join(', '))}</p>
     <p style="margin:10px 0 0"><b>Přenos do plavání:</b> ${esc(e.swimTransfer)}</p>
     <h3>Technika</h3><ul>${e.technique.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
     <h3>Častá chyba</h3><ul>${e.mistakes.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
     <div class="var"><div><span class="mute">Jednodušší</span><br>${v(e.easier)}${esc(e.easier.note)}</div><div><span class="mute">Těžší</span><br>${v(e.harder)}${esc(e.harder.note)}</div></div>
+    <p style="margin:14px 0 0"><a href="${ytLink(e)}" target="_blank" rel="noopener" style="color:var(--activation);font-weight:600">▶ Najít video na YouTube</a> <span class="mute" style="font-size:14px">(vyhledávání „${esc(e.name.en)}“)</span></p>
     <button class="go" id="exdClose" style="margin-top:16px">Zavřít</button>`;
-  stopExd?.(); stopExd = Figures.animate($('exdFig'), e.id, e.category);
+  stopExd?.(); stopExd = showMedia($('exdMedia'), e.id);
   $('exd').classList.remove('hidden');
   $('exdClose').addEventListener('click', () => { stopExd?.(); stopExd = null; $('exd').classList.add('hidden'); });
 }
@@ -330,7 +405,7 @@ function fillSettings() {
   $('c_shoulder').checked = settings.contraTags.includes('shoulder_overhead');
   $('c_lumbar').checked = settings.contraTags.includes('lumbar_flexion');
   $('c_impact').checked = settings.contraTags.includes('impact');
-  $('voiceOn').checked = settings.voice; $('beepOn').checked = settings.beep;
+  $('voiceOn').checked = settings.voice; $('beepOn').checked = settings.beep; $('explainOn').checked = settings.explain !== false; $('videoOn').checked = settings.video !== false;
 }
 $('setForm').addEventListener('submit', e => {
   e.preventDefault();
@@ -338,7 +413,7 @@ $('setForm').addEventListener('submit', e => {
   settings.level = $('level').value; settings.sessionsPerWeek = +$('spw').value;
   settings.equipment = [...$('equipBox').querySelectorAll('input:checked')].map(i => i.dataset.k);
   settings.contraTags = [['c_shoulder', 'shoulder_overhead'], ['c_lumbar', 'lumbar_flexion'], ['c_impact', 'impact']].filter(([id]) => $(id).checked).map(([, t]) => t);
-  settings.voice = $('voiceOn').checked; settings.beep = $('beepOn').checked;
+  settings.voice = $('voiceOn').checked; settings.beep = $('beepOn').checked; settings.explain = $('explainOn').checked; settings.video = $('videoOn').checked;
   store.set('settings', settings); rebuildPlan(); dur = null; workoutCache = null;
   closePages(); renderHome();
   const n = $('previewLine'); n.style.color = 'var(--activation)'; setTimeout(() => { n.style.color = ''; }, 2500);
