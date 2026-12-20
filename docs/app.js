@@ -74,7 +74,8 @@ function renderHome() {
   $('durChips').innerHTML = DURS.map(d => `<button aria-pressed="${d === dur}" data-d="${d}">${d}′</button>`).join('');
   const wo = makeWorkout();
   const mainEx = [...new Set(wo.steps.filter(s => (s.part === 'main' || s.part === 'test') && s.exerciseId).map(s => byId.get(s.exerciseId).name.cs))];
-  $('previewLine').textContent = wo.format + ': ' + mainEx.slice(0, 4).join(', ') + (mainEx.length > 4 ? '…' : '');
+  const eqTxt = settings.equipment.length ? settings.equipment.map(k => EQUIP[k]).join(', ') : 'jen podložka';
+  $('previewLine').textContent = wo.format + ': ' + mainEx.slice(0, 4).join(', ') + (mainEx.length > 4 ? '…' : '') + ` · Sestaveno pro vybavení: ${eqTxt}.`;
 
   // týdenní pruh
   const done = doneDates(), t = today();
@@ -340,6 +341,7 @@ $('setForm').addEventListener('submit', e => {
   settings.voice = $('voiceOn').checked; settings.beep = $('beepOn').checked;
   store.set('settings', settings); rebuildPlan(); dur = null; workoutCache = null;
   closePages(); renderHome();
+  const n = $('previewLine'); n.style.color = 'var(--activation)'; setTimeout(() => { n.style.color = ''; }, 2500);
 });
 
 // ---------- navigace a ovládání ----------

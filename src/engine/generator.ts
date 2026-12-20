@@ -30,8 +30,17 @@ const MAIN_SLOTS: Record<PlanPhase, Slot[]> = {
   base:     ['core_antiext', 'arms:pull', 'core_rotation', 'core_posterior', 'arms:push', 'arms:pull', 'core_antiext', 'core_rotation', 'core_posterior', 'arms:pull'],
   build:    ['arms:pull', 'core_rotation', 'arms:pull', 'core_antiext', 'arms:push', 'core_posterior', 'arms:pull', 'core_rotation', 'arms:push', 'core_antiext'],
   peak:     ['arms:pull', 'core_antiext', 'arms:push', 'core_rotation', 'arms:pull', 'core_posterior', 'arms:pull', 'core_rotation', 'arms:push', 'core_antiext'],
-  taper:    ['arms:pull', 'core_antiext', 'core_rotation', 'core_posterior', 'arms:pull', 'arms:push', 'core_antiext', 'core_rotation', 'arms:pull', 'core_posterior'],
+  taper:    ['arms:pull', 'core_antiext', 'arms:push', 'core_rotation', 'core_posterior', 'arms:pull', 'core_antiext', 'core_rotation', 'arms:pull', 'core_posterior'],
   recovery: ['core_posterior', 'core_antiext', 'arms:pull', 'core_rotation', 'core_posterior', 'core_antiext', 'arms:pull', 'core_rotation', 'core_posterior', 'core_antiext'],
+};
+
+// Náhrady slotů hlavního bloku (při chybějícím vybavení nebo vyčerpání cviků).
+const FALLBACK: Record<string, Slot[]> = {
+  'arms:pull': ['core_posterior', 'arms:push', 'core_rotation'],
+  'arms:push': ['arms:pull', 'core_antiext'],
+  core_antiext: ['core_rotation', 'core_posterior'],
+  core_rotation: ['core_antiext', 'core_posterior'],
+  core_posterior: ['arms:pull', 'core_antiext'],
 };
 
 // Dávkování hlavního bloku podle fáze.
@@ -281,8 +290,12 @@ export function generateWorkout(lib: Exercise[], input: GeneratorInput): Workout
     const preferSwim = input.phase === 'build' || input.phase === 'peak';
     const chosen: Exercise[] = [];
     const slots = MAIN_SLOTS[input.phase];
-    for (let i = 0; chosen.length < count && i < slots.length * 2; i++) {
-      const ex = picker.pick(slots[i % slots.length], { preferSwim });
+    // Když slot nejde obsadit (chybí vybavení nebo už byly použity všechny vhodné cviky),
+    // použije se náhrada s podobnou funkcí, aby trénink zůstal vyvážený a plnohodnotný.
+    for (let i = 0; chosen.length < count && i < slots.length * 3; i++) {
+      const slot = slots[i % slots.length];
+      let ex = picker.pick(slot, { preferSwim });
+      for (const alt of FALLBACK[slot] ?? []) { if (ex) break; ex = picker.pick(alt, { preferSwim }); }
       if (ex) chosen.push(ex);
     }
     const items = chosen.map(ex => mainItem(ex, d, input, target));

@@ -55,8 +55,15 @@ var Engine = (() => {
     base: ["core_antiext", "arms:pull", "core_rotation", "core_posterior", "arms:push", "arms:pull", "core_antiext", "core_rotation", "core_posterior", "arms:pull"],
     build: ["arms:pull", "core_rotation", "arms:pull", "core_antiext", "arms:push", "core_posterior", "arms:pull", "core_rotation", "arms:push", "core_antiext"],
     peak: ["arms:pull", "core_antiext", "arms:push", "core_rotation", "arms:pull", "core_posterior", "arms:pull", "core_rotation", "arms:push", "core_antiext"],
-    taper: ["arms:pull", "core_antiext", "core_rotation", "core_posterior", "arms:pull", "arms:push", "core_antiext", "core_rotation", "arms:pull", "core_posterior"],
+    taper: ["arms:pull", "core_antiext", "arms:push", "core_rotation", "core_posterior", "arms:pull", "core_antiext", "core_rotation", "arms:pull", "core_posterior"],
     recovery: ["core_posterior", "core_antiext", "arms:pull", "core_rotation", "core_posterior", "core_antiext", "arms:pull", "core_rotation", "core_posterior", "core_antiext"]
+  };
+  var FALLBACK = {
+    "arms:pull": ["core_posterior", "arms:push", "core_rotation"],
+    "arms:push": ["arms:pull", "core_antiext"],
+    core_antiext: ["core_rotation", "core_posterior"],
+    core_rotation: ["core_antiext", "core_posterior"],
+    core_posterior: ["arms:pull", "core_antiext"]
   };
   function dosing(phase, level, deload) {
     const lvl = level === "beginner" ? -5 : level === "expert" ? 5 : 0;
@@ -294,8 +301,13 @@ var Engine = (() => {
       const preferSwim = input.phase === "build" || input.phase === "peak";
       const chosen = [];
       const slots = MAIN_SLOTS[input.phase];
-      for (let i = 0; chosen.length < count && i < slots.length * 2; i++) {
-        const ex = picker.pick(slots[i % slots.length], { preferSwim });
+      for (let i = 0; chosen.length < count && i < slots.length * 3; i++) {
+        const slot = slots[i % slots.length];
+        let ex = picker.pick(slot, { preferSwim });
+        for (const alt of FALLBACK[slot] ?? []) {
+          if (ex) break;
+          ex = picker.pick(alt, { preferSwim });
+        }
         if (ex) chosen.push(ex);
       }
       const items = chosen.map((ex) => mainItem(ex, d, input, target));
