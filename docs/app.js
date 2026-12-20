@@ -132,20 +132,72 @@ function pickVoice() {
   try { const vs = speechSynthesis.getVoices(); csVoice = vs.find(v => /^cs/i.test(v.lang) && /google/i.test(v.name)) || vs.find(v => /^cs/i.test(v.lang)) || null; } catch {}
 }
 try { speechSynthesis.onvoiceschanged = pickVoice; pickVoice(); } catch {}
-// Hlas: dlouhý text se rozdělí na věty a řadí do fronty (Chrome na Androidu dlouhé promluvy uřízne),
-// mezi zrušením a novou promluvou je krátká pauza (jinak se nová promluva občas ztratí).
-const SP = { token: 0, busyUntil: 0, timer: 0 };
-function say(text, keep = false) {
-  if (!settings.voice || !text) return;
+// Hlas má dva režimy:
+//  • nahrávky (voice/*.mp3, česky, offline) – fungují všude, i v aplikaci Claude a ve vestavěných prohlížečích,
+//  • hlas zařízení (Web Speech) – použije se automaticky jen tam, kde má zařízení český hlas.
+// say() dostává seznam dvojic [klíč nahrávky, text]; prostý text funguje jen s hlasem zařízení.
+const SP = { token: 0, busyUntil: 0, timer: 0, src: null };
+const VOICE = { buf: new Map(), loading: new Map() };
+const T = (key, text) => [key, text];
+const sideTok = side => side ? [T('side_' + side, side === 'L' ? 'Levá strana.' : 'Pravá strana.')] : [];
+const nameTok = ex => T('n_' + ex.id, ex.name.cs + '.');
+const infoTok = ex => T('i_' + ex.id, `${ex.swimTransfer} Technika: ${ex.technique.join('. ')}.`);
+const TEST_KEYS = ['plank', 'pushup', 'side_plank:L', 'side_plank:P', 'hollow_hold'];
+function useClips() {
+  const m = settings.voiceMode || 'auto';
+  if (m === 'clips') return true;
+  if (m === 'device') return !('speechSynthesis' in window);
+  return !csVoice;                                         // automaticky: hlas zařízení jen když má češtinu
+}
+function loadClip(key) {
+  if (VOICE.buf.has(key)) return Promise.resolve(VOICE.buf.get(key));
+  if (VOICE.loading.has(key)) return VOICE.loading.get(key);
+  const pr = fetch('voice/' + key + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+    .then(ab => new Promise((res, rej) => getCtx().decodeAudioData(ab, res, rej)))
+    .then(b => { VOICE.buf.set(key, b); return b; }).catch(() => null);
+  VOICE.loading.set(key, pr); return pr;
+}
+function preloadClips(keys) { keys.forEach(k => loadClip(k)); }
+function stopSpeech() {
+  try { speechSynthesis.cancel(); } catch {}
+  try { SP.src?.stop(); } catch {}
+  SP.src = null;
+}
+function say(items, keep = false) {
+  if (!settings.voice || !items) return;
+  if (typeof items === 'string') items = [[null, items]];
   if (keep && Date.now() < SP.busyUntil) return;             // krátké hlášky nepřeruší čtení pokynů
-  const parts = text.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/).map(t => t.trim()).filter(Boolean);
   const tok = ++SP.token;
-  const est = parts.reduce((a, t) => a + 400 + t.length * 75, 0);   // odhad délky čtení (ms)
+  const text = items.map(i => i[1]).join(' ');
+  stopSpeech(); clearTimeout(SP.timer);
+  if (useClips()) {
+    const keys = items.map(i => i[0]).filter(Boolean);
+    SP.busyUntil = Date.now() + keys.length * 2500;          // předběžně, upřesní se po načtení
+    showSub(items[0][1]);
+    Promise.all(keys.map(loadClip)).then(bufs => {
+      if (tok !== SP.token) return;
+      const ctx = getCtx(); let t = ctx.currentTime + .05, i = 0;
+      const list = bufs.map((b, k) => [b, items.filter(x => x[0])[k][1]]).filter(x => x[0]);
+      const total = list.reduce((a, [b]) => a + b.duration + .12, 0);
+      SP.busyUntil = Date.now() + total * 1000 + 200;
+      const playNext = () => {
+        if (tok !== SP.token || i >= list.length) { if (tok === SP.token) showSub(''); return; }
+        const [b, txt] = list[i++];
+        const src = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 1.15;
+        src.buffer = b; src.connect(g); g.connect(ctx.destination);
+        src.onended = () => setTimeout(playNext, 120);
+        SP.src = src; showSub(txt); src.start();
+      };
+      playNext();
+    });
+    return;
+  }
+  // hlas zařízení: po větách (Chrome na Androidu dlouhé promluvy uřízne)
+  const parts = text.replace(/\s+/g, ' ').split(/(?<=[.!?:])\s+/).map(t => t.trim()).filter(Boolean);
+  const est = parts.reduce((a, t) => a + 400 + t.length * 75, 0);
   SP.busyUntil = Date.now() + est;
   showSub(parts[0]);
-  setTimeout(() => { if (tok === SP.token) showSub(''); }, est + 1500);   // pojistka, když zařízení nehlásí konec
-  try { speechSynthesis.cancel(); } catch {}
-  clearTimeout(SP.timer);
+  setTimeout(() => { if (tok === SP.token) showSub(''); }, est + 1500);
   SP.timer = setTimeout(() => {
     if (tok !== SP.token) return;
     try {
@@ -154,8 +206,7 @@ function say(text, keep = false) {
         const u = new SpeechSynthesisUtterance(t);
         u.lang = 'cs-CZ'; if (csVoice) u.voice = csVoice; u.rate = 1.05;
         u.onstart = () => { if (tok === SP.token) showSub(t); };
-        u.onend = () => { if (tok === SP.token && i === parts.length - 1) { SP.busyUntil = 0; showSub(''); } };
-        u.onerror = () => { if (tok === SP.token && i === parts.length - 1) { SP.busyUntil = 0; showSub(''); } };
+        u.onend = u.onerror = () => { if (tok === SP.token && i === parts.length - 1) { SP.busyUntil = 0; showSub(''); } };
         speechSynthesis.speak(u);
       });
     } catch {}
@@ -227,7 +278,9 @@ function startWorkout() {
   const parts = ['warmup', 'activation', 'main', 'test', 'cooldown'].filter(p => P.wo.parts[p] > 0);
   $('pbar').innerHTML = parts.map(p => `<span style="flex:${P.wo.parts[p]};color:var(--${p})" data-p="${p}"><i></i></span>`).join('');
   lockScreen(); beep(660, 80); updateMusicBtn(); musicOn(); Music.setPart('warmup');
-  say('Začínáme. ' + P.wo.format.split(':')[0]);
+  say([T('zaciname', 'Začínáme.')]);
+  // přednačti nahrávky pro tento trénink
+  if (useClips()) { const ids = [...new Set(P.wo.steps.filter(x => x.exerciseId).map(x => x.exerciseId))]; preloadClips(['zaciname', 'pauza', 'dalsi_cvik', 'dalsi', 'druha_strana', 'deset', 'polovina', 'hotovo', 'side_L', 'side_P', ...ids.flatMap(id => ['n_' + id, 'i_' + id])]); }
   setTimeout(() => go(0), 1200);
   clearInterval(P.timer); P.timer = setInterval(tick, 200);
 }
@@ -243,22 +296,23 @@ function go(i) {
   const nxt = upcomingWork(P.i + 1);
   if (st.kind === 'work') {
     buzz(200); beep(1046, 180);
-    const sideTxt = st.side ? (st.side === 'L' ? ', levá strana' : ', pravá strana') : '';
-    const head = st.mode === 'reps' ? `${ex.name.cs}${sideTxt}. ${st.reps} opakování.` : st.mode === 'max' ? `${st.label.replace('TEST: ', 'Test. ')}.` : `${ex.name.cs}${sideTxt}.`;
+    let head;
+    if (st.mode === 'max') { const k = TEST_KEYS.indexOf(ex.id + (st.side ? ':' + st.side : '')); head = [T('test_' + Math.max(0, k), st.label.replace('TEST: ', 'Test. ') + '.')]; }
+    else head = [nameTok(ex), ...sideTok(st.side), ...(st.mode === 'reps' ? [T('reps_' + Math.min(40, st.reps), `${st.reps} opakování.`)] : [])];
     // u prvního výskytu cviku v tréninku přečti i popis a pokyny techniky
-    if (settings.explain && !P.seen.has(ex.id)) say(`${head} ${ex.swimTransfer} Technika: ${ex.technique.join('. ')}.`);
+    if (settings.explain && !P.seen.has(ex.id) && st.mode !== 'max') say([...head, infoTok(ex)]);
     else say(head);
     P.seen.add(ex.id);
   } else if (nxt && settings.explain && !P.seen.has(nxt.exerciseId) && st.seconds >= 12 && nxt.mode !== 'max') {
     const nex = byId.get(nxt.exerciseId);
-    say(`${st.kind === 'rest' ? 'Pauza. ' : ''}Další cvik: ${nex.name.cs}. ${nex.swimTransfer} Technika: ${nex.technique.join('. ')}.`);
+    say([...(st.kind === 'rest' ? [T('pauza', 'Pauza.')] : []), T('dalsi_cvik', 'Další cvik:'), nameTok(nex), infoTok(nex)]);
     P.seen.add(nex.id);
   } else if (nxt) {
     const nex = byId.get(nxt.exerciseId);
-    say(st.kind === 'rest' ? `Pauza. Další cvik: ${nex.name.cs}` : (nxt.side === 'P' && P.wo.steps[P.i - 1]?.exerciseId === nxt.exerciseId ? 'Druhá strana' : `Další: ${nex.name.cs}`));
+    say(st.kind === 'rest' ? [T('pauza', 'Pauza.'), T('dalsi_cvik', 'Další cvik:'), nameTok(nex)] : (nxt.side === 'P' && P.wo.steps[P.i - 1]?.exerciseId === nxt.exerciseId ? [T('druha_strana', 'Druhá strana.')] : [T('dalsi', 'Další:'), nameTok(nex)]));
   }
   const total = P.wo.totalSec, done = P.wo.steps.slice(0, P.i).reduce((a, s) => a + s.seconds, 0);
-  if (!P.halfSaid && done >= total / 2) { P.halfSaid = true; setTimeout(() => say('Polovina tréninku'), 1500); }
+  if (!P.halfSaid && done >= total / 2) { P.halfSaid = true; setTimeout(() => say([T('polovina', 'Polovina tréninku.')], true), 1500); }
 }
 function upcomingWork(from) { return P.wo.steps.slice(from).find(s => s.kind === 'work'); }
 
@@ -269,7 +323,7 @@ function tick() {
   P.left = (P.endsAt - Date.now()) / 1000;
   if (!reps) {
     const s = Math.ceil(P.left);
-    if (st.kind === 'work' && st.seconds >= 25 && s === 10 && !P.spoken[10]) { P.spoken[10] = 1; say('Ještě 10 sekund', true); }
+    if (st.kind === 'work' && st.seconds >= 25 && s === 10 && !P.spoken[10]) { P.spoken[10] = 1; say([T('deset', 'Ještě 10 sekund.')], true); }
     if (s <= 3 && s >= 1 && !P.spoken['b' + s]) { P.spoken['b' + s] = 1; beep(s === 1 ? 990 : 740, 110); }
     if (P.left <= 0) return go(P.i + 1);
   }
@@ -374,16 +428,17 @@ function seekTo(sec) {
 function togglePause() {
   if (!P.active) return;
   P.paused = !P.paused;
-  if (P.paused) { P.left = (P.endsAt - Date.now()) / 1000; $('pauseBtn').textContent = '▶'; say('Pauza'); Music.stop(); }
+  if (P.paused) { P.left = (P.endsAt - Date.now()) / 1000; $('pauseBtn').textContent = '▶'; say([T('pauza', 'Pauza.')]); Music.stop(); }
   else { P.endsAt = Date.now() + P.left * 1000; $('pauseBtn').textContent = '❚❚'; musicOn(); }
 }
 function finish(early) {
   P.active = false; clearInterval(P.timer); P.stopFig?.(); P.figId = null; Music.stop();
+  setTimeout(() => {}, 0);
   try { wakeLock?.release(); } catch {} wakeLock = null;
   $('player').classList.add('hidden');
   const sec = Math.round((Date.now() - P.startedAt) / 1000);
   P.result = { sec, mainIds: [...new Set(P.wo.steps.filter(s => s.part === 'main' && s.exerciseId).map(s => s.exerciseId))], durationMin: P.wo.durationMin, completed: P.i + 1, early: !!early };
-  if (!early) { say('Hotovo. Skvělá práce!'); beep(1318, 300); }
+  if (!early) { say([T('hotovo', 'Hotovo. Skvělá práce!')]); beep(1318, 300); }
   $('rateSum').textContent = `${mmss(sec)} min · ${P.i + 1} z ${P.wo.steps.length} kroků${early ? ' (ukončeno dříve)' : ''}`;
   rate.rpe = 7; rate.pain = 0; $('note').value = '';
   renderRate(); $('rate').classList.remove('hidden');
@@ -480,6 +535,7 @@ function fillSettings() {
   $('c_lumbar').checked = settings.contraTags.includes('lumbar_flexion');
   $('c_impact').checked = settings.contraTags.includes('impact');
   $('musicOn').checked = settings.music !== false; $('musicVol').value = String(Math.round((settings.musicVol ?? .6) * 100));
+  $('voiceMode').value = settings.voiceMode || 'auto';
   $('voiceOn').checked = settings.voice; $('beepOn').checked = settings.beep; $('explainOn').checked = settings.explain !== false; $('videoOn').checked = settings.video !== false;
 }
 $('ytCopy').addEventListener('click', async () => {
@@ -495,12 +551,13 @@ $('ytImport').addEventListener('click', () => {
     store.set('yt', ytMap); $('ytShareMsg').textContent = `Načteno ${n} odkazů na videa.`;
   } catch { $('ytShareMsg').textContent = 'Vložený text není platný seznam videí.'; }
 });
+$('voiceMode').addEventListener('change', () => { settings.voiceMode = $('voiceMode').value; });
 $('voiceTest').addEventListener('click', () => {
   const was = settings.voice; settings.voice = true; pickVoice();
-  say('Test hlasu. Plank na předloktích. Lokty pod rameny, tělo v jedné linii. Klidné dýchání.');
+  getCtx(); say([T('voicetest', 'Test hlasu. Plank na předloktích. Lokty pod rameny, tělo v jedné linii. Klidné dýchání.')]);
   settings.voice = was || $('voiceOn').checked;
   let n = 0; try { n = speechSynthesis.getVoices().length; } catch {}
-  $('voiceInfo').textContent = csVoice ? `Hlas: ${csVoice.name} (${csVoice.lang}).` : (n ? 'Český hlas v zařízení nenalezen – čte se výchozím hlasem. Android: Nastavení → Převod textu na řeč → nainstalovat češtinu.' : 'Seznam hlasů se zatím nenačetl, zkus to za chvíli znovu.');
+  $('voiceInfo').textContent = useClips() ? 'Čte se z nahrávek v aplikaci (funguje všude, i v aplikaci Claude).' : csVoice ? `Hlas: ${csVoice.name} (${csVoice.lang}).` : (n ? 'Český hlas v zařízení nenalezen – čte se výchozím hlasem. Android: Nastavení → Převod textu na řeč → nainstalovat češtinu.' : 'Seznam hlasů se zatím nenačetl, zkus to za chvíli znovu.');
 });
 $('setForm').addEventListener('submit', e => {
   e.preventDefault();
@@ -509,6 +566,7 @@ $('setForm').addEventListener('submit', e => {
   settings.equipment = [...$('equipBox').querySelectorAll('input:checked')].map(i => i.dataset.k);
   settings.contraTags = [['c_shoulder', 'shoulder_overhead'], ['c_lumbar', 'lumbar_flexion'], ['c_impact', 'impact']].filter(([id]) => $(id).checked).map(([, t]) => t);
   settings.music = $('musicOn').checked; settings.musicVol = (+$('musicVol').value || 60) / 100;
+  settings.voiceMode = $('voiceMode').value;
   settings.voice = $('voiceOn').checked; settings.beep = $('beepOn').checked; settings.explain = $('explainOn').checked; settings.video = $('videoOn').checked;
   store.set('settings', settings); rebuildPlan(); dur = null; workoutCache = null;
   closePages(); renderHome();
@@ -532,7 +590,7 @@ $('prevBtn').addEventListener('click', () => {
   if (st.kind !== 'work') { while (j > 0 && P.wo.steps[j].kind !== 'work') j--; }
   P.paused = false; $('pauseBtn').textContent = '❚❚'; go(j);
 });
-$('addBtn').addEventListener('click', () => { if (!P.active) return; const st = P.wo.steps[P.i]; if (st.kind === 'work') return; P.endsAt += 15000; P.left += 15; st.seconds += 15; say('Plus patnáct sekund'); render(false); });
+$('addBtn').addEventListener('click', () => { if (!P.active) return; const st = P.wo.steps[P.i]; if (st.kind === 'work') return; P.endsAt += 15000; P.left += 15; st.seconds += 15; say([T('plus15', 'Plus patnáct sekund.')]); render(false); });
 $('endBtn').addEventListener('click', () => { if (P.active) finish(true); });
 $('safetyOk').addEventListener('click', () => { store.set('safetyOk', true); $('safety').classList.add('hidden'); });
 

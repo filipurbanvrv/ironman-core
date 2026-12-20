@@ -223,6 +223,8 @@ label{display:block;margin:14px 0 6px;font-weight:600}
     <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="voiceOn" style="width:auto"> Hlasové pokyny (čeština)</label>
     <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="beepOn" style="width:auto"> Pípání 3-2-1</label>
     <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="explainOn" style="width:auto"> U nového cviku přečíst popis a pokyny</label>
+    <label for="voiceMode" style="font-weight:400;margin:6px 0">Hlas</label>
+    <select id="voiceMode"><option value="auto">Automaticky (český hlas zařízení, jinak nahrávky)</option><option value="clips">Nahrávky v aplikaci (funguje všude)</option><option value="device">Hlas zařízení</option></select>
     <button type="button" id="voiceTest" style="background:var(--card);padding:0 16px;margin-top:6px">🔊 Vyzkoušet hlas</button>
     <p class="mute" id="voiceInfo" style="font-size:14px;margin:6px 0 0"></p>
     <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="videoOn" style="width:auto"> Přehrávat vlastní videa cviků (pokud jsou nahraná)</label>

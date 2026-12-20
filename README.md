@@ -9,6 +9,7 @@ Doplňkový trénink core a paží (ramenní pletenec) pro přípravu na Ironman
 - Periodizovaný plán do závodu: Base → Build → Peak → Taper → Regenerace, odlehčovací týden každý 4. týden, testy každé 4 týdny.
 - Přehrávač: animace nebo vlastní video cviku, odpočet cviku i celého tréninku, posuvník celého tréninku (jako u hudby), české hlasové pokyny včetně popisu a techniky nového cviku, pípání 3-2-1, pauza / dál / znovu / +15 s.
 - Plnohodnotný trénink pro jakékoli vybavení (i jen podložka).
+- Hlas: české nahrávky všech pokynů v `docs/voice/` (fungují i ve vestavěných prohlížečích, např. v aplikaci Claude); kde má zařízení český hlas, použije se automaticky ten. Nahrávky se generují skriptem `scripts/tts/build.py` (espeak-ng, `pip install espeakng-loader`).
 - Hudba generovaná v prohlížeči (bez souborů a licencí), tempo podle fáze, ztlumení při pokynech, vypínač v přehrávači.
 - Ukázky z YouTube: ke každému cviku lze vložit odkaz, uloží se v zařízení; seznam lze sdílet s kolegy (Nastavení → Videa cviků).
 - Vlastní videa cviků: viz `docs/videos/README.md`.
