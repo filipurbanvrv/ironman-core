@@ -35,6 +35,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .chips button{flex:1 1 60px;background:var(--bg2);font-family:"Barlow Condensed";font-size:22px}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.easy{display:flex;gap:12px;align-items:center;background:var(--bg2);border-radius:14px;padding:10px 12px;margin:0 0 12px;cursor:pointer}
+.easy input{width:26px;height:26px;flex:none;accent-color:var(--cooldown)}
+.easy small{color:var(--mute)}
+.easy:has(input:checked){outline:2px solid var(--cooldown)}
 .go{width:100%;background:var(--acc);font-size:22px;font-weight:700;min-height:64px;font-family:"Barlow Condensed";letter-spacing:.02em}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:16px}
 .week div{background:var(--bg2);border-radius:12px;padding:8px 2px;text-align:center;font-size:13px;color:var(--mute)}
@@ -58,6 +62,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       <h2 style="font-size:28px" id="nextTitle">Další trénink</h2>
       <p class="mute" style="margin:4px 0 0" id="nextSub"></p>
       <div class="chips" id="durChips"></div>
+      <label class="easy" for="easyLegs"><input type="checkbox" id="easyLegs"><span><b>Dnes po náročném kole nebo běhu</b><br><small>bez zátěže nohou a doskoků, o stupeň lehčí, víc protažení kyčlí</small></span></label>
       <button class="go" id="startBtn">Začít trénink</button>
       <p class="mute" style="font-size:14px;margin:10px 0 0" id="previewLine"></p>
     </div>

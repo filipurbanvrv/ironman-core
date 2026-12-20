@@ -51,19 +51,35 @@ var Engine = (() => {
     "prone_swimmer_arms",
     "hollow_hold"
   ]);
-  var MAIN_SLOTS = {
-    base: ["core_antiext", "arms:pull", "core_rotation", "core_posterior", "arms:push", "arms:pull", "core_antiext", "core_rotation", "core_posterior", "arms:pull"],
-    build: ["arms:pull", "core_rotation", "arms:pull", "core_antiext", "arms:push", "core_posterior", "arms:pull", "core_rotation", "arms:push", "core_antiext"],
-    peak: ["arms:pull", "core_antiext", "arms:push", "core_rotation", "arms:pull", "core_posterior", "arms:pull", "core_rotation", "arms:push", "core_antiext"],
-    taper: ["arms:pull", "core_antiext", "arms:push", "core_rotation", "core_posterior", "arms:pull", "core_antiext", "core_rotation", "arms:pull", "core_posterior"],
-    recovery: ["core_posterior", "core_antiext", "arms:pull", "core_rotation", "core_posterior", "core_antiext", "arms:pull", "core_rotation", "core_posterior", "core_antiext"]
+  var SWIM_CORE = /* @__PURE__ */ new Set(["long_lever_plank", "band_dead_bug", "hollow_hold", "hollow_rock", "prone_flutter", "prone_swimmer_arms", "dead_bug", "body_saw", "ab_rollout_ball", "superman"]);
+  var isLeg = (ex) => ex.contraTags.includes("leg_load");
+  var SLOT_FILTER = {
+    swimcore: (ex) => SWIM_CORE.has(ex.id) && !isLeg(ex),
+    core_back: (ex) => ex.category === "core_posterior" && !isLeg(ex) && !SWIM_CORE.has(ex.id),
+    glute: (ex) => isLeg(ex)
   };
+  var SWIM_CYCLE = ["arms:pull", "swimcore", "arms:push", "arms:pull", "swimcore", "arms:pull", "arms:push"];
+  var STAB_CYCLE = ["core_rotation", "core_antiext", "core_back", "core_rotation", "core_antiext"];
+  function mainSlots(n, legs) {
+    const S = Math.round(n * 0.6), G = legs && n >= 5 ? 1 : 0, C = n - S - G;
+    const sw = SWIM_CYCLE.slice(0, S), st = STAB_CYCLE.slice(0, C), out = [];
+    while (sw.length || st.length) {
+      if (sw.length) out.push(sw.shift());
+      if (st.length) out.push(st.shift());
+      if (G && out.length >= Math.floor(n / 2) && !out.includes("glute")) out.push("glute");
+    }
+    if (G && !out.includes("glute")) out.push("glute");
+    return out;
+  }
   var FALLBACK = {
-    "arms:pull": ["core_posterior", "arms:push", "core_rotation"],
+    "arms:pull": ["swimcore", "arms:push", "core_rotation"],
     "arms:push": ["arms:pull", "core_antiext"],
-    core_antiext: ["core_rotation", "core_posterior"],
-    core_rotation: ["core_antiext", "core_posterior"],
-    core_posterior: ["arms:pull", "core_antiext"]
+    swimcore: ["core_antiext", "arms:pull"],
+    core_antiext: ["core_rotation", "swimcore"],
+    core_rotation: ["core_antiext", "core_back"],
+    core_back: ["core_rotation", "core_antiext"],
+    glute: ["core_back", "core_rotation"],
+    core_posterior: ["core_back", "core_antiext"]
   };
   function dosing(phase, level, deload) {
     const lvl = level === "beginner" ? -5 : level === "expert" ? 5 : 0;
@@ -128,8 +144,9 @@ var Engine = (() => {
       pick(slot, opts = {}) {
         const [cat, pattern] = slot.split(":");
         const maxDiff = opts.maxDiff ?? target + 0.5;
-        const minDiff = cat === "arms" || cat.startsWith("core") ? target - 2 : 0;
-        let cands = pool.filter((ex) => ex.category === cat && (!pattern || ex.pattern === pattern) && !used.has(ex.id));
+        const special = SLOT_FILTER[slot];
+        const minDiff = special !== void 0 || cat === "arms" || cat.startsWith("core") ? target - 2 : 0;
+        let cands = pool.filter((ex) => !used.has(ex.id) && (special ? special(ex) : ex.category === cat && (!pattern || ex.pattern === pattern) && (cat === "warmup" || cat === "stretch" || !isLeg(ex))));
         const inRange = cands.filter((ex) => ex.difficulty <= maxDiff && ex.difficulty >= minDiff);
         if (inRange.length) cands = inRange;
         else cands = cands.filter((ex) => ex.difficulty <= maxDiff + 1);
@@ -156,7 +173,8 @@ var Engine = (() => {
     const budget = budgetSec - lastSec;
     const chosen = [];
     let used = 0;
-    const queue = [...first ? [first] : [], ...slots];
+    const firsts = (Array.isArray(first) ? first : [first]).filter((e) => !!e);
+    const queue = [...firsts, ...slots];
     for (const q of queue) {
       if (used >= budget - 20) break;
       const ex = typeof q === "string" ? picker.pick(q, { maxDiff }) : q;
@@ -275,6 +293,8 @@ var Engine = (() => {
     { id: "hollow_hold", cap: 120, label: "TEST: hollow hold \u2013 max. v\xFDdr\u017E" }
   ];
   function generateWorkout(lib, input) {
+    const easyLegs = !!input.afterHardLegs;
+    if (easyLegs) input = { ...input, contraTags: [.../* @__PURE__ */ new Set([...input.contraTags, "leg_load", "impact"])], progression: Math.min(input.progression, 0) - 1 };
     const split = SPLIT[input.durationMin] ?? scaleSplit(input.durationMin);
     const [wSec, aSec, mSec, cSec] = split.map((m) => m * 60);
     const rnd = mulberry32(input.seed);
@@ -300,7 +320,8 @@ var Engine = (() => {
       const count = MAIN_COUNT[input.durationMin] ?? Math.max(4, Math.round(input.durationMin / 6));
       const preferSwim = input.phase === "build" || input.phase === "peak";
       const chosen = [];
-      const slots = MAIN_SLOTS[input.phase];
+      const legsAllowed = !easyLegs && (input.phase === "base" || input.phase === "build");
+      const slots = mainSlots(count, legsAllowed);
       for (let i = 0; chosen.length < count && i < slots.length * 3; i++) {
         const slot = slots[i % slots.length];
         let ex = picker.pick(slot, { preferSwim });
@@ -313,8 +334,11 @@ var Engine = (() => {
       const items = chosen.map((ex) => mainItem(ex, d, input, target));
       main = mainBlock(mSec, items, d);
     }
+    const hip = picker.take(["hip_flexor_stretch"]);
+    const extra = easyLegs ? [picker.take(["figure4"]), picker.take(["sphinx", "cat_cow"])] : [];
     const finalStretch = picker.take(["childs_pose"]);
-    const cool = timedPart("cooldown", cSec, Array(6).fill("stretch"), picker, 30, 5, 5, void 0, finalStretch);
+    const cool = timedPart("cooldown", cSec, Array(6).fill("stretch"), picker, 30, 5, 5, [hip, ...extra], finalStretch);
+    if (easyLegs) format += " \xB7 den po kole/b\u011Bhu: bez z\xE1t\u011B\u017Ee nohou";
     const steps = [...warm, ...act, ...main, ...cool];
     const parts = { warmup: 0, activation: 0, main: 0, cooldown: 0, test: 0 };
     steps.forEach((s) => {

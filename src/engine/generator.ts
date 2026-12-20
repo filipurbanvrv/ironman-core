@@ -24,23 +24,41 @@ const SWIM_SPECIFIC = new Set([
   'long_lever_plank', 'band_dead_bug', 'band_woodchop', 'prone_swimmer_arms', 'hollow_hold',
 ]);
 
-// Pořadí slotů hlavního bloku: střídá tah, core a tlak, aby se svaly střídaly.
-type Slot = Category | 'arms:pull' | 'arms:push';
-const MAIN_SLOTS: Record<PlanPhase, Slot[]> = {
-  base:     ['core_antiext', 'arms:pull', 'core_rotation', 'core_posterior', 'arms:push', 'arms:pull', 'core_antiext', 'core_rotation', 'core_posterior', 'arms:pull'],
-  build:    ['arms:pull', 'core_rotation', 'arms:pull', 'core_antiext', 'arms:push', 'core_posterior', 'arms:pull', 'core_rotation', 'arms:push', 'core_antiext'],
-  peak:     ['arms:pull', 'core_antiext', 'arms:push', 'core_rotation', 'arms:pull', 'core_posterior', 'arms:pull', 'core_rotation', 'arms:push', 'core_antiext'],
-  taper:    ['arms:pull', 'core_antiext', 'arms:push', 'core_rotation', 'core_posterior', 'arms:pull', 'core_antiext', 'core_rotation', 'arms:pull', 'core_posterior'],
-  recovery: ['core_posterior', 'core_antiext', 'arms:pull', 'core_rotation', 'core_posterior', 'core_antiext', 'arms:pull', 'core_rotation', 'core_posterior', 'core_antiext'],
+// Složení hlavního bloku: ~60 % plavání (tah, tlak, „plavecký“ core), ~30 % stabilita trupu pro kolo a běh,
+// nejvýš 1 cvik s nohama (hýždě/pánev jako stabilizace) a jen ve fázích Base a Build. Nohy se jinak neposilují –
+// kolo a běh je zatěžují dost; kompenzace probíhá protažením kyčlí v závěru.
+type Slot = Category | 'arms:pull' | 'arms:push' | 'swimcore' | 'core_back' | 'glute';
+const SWIM_CORE = new Set(['long_lever_plank', 'band_dead_bug', 'hollow_hold', 'hollow_rock', 'prone_flutter', 'prone_swimmer_arms', 'dead_bug', 'body_saw', 'ab_rollout_ball', 'superman']);
+const isLeg = (ex: Exercise) => ex.contraTags.includes('leg_load');
+const SLOT_FILTER: Partial<Record<string, (ex: Exercise) => boolean>> = {
+  swimcore: ex => SWIM_CORE.has(ex.id) && !isLeg(ex),
+  core_back: ex => ex.category === 'core_posterior' && !isLeg(ex) && !SWIM_CORE.has(ex.id),
+  glute: ex => isLeg(ex),
 };
+const SWIM_CYCLE: Slot[] = ['arms:pull', 'swimcore', 'arms:push', 'arms:pull', 'swimcore', 'arms:pull', 'arms:push'];
+const STAB_CYCLE: Slot[] = ['core_rotation', 'core_antiext', 'core_back', 'core_rotation', 'core_antiext'];
+export function mainSlots(n: number, legs: boolean): Slot[] {
+  const S = Math.round(n * 0.6), G = legs && n >= 5 ? 1 : 0, C = n - S - G;
+  const sw = SWIM_CYCLE.slice(0, S), st = STAB_CYCLE.slice(0, C), out: Slot[] = [];
+  while (sw.length || st.length) {                     // střídání, aby za sebou nešly stejné partie
+    if (sw.length) out.push(sw.shift()!);
+    if (st.length) out.push(st.shift()!);
+    if (G && out.length >= Math.floor(n / 2) && !out.includes('glute')) out.push('glute');
+  }
+  if (G && !out.includes('glute')) out.push('glute');
+  return out;
+}
 
 // Náhrady slotů hlavního bloku (při chybějícím vybavení nebo vyčerpání cviků).
 const FALLBACK: Record<string, Slot[]> = {
-  'arms:pull': ['core_posterior', 'arms:push', 'core_rotation'],
+  'arms:pull': ['swimcore', 'arms:push', 'core_rotation'],
   'arms:push': ['arms:pull', 'core_antiext'],
-  core_antiext: ['core_rotation', 'core_posterior'],
-  core_rotation: ['core_antiext', 'core_posterior'],
-  core_posterior: ['arms:pull', 'core_antiext'],
+  swimcore: ['core_antiext', 'arms:pull'],
+  core_antiext: ['core_rotation', 'swimcore'],
+  core_rotation: ['core_antiext', 'core_back'],
+  core_back: ['core_rotation', 'core_antiext'],
+  glute: ['core_back', 'core_rotation'],
+  core_posterior: ['core_back', 'core_antiext'],
 };
 
 // Dávkování hlavního bloku podle fáze.
@@ -106,8 +124,10 @@ function makePicker(lib: Exercise[], input: GeneratorInput, target: number, rnd:
     pick(slot, opts = {}) {
       const [cat, pattern] = slot.split(':') as [Category, string | undefined];
       const maxDiff = opts.maxDiff ?? target + 0.5;
-      const minDiff = cat === 'arms' || cat.startsWith('core') ? target - 2 : 0;
-      let cands = pool.filter(ex => ex.category === cat && (!pattern || ex.pattern === pattern) && !used.has(ex.id));
+      const special: ((ex: Exercise) => boolean) | undefined = SLOT_FILTER[slot];
+      const minDiff = special !== undefined || cat === 'arms' || cat.startsWith('core') ? target - 2 : 0;
+      let cands = pool.filter(ex => !used.has(ex.id) && (special ? special(ex)
+        : ex.category === cat && (!pattern || ex.pattern === pattern) && (cat === 'warmup' || cat === 'stretch' || !isLeg(ex))));
       const inRange = cands.filter(ex => ex.difficulty <= maxDiff && ex.difficulty >= minDiff);
       if (inRange.length) cands = inRange;
       else cands = cands.filter(ex => ex.difficulty <= maxDiff + 1);
@@ -137,14 +157,15 @@ function makePicker(lib: Exercise[], input: GeneratorInput, target: number, rnd:
 function timedPart(
   part: SessionPart, budgetSec: number, slots: Slot[], picker: Picker,
   itemSec: number, transition: number, maxDiff: number,
-  first?: Exercise, last?: Exercise,
+  first?: Exercise | (Exercise | undefined)[], last?: Exercise,
 ): Step[] {
   const lastSec = last ? 45 : 0;
   const budget = budgetSec - lastSec;
   // 1) vyber cviky, dokud se vejdou
   const chosen: { ex: Exercise; per: number }[] = [];
   let used = 0;
-  const queue: (Exercise | Slot)[] = [...(first ? [first] : []), ...slots];
+  const firsts = (Array.isArray(first) ? first : [first]).filter((e): e is Exercise => !!e);
+  const queue: (Exercise | Slot)[] = [...firsts, ...slots];
   for (const q of queue) {
     if (used >= budget - 20) break;
     const ex = typeof q === 'string' ? picker.pick(q, { maxDiff }) : q;
@@ -259,6 +280,9 @@ const TESTS: { id: string; side?: 'L' | 'P'; cap: number; label: string }[] = [
 
 // --- veřejné API -------------------------------------------------------------
 export function generateWorkout(lib: Exercise[], input: GeneratorInput): Workout {
+  // Den po náročném kole/běhu: žádná zátěž nohou ani doskoky, o stupeň lehčí, víc protažení kyčlí.
+  const easyLegs = !!input.afterHardLegs;
+  if (easyLegs) input = { ...input, contraTags: [...new Set([...input.contraTags, 'leg_load', 'impact'])], progression: Math.min(input.progression, 0) - 1 };
   const split = SPLIT[input.durationMin] ?? scaleSplit(input.durationMin);
   const [wSec, aSec, mSec, cSec] = split.map(m => m * 60);
   const rnd = mulberry32(input.seed);
@@ -289,7 +313,8 @@ export function generateWorkout(lib: Exercise[], input: GeneratorInput): Workout
     const count = MAIN_COUNT[input.durationMin] ?? Math.max(4, Math.round(input.durationMin / 6));
     const preferSwim = input.phase === 'build' || input.phase === 'peak';
     const chosen: Exercise[] = [];
-    const slots = MAIN_SLOTS[input.phase];
+    const legsAllowed = !easyLegs && (input.phase === 'base' || input.phase === 'build');
+    const slots = mainSlots(count, legsAllowed);
     // Když slot nejde obsadit (chybí vybavení nebo už byly použity všechny vhodné cviky),
     // použije se náhrada s podobnou funkcí, aby trénink zůstal vyvážený a plnohodnotný.
     for (let i = 0; chosen.length < count && i < slots.length * 3; i++) {
@@ -303,8 +328,12 @@ export function generateWorkout(lib: Exercise[], input: GeneratorInput): Workout
   }
 
   // Zklidnění: protažení, vždy zakončené dětskou pozicí (dech).
+  // kompenzace pro kolo a běh: protažení flexorů kyčle vždy, po náročném dni i hýždě a bedra
+  const hip = picker.take(['hip_flexor_stretch']);
+  const extra = easyLegs ? [picker.take(['figure4']), picker.take(['sphinx', 'cat_cow'])] : [];
   const finalStretch = picker.take(['childs_pose']);
-  const cool = timedPart('cooldown', cSec, Array(6).fill('stretch'), picker, 30, 5, 5, undefined, finalStretch);
+  const cool = timedPart('cooldown', cSec, Array(6).fill('stretch'), picker, 30, 5, 5, [hip, ...extra], finalStretch);
+  if (easyLegs) format += ' · den po kole/běhu: bez zátěže nohou';
 
   const steps = [...warm, ...act, ...main, ...cool];
   const parts = { warmup: 0, activation: 0, main: 0, cooldown: 0, test: 0 } as Record<SessionPart, number>;

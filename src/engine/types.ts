@@ -49,6 +49,7 @@ export interface GeneratorInput {
   seed: number;
   avoidIds?: string[];           // cviky z minulého tréninku (rotace)
   test?: boolean;                // testovací trénink
+  afterHardLegs?: boolean;       // den po náročném kole/běhu: bez zátěže nohou, víc protažení
 }
 
 export interface Step {

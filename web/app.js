@@ -72,6 +72,7 @@ function renderHome() {
     if (dur == null) dur = 20;
   }
   $('durChips').innerHTML = DURS.map(d => `<button aria-pressed="${d === dur}" data-d="${d}">${d}′</button>`).join('');
+  $('easyLegs').checked = easyToday();
   const wo = makeWorkout();
   const mainEx = [...new Set(wo.steps.filter(s => (s.part === 'main' || s.part === 'test') && s.exerciseId).map(s => byId.get(s.exerciseId).name.cs))];
   const eqTxt = settings.equipment.length ? settings.equipment.map(k => EQUIP[k]).join(', ') : 'jen podložka';
@@ -96,19 +97,22 @@ function renderHome() {
   $('stats').innerHTML = `<div><b>${logs.length}</b><span class="mute">tréninků</span></div><div><b>${Math.round(total / 60)}</b><span class="mute">minut</span></div><div><b>${streak}</b><span class="mute">v řadě</span></div>`;
 }
 
+// „Den po náročném kole/běhu“ platí jen pro dnešek
+const easyToday = () => settings.easyDate === today();
+$('easyLegs').addEventListener('change', e => { settings.easyDate = e.target.checked ? today() : null; store.set('settings', settings); renderHome(); });
 let workoutCache = null;
 function makeWorkout() {
   const n = nextSession();
   const w = n?.w || currentWeek();
   const s = n?.s;
-  const key = [dur, s?.date, settings.progression, JSON.stringify(settings.equipment), JSON.stringify(settings.contraTags), settings.level, logs.length].join('|');
+  const key = [dur, s?.date, easyToday(), settings.progression, JSON.stringify(settings.equipment), JSON.stringify(settings.contraTags), settings.level, logs.length].join('|');
   if (workoutCache?.key === key) return workoutCache.wo;
   const last = logs.at(-1);
   const wo = Engine.generateWorkout(lib, {
     durationMin: dur, phase: s?.phase || w?.phase || 'base', deload: !!s?.deload, level: settings.level,
     equipment: settings.equipment, contraTags: settings.contraTags, progression: settings.progression,
     weekLoad: w?.weekLoad || 1, seed: hash((s?.date || today()) + dur + logs.length),
-    avoidIds: last?.mainIds || [], test: s?.type === 'test' && s.date === today(),
+    avoidIds: last?.mainIds || [], test: s?.type === 'test' && s.date === today() && !easyToday(), afterHardLegs: easyToday(),
   });
   workoutCache = { key, wo };
   return wo;
