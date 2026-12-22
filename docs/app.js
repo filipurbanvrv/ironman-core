@@ -30,7 +30,15 @@ let logs = store.get('logs', []);           // {date, durationMin, rpe, pain, no
 let lib = [], byId = new Map(), plan = [], dur = null;
 
 const profile = () => ({ raceDate: settings.raceDate, level: settings.level, equipment: settings.equipment, sessionsPerWeek: +settings.sessionsPerWeek, contraTags: settings.contraTags });
-const rebuildPlan = () => { plan = Engine.buildPlan(profile(), utc(settings.planStart)); };
+const rebuildPlan = () => {
+  plan = Engine.buildPlan(profile(), utc(settings.planStart));
+  for (const m of settings.moves || []) {                    // přesunuté a vynechané tréninky
+    const i = plan.findIndex(w => w.sessions.some(s => s.date === m.date)); if (i < 0) continue;
+    if (m.act === 'move') plan[i] = Engine.rescheduleSession(plan[i], m.date);
+    else plan[i].sessions.find(s => s.date === m.date).status = 'skipped';
+  }
+  plan.forEach(w => w.sessions.sort((a, b) => a.date < b.date ? -1 : 1));
+};
 const today = () => localISO();
 const doneDates = () => new Set(logs.map(l => l.date));
 
@@ -40,8 +48,15 @@ function currentWeek() {
 }
 function nextSession() {
   const t = today(), done = doneDates();
-  for (const w of plan) for (const s of w.sessions) if (s.date >= t && !(s.date === t && done.has(t))) return { s, w };
+  for (const w of plan) for (const s of w.sessions) if (s.date >= t && s.status !== 'skipped' && !(s.date === t && done.has(t))) return { s, w };
   return null;
+}
+
+// Zmeškaný test se přenese na nejbližší další trénink (do 3 týdnů)
+function isTest(s) {
+  if (s.type === 'test') return true;
+  const late = plan.flatMap(w => w.sessions).filter(x => x.type === 'test' && x.status !== 'skipped' && x.date < s.date && (utc(s.date) - utc(x.date)) / 864e5 <= 21).at(-1);
+  return !!late && !logs.some(l => l.tests && l.date >= late.date);
 }
 
 // ---------- domů ----------
@@ -59,11 +74,11 @@ function renderHome() {
   if (n) {
     const isToday = n.s.date === today();
     if (isToday) {
-      $('nextTitle').textContent = 'Dnes' + (n.s.type === 'test' ? ' · test + trénink' : ' · trénink');
+      $('nextTitle').textContent = 'Dnes' + (isTest(n.s) ? ' · test + trénink' : ' · trénink');
       $('nextSub').textContent = `${PHASE[n.s.phase]}${n.s.deload ? ', odlehčovací týden' : ''} · doporučeno ${n.s.durationMin} min. Délku si můžeš změnit.`;
     } else {
       $('nextTitle').textContent = 'Dnes volný trénink';
-      $('nextSub').textContent = `Další plánovaný: ${fmtD(n.s.date)}${n.s.type === 'test' ? ' (vstupní test)' : ''}, ${n.s.durationMin} min. Klidně si zacvič i dnes.`;
+      $('nextSub').textContent = `Další plánovaný: ${fmtD(n.s.date)}${isTest(n.s) ? ' (s testem)' : ''}, ${n.s.durationMin} min. Klidně si zacvič i dnes.`;
     }
     if (dur == null) dur = n.s.durationMin;
   } else {
@@ -71,6 +86,7 @@ function renderHome() {
     $('nextSub').textContent = 'Plán je u konce, můžeš cvičit volně.';
     if (dur == null) dur = 20;
   }
+  $('moveRow').classList.toggle('hidden', !n); $('moveRow').dataset.date = n?.s.date || '';
   $('durChips').innerHTML = DURS.map(d => `<button aria-pressed="${d === dur}" data-d="${d}">${d}′</button>`).join('');
   $('easyLegs').checked = easyToday();
   const wo = makeWorkout();
@@ -82,7 +98,7 @@ function renderHome() {
   const done = doneDates(), t = today();
   const wk = currentWeek();
   const mon = wk ? utc(wk.start) : utc(t);
-  const sDates = new Set((wk?.sessions || []).map(s => s.date));
+  const sDates = new Set((wk?.sessions || []).filter(s => s.status !== 'skipped').map(s => s.date));
   $('weekStrip').innerHTML = Array.from({ length: 7 }, (_, i) => {
     const iso = new Date(mon.getTime() + i * 864e5).toISOString().slice(0, 10);
     const cls = [sDates.has(iso) ? 's' : '', done.has(iso) ? 'done' : '', iso === t ? 'today' : ''].join(' ');
@@ -92,7 +108,7 @@ function renderHome() {
   // statistiky
   const total = logs.reduce((a, l) => a + (l.sec || l.durationMin * 60), 0);
   let streak = 0; // počet po sobě jdoucích plánovaných tréninků, které jsou hotové
-  const past = plan.flatMap(w => w.sessions).filter(s => s.date <= t).reverse();
+  const past = plan.flatMap(w => w.sessions).filter(s => s.date <= t && s.status !== 'skipped').reverse();
   for (const s of past) { if (done.has(s.date)) streak++; else if (s.date < t) break; }
   $('stats').innerHTML = `<div><b>${logs.length}</b><span class="mute">tréninků</span></div><div><b>${Math.round(total / 60)}</b><span class="mute">minut</span></div><div><b>${streak}</b><span class="mute">v řadě</span></div>`;
 }
@@ -112,7 +128,7 @@ function makeWorkout() {
     durationMin: dur, phase: s?.phase || w?.phase || 'base', deload: !!s?.deload, level: settings.level,
     equipment: settings.equipment, contraTags: settings.contraTags, progression: settings.progression,
     weekLoad: w?.weekLoad || 1, seed: hash((s?.date || today()) + dur + logs.length),
-    avoidIds: last?.mainIds || [], test: s?.type === 'test' && s.date === today() && !easyToday(), afterHardLegs: easyToday(),
+    avoidIds: last?.mainIds || [], test: !!s && s.date === today() && isTest(s) && !easyToday(), afterHardLegs: easyToday(),
   });
   workoutCache = { key, wo };
   return wo;
@@ -223,34 +239,46 @@ let wakeLock = null;
 async function lockScreen() { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => { if (P.active && document.visibilityState === 'visible') lockScreen(); });
 
-// ---------- média cviku: vlastní video (videos/<id>.mp4), jinak animace ----------
-function showMedia(box, id) {
-  const ex = byId.get(id);
-  box.innerHTML = '<svg class="fig" aria-label="Animace cviku"></svg>';
-  let stop = Figures.animate(box.firstChild, id, ex.category);
-  if (settings.video) {
+// ---------- média cviku: 3D video (videos/<id>.mp4) a schéma svalů (SVG) ----------
+// Která strana je ve videu; pro druhou stranu se obraz zrcadlí.
+const VIDEO_SIDE = { tspine_rot_kneel: 'P', worlds_greatest: 'P', band_er: 'P', band_ir: 'P', sidelying_er: 'P', pallof_press: 'L', side_plank: 'L', side_plank_rotation: 'L', band_woodchop: 'L', single_leg_bridge: 'L', band_freestyle_pull: 'P', triceps_kickback: 'P', lat_stretch: 'P', doorway_pec: 'P', cross_body: 'P', triceps_stretch: 'P', thread_needle: 'P', hip_flexor_stretch: 'P', figure4: 'P' };
+const poster = id => 'videos/' + id + '.jpg';
+function setMirror(box, id, side) { const v = box.querySelector('video'); if (v) v.style.transform = side && VIDEO_SIDE[id] && side !== VIDEO_SIDE[id] ? 'scaleX(-1)' : ''; }
+function showMedia(box, id, side) {
+  const ex = byId.get(id), view = settings.view || 'video';
+  let stop = () => {};
+  const schema = () => { box.innerHTML = '<svg class="fig" aria-label="Schéma cviku"></svg>'; stop = Figures.animate(box.firstChild, id, ex.category); };
+  if (view === 'schema') schema();
+  else {
     const v = document.createElement('video');
-    Object.assign(v, { muted: true, loop: true, playsInline: true, autoplay: true, preload: 'auto' });
-    v.setAttribute('aria-label', 'Video cviku ' + ex.name.cs);
-    v.addEventListener('loadeddata', () => { if (!box.isConnected) return; stop(); stop = () => v.pause(); box.innerHTML = ''; box.appendChild(v); v.play().catch(() => {}); }, { once: true });
-    v.addEventListener('error', () => {}, { once: true });
+    v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = !matchMedia('(prefers-reduced-motion: reduce)').matches; v.preload = 'auto'; v.poster = poster(id);
+    if (!v.autoplay) v.controls = true;
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-label', 'Video cviku ' + ex.name.cs);
+    v.addEventListener('error', () => { if (v.isConnected) schema(); }, { once: true });
     v.src = 'videos/' + id + '.mp4';
+    box.innerHTML = ''; box.appendChild(v); setMirror(box, id, side);
+    if (v.autoplay) v.play().catch(() => {});
+    stop = () => { v.pause(); };
   }
   return () => stop();
 }
+const viewLabel = () => (settings.view || 'video') === 'video' ? 'Schéma' : 'Video';
+function toggleView() { settings.view = (settings.view || 'video') === 'video' ? 'schema' : 'video'; store.set('settings', settings); }
+$('viewBtn').addEventListener('click', () => { toggleView(); P.figId = null; if (P.active) render(true); });
 const ytLink = ex => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(ex.name.en + ' exercise proper form');
 
 // ---------- hudba ----------
 const isSpeaking = () => Date.now() < SP.busyUntil;
 function musicOn() { if (!settings.music || !P.active || P.paused) return; Music.setVolume(settings.musicVol ?? .6); Music.start(getCtx(), isSpeaking); }
-function updateMusicBtn() { const b = $('musicBtn'); b.setAttribute('aria-pressed', String(!!settings.music)); b.textContent = settings.music ? '♪ hudba' : '♪ vyp.'; b.style.opacity = settings.music ? 1 : .55; }
+function updateMusicBtn() { const b = $('musicBtn'); b.setAttribute('aria-pressed', String(!!settings.music)); b.textContent = settings.music ? '♪ zap.' : '♪ vyp.'; b.style.opacity = settings.music ? 1 : .55; }
 $('musicBtn').addEventListener('click', () => {
   settings.music = !settings.music; store.set('settings', settings); updateMusicBtn();
   if (settings.music) musicOn(); else Music.stop();
 });
 
 // ---------- YouTube ukázky (odkazy uložené v tomto prohlížeči) ----------
-let ytMap = store.get('yt', {});
+let ytMap = store.get('yt', {}), ytDefault = {};          // vlastní odkazy mají přednost před seznamem z youtube.json
+const ytFor = id => ytMap[id] || ytDefault[id];
 const CAN_EMBED = /github\.io$|^localhost$|^127\./.test(location.hostname);
 function parseYt(url) {
   const m = String(url || '').trim().match(/(?:youtu\.be\/|v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);
@@ -266,7 +294,7 @@ function ytBlock(v, autoplay) {
     : `<p><a href="${esc(ytWatch(v))}" target="_blank" rel="noopener" style="color:var(--activation);font-weight:600">▶ Přehrát ukázku na YouTube</a><br><span class="mute" style="font-size:14px">Přímo v aplikaci se video přehraje ve verzi na GitHub Pages.</span></p>`;
 }
 function openYt(id) {
-  const v = ytMap[id]; if (!v) return;
+  const v = ytFor(id); if (!v) return;
   $('ytBody').innerHTML = `<h3 style="font-size:22px;margin:0 0 10px">${esc(byId.get(id).name.cs)}</h3>${ytBlock(v, true)}<button class="go" id="ytClose" style="margin-top:12px">Zavřít</button>`;
   $('ytSheet').classList.remove('hidden');
   $('ytClose').addEventListener('click', () => { $('ytBody').innerHTML = ''; $('ytSheet').classList.add('hidden'); });
@@ -277,7 +305,7 @@ $('ytChip').addEventListener('click', () => { if (P.figId) openYt(P.figId); });
 const P = { active: false, wo: null, i: 0, endsAt: 0, left: 0, paused: false, timer: null, spoken: {}, halfSaid: false, startedAt: 0, elapsedWork: 0 };
 
 function startWorkout() {
-  P.wo = makeWorkout(); P.i = -1; P.active = true; P.paused = false; P.halfSaid = false; P.startedAt = Date.now(); P.seen = new Set();
+  P.wo = makeWorkout(); P.i = -1; P.active = true; P.paused = false; P.halfSaid = false; P.startedAt = Date.now(); P.seen = new Set(); P.tests = {};
   $('player').classList.remove('hidden');
   const parts = ['warmup', 'activation', 'main', 'test', 'cooldown'].filter(p => P.wo.parts[p] > 0);
   $('pbar').innerHTML = parts.map(p => `<span style="flex:${P.wo.parts[p]};color:var(--${p})" data-p="${p}"><i></i></span>`).join('');
@@ -358,9 +386,11 @@ function render(full) {
   if (!full) return;
   // animace: při práci aktuální cvik, v pauze náhled dalšího
   const figId = st.exerciseId || upcomingWork(P.i + 1)?.exerciseId;
-  if (figId !== P.figId) { P.stopFig?.(); P.figId = figId; P.stopFig = figId ? showMedia($('media'), figId) : null; }
+  if (figId !== P.figId) { P.stopFig?.(); P.figId = figId; P.stopFig = figId ? showMedia($('media'), figId, st.side) : null; }
+  if (figId) setMirror($('media'), figId, st.side || upcomingWork(P.i)?.side);
+  $('viewBtn').textContent = viewLabel();
   $('media').style.opacity = st.kind === 'work' ? 1 : 0.55;
-  $('ytChip').classList.toggle('hidden', !(figId && ytMap[figId]));
+  $('ytChip').classList.toggle('hidden', !(figId && ytFor(figId)));
   $('partLabel').textContent = PART[st.part]; $('partLabel').style.color = `var(--${st.part})`;
   const ex = st.exerciseId ? byId.get(st.exerciseId) : null;
   const work = st.kind === 'work';
@@ -437,7 +467,7 @@ function togglePause() {
 }
 function finish(early) {
   P.active = false; clearInterval(P.timer); P.stopFig?.(); P.figId = null; Music.stop();
-  setTimeout(() => {}, 0);
+  $('pauseBtn').textContent = '❚❚'; if (early) { SP.token++; stopSpeech(); showSub(''); }
   try { wakeLock?.release(); } catch {} wakeLock = null;
   $('player').classList.add('hidden');
   const sec = Math.round((Date.now() - P.startedAt) / 1000);
@@ -445,10 +475,14 @@ function finish(early) {
   if (!early) { say([T('hotovo', 'Hotovo. Skvělá práce!')]); beep(1318, 300); }
   $('rateSum').textContent = `${mmss(sec)} min · ${P.i + 1} z ${P.wo.steps.length} kroků${early ? ' (ukončeno dříve)' : ''}`;
   rate.rpe = 7; rate.pain = 0; $('note').value = '';
+  const isTest = P.wo.parts.test > 0;
+  $('testBox').classList.toggle('hidden', !isTest);
+  if (isTest) $('testBox').innerHTML = '<label>Výsledky testů (uprav podle skutečnosti)</label>' + TEST_DEF.map(([k, n, u]) => `<div class="tr"><span>${n}</span><input type="number" min="0" max="999" inputmode="numeric" id="t_${k}" value="${k === 'pushup' ? '' : P.tests[k] ?? ''}" placeholder="${u}"><span class="mute">${u}</span></div>`).join('');
   renderRate(); $('rate').classList.remove('hidden');
 }
 
 // ---------- hodnocení ----------
+const TEST_DEF = [['plank', 'Plank', 's'], ['pushup', 'Kliky za 60 s', 'opak.'], ['side_plank_L', 'Boční plank vlevo', 's'], ['side_plank_P', 'Boční plank vpravo', 's'], ['hollow_hold', 'Hollow hold', 's']];
 const rate = { rpe: 7, pain: 0 };
 function renderRate() {
   $('rpeBtns').innerHTML = Array.from({ length: 10 }, (_, i) => `<button data-r="${i + 1}" aria-pressed="${rate.rpe === i + 1}">${i + 1}</button>`).join('');
@@ -459,6 +493,7 @@ $('painBtns').addEventListener('click', e => { const b = e.target.closest('butto
 $('saveRate').addEventListener('click', () => {
   const prev = logs.at(-1);
   const entry = { date: today(), savedAt: new Date().toISOString(), rpe: rate.rpe, pain: !!rate.pain, note: $('note').value.trim(), ...P.result };
+  if (P.wo.parts.test > 0) { const r = {}; for (const [k] of TEST_DEF) { const v = +$('t_' + k).value; if (v > 0) r[k] = v; } if (Object.keys(r).length) entry.tests = r; }
   logs.push(entry); store.set('logs', logs);
   settings.progression = Engine.adjustProgression(settings.progression, entry, prev);
   store.set('settings', settings);
@@ -470,9 +505,9 @@ function renderPlan() {
   const cw = currentWeek(), done = doneDates();
   const legend = Object.entries(PHASE).map(([k, v]) => `<span><i style="background:${PHASE_C[k]}"></i>${v}</span>`).join('');
   $('planBody').innerHTML = `<div class="legend">${legend}</div>` + plan.map(w => {
-    const d = w.sessions.filter(s => done.has(s.date)).length;
-    const pct = w.sessions.length ? d / w.sessions.length * 100 : 0;
-    return `<div class="wk${w === cw ? ' cur' : ''}"><span class="n">${w.index}</span><div><div>${fmtD(w.start)} · ${PHASE[w.phase]}${w.deload ? ' · odlehčení' : ''}${w.raceWeek ? ' · <b>ZÁVOD</b>' : ''}${w.sessions.some(s => s.type === 'test') ? ' · test' : ''}</div><div class="bar" style="background:linear-gradient(90deg,${PHASE_C[w.phase]} ${pct}%,rgba(255,255,255,.12) ${pct}%)"></div></div><span class="mute">${d}/${w.sessions.length} · ${w.sessions[0]?.durationMin ?? '–'}′</span></div>`;
+    const act = w.sessions.filter(s => s.status !== 'skipped'), d = act.filter(s => done.has(s.date)).length;
+    const pct = act.length ? d / act.length * 100 : 0;
+    return `<div class="wk${w === cw ? ' cur' : ''}"><span class="n">${w.index}</span><div><div>${fmtD(w.start)} · ${PHASE[w.phase]}${w.deload ? ' · odlehčení' : ''}${w.raceWeek ? ' · <b>ZÁVOD</b>' : ''}${w.sessions.some(s => s.type === 'test') ? ' · test' : ''}</div><div class="bar" style="background:linear-gradient(90deg,${PHASE_C[w.phase]} ${pct}%,rgba(255,255,255,.12) ${pct}%)"></div></div><span class="mute">${d}/${act.length} · ${w.sessions[0]?.durationMin ?? '–'}′</span></div>`;
   }).join('') + `<p class="mute" style="font-size:14px">Silový trénink plánuj do dnů bez klíčového plaveckého tréninku, nebo až po lehkém tréninku.</p>`;
 }
 function renderPreview() {
@@ -485,7 +520,7 @@ function renderPreview() {
     return `<h3 style="color:var(--${p})">${PART[p]} · ${mmss(wo.parts[p])}${p === 'main' && rounds ? ` · ${rounds} kola` : ''}</h3><ul>` + items.map(s => {
       const ex = byId.get(s.exerciseId);
       const dose = s.mode === 'max' ? 'max.' : s.reps ? `${s.reps}×` : `${s.seconds} s`;
-      return `<li data-ex="${esc(s.exerciseId)}"><b>${esc(s.mode === 'max' ? s.label.replace('TEST: ', '') : ex.name.cs)}</b> – ${dose}${ex.perSide && s.mode !== 'max' ? ' / strana' : ''}${s.load ? ' · ' + esc(s.load) : ''}<br><span class="mute" style="font-size:14px">${esc(ex.swimTransfer)}</span></li>`;
+      return `<li data-ex="${esc(s.exerciseId)}"><img src="${poster(esc(s.exerciseId))}" alt="" loading="lazy" width="96" height="72"><div><b>${esc(s.mode === 'max' ? s.label.replace('TEST: ', '') : ex.name.cs)}</b> – ${dose}${ex.perSide && s.mode !== 'max' ? ' / strana' : ''}${s.load ? ' · ' + esc(s.load) : ''}<br><span class="mute" style="font-size:14px">${esc(ex.swimTransfer)}</span></div></li>`;
     }).join('') + '</ul>';
   }).join('');
 }
@@ -493,31 +528,37 @@ function renderPreview() {
 // ---------- knihovna a detail cviku ----------
 const CATS = { warmup: 'Zahřátí a mobilita', activation: 'Aktivace lopatek a ramen', core_antiext: 'Core – anti-extenze', core_rotation: 'Core – anti-rotace a rotace', core_posterior: 'Core – zadní řetězec', arms: 'Paže a záběr', stretch: 'Protažení' };
 function renderLib() {
-  $('libBody').innerHTML = `<p class="mute">${lib.length} cviků. Klepni na cvik pro animaci a techniku. Šedé cviky potřebují vybavení, které nemáš.</p>` + Object.entries(CATS).map(([c, n]) =>
+  $('libBody').innerHTML = `<p class="mute">${lib.length} cviků. Klepni na cvik pro video a techniku. Šedé cviky potřebují vybavení, které nemáš.</p>` + Object.entries(CATS).map(([c, n]) =>
     `<h3 class="lib-cat">${n}</h3><div class="lib-grid">` + lib.filter(e => e.category === c).map(e => {
       const ok = Engine.isAvailable(e, settings.equipment, settings.contraTags);
-      return `<button data-ex="${esc(e.id)}" style="${ok ? '' : 'opacity:.45'}"><svg data-fig="${esc(e.id)}"></svg><span>${esc(e.name.cs)}</span><small>${esc(e.name.en)} · ${'●'.repeat(e.difficulty)}</small></button>`;
+      return `<button data-ex="${esc(e.id)}" style="${ok ? '' : 'opacity:.45'}"><img src="${poster(esc(e.id))}" alt="" loading="lazy" width="280" height="210"><span>${esc(e.name.cs)}</span><small>${esc(e.name.en)} · ${'●'.repeat(e.difficulty)}</small></button>`;
     }).join('') + '</div>').join('');
-  $('libBody').querySelectorAll('svg[data-fig]').forEach(sv => { const e = byId.get(sv.dataset.fig); sv.style.color = 'var(--ink)'; Figures.still(sv, e.id, e.category, 1); });
 }
 let stopExd = null;
 function openExercise(id) {
   const e = byId.get(id); if (!e) return;
   const v = x => x.id && byId.get(x.id) ? `<b>${esc(byId.get(x.id).name.cs)}</b><br>` : '';
-  $('exdBody').innerHTML = `<div class="media" id="exdMedia" style="height:min(42vh,320px)"></div>
+  $('exdBody').innerHTML = `<div class="media" id="exdMedia" style="height:min(46vh,400px);max-width:none"></div>
+    <div class="seg" id="exdSeg"><button data-v="video" aria-pressed="${(settings.view || 'video') === 'video'}">3D video</button><button data-v="schema" aria-pressed="${settings.view === 'schema'}">Schéma svalů</button></div>
     <h2 style="font-size:30px">${esc(e.name.cs)}</h2><p class="mute" style="margin:2px 0 0">${esc(e.name.en)} · obtížnost ${e.difficulty}/5 · ${esc(e.muscles.join(', '))}</p>
     <p style="margin:10px 0 0"><b>Přenos do plavání:</b> ${esc(e.swimTransfer)}</p>
     <h3>Technika</h3><ul>${e.technique.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-    <h3>Častá chyba</h3><ul>${e.mistakes.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+    <h3>Časté chyby</h3><ul>${e.mistakes.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
     <div class="var"><div><span class="mute">Jednodušší</span><br>${v(e.easier)}${esc(e.easier.note)}</div><div><span class="mute">Těžší</span><br>${v(e.harder)}${esc(e.harder.note)}</div></div>
     <h3>Ukázka z YouTube</h3>
-    <div id="exdYt">${ytMap[e.id] ? ytBlock(ytMap[e.id], false) : '<p class="mute" style="font-size:15px;margin:0">Zatím bez videa. Najdi ukázku, zkopíruj odkaz a vlož ho sem. Uloží se v tomto telefonu.</p>'}</div>
+    <div id="exdYt">${ytFor(e.id) ? ytBlock(ytFor(e.id), false) : '<p class="mute" style="font-size:15px;margin:0">Zatím bez videa. Najdi ukázku, zkopíruj odkaz a vlož ho sem. Uloží se v tomto telefonu.</p>'}</div>
     <p style="margin:10px 0 6px"><a href="${ytLink(e)}" target="_blank" rel="noopener" style="color:var(--activation);font-weight:600">🔎 Najít video na YouTube</a></p>
     <div style="display:flex;gap:8px"><input id="ytInput" type="url" inputmode="url" placeholder="Vlož odkaz, např. https://youtu.be/…" value="${esc(ytMap[e.id]?.url || '')}"><button type="button" id="ytSave" style="background:var(--card);padding:0 14px">Uložit</button></div>
     <p class="mute" id="ytMsg" style="font-size:14px;margin:6px 0 0"></p>
     <button class="go" id="exdClose" style="margin-top:16px">Zavřít</button>`;
   stopExd?.(); stopExd = showMedia($('exdMedia'), e.id);
-  $('exd').classList.remove('hidden');
+  $('exd').classList.remove('hidden'); $('exdBody').scrollTop = 0;
+  $('exdSeg').addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    settings.view = b.dataset.v; store.set('settings', settings);
+    for (const x of $('exdSeg').children) x.setAttribute('aria-pressed', String(x === b));
+    stopExd?.(); stopExd = showMedia($('exdMedia'), e.id);
+  });
   $('exdClose').addEventListener('click', () => { stopExd?.(); stopExd = null; $('exd').classList.add('hidden'); });
   $('ytSave').addEventListener('click', () => {
     const val = $('ytInput').value.trim();
@@ -540,7 +581,7 @@ function fillSettings() {
   $('c_impact').checked = settings.contraTags.includes('impact');
   $('musicOn').checked = settings.music !== false; $('musicVol').value = String(Math.round((settings.musicVol ?? .6) * 100));
   $('voiceMode').value = settings.voiceMode || 'auto';
-  $('voiceOn').checked = settings.voice; $('beepOn').checked = settings.beep; $('explainOn').checked = settings.explain !== false; $('videoOn').checked = settings.video !== false;
+  $('voiceOn').checked = settings.voice; $('beepOn').checked = settings.beep; $('explainOn').checked = settings.explain !== false; $('viewSel').value = settings.view || 'video';
 }
 $('ytCopy').addEventListener('click', async () => {
   const txt = JSON.stringify(Object.fromEntries(Object.entries(ytMap).map(([k, v]) => [k, v.url])));
@@ -571,7 +612,7 @@ $('setForm').addEventListener('submit', e => {
   settings.contraTags = [['c_shoulder', 'shoulder_overhead'], ['c_lumbar', 'lumbar_flexion'], ['c_impact', 'impact']].filter(([id]) => $(id).checked).map(([, t]) => t);
   settings.music = $('musicOn').checked; settings.musicVol = (+$('musicVol').value || 60) / 100;
   settings.voiceMode = $('voiceMode').value;
-  settings.voice = $('voiceOn').checked; settings.beep = $('beepOn').checked; settings.explain = $('explainOn').checked; settings.video = $('videoOn').checked;
+  settings.voice = $('voiceOn').checked; settings.beep = $('beepOn').checked; settings.explain = $('explainOn').checked; settings.view = $('viewSel').value;
   store.set('settings', settings); rebuildPlan(); dur = null; workoutCache = null;
   closePages(); renderHome();
   const n = $('previewLine'); n.style.color = 'var(--activation)'; setTimeout(() => { n.style.color = ''; }, 2500);
@@ -582,23 +623,88 @@ const closePages = () => document.querySelectorAll('.page').forEach(p => p.class
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { closePages(); renderHome(); }));
 $('toPlan').addEventListener('click', () => { renderPlan(); $('plan').classList.remove('hidden'); });
 $('toPreview').addEventListener('click', () => { renderPreview(); $('preview').classList.remove('hidden'); });
+$('moveRow').addEventListener('click', e => {
+  const b = e.target.closest('button'), date = $('moveRow').dataset.date; if (!b || !date) return;
+  settings.moves = [...(settings.moves || []), { date, act: b.dataset.act }];
+  store.set('settings', settings); dur = null; workoutCache = null; rebuildPlan(); renderHome();
+  const s = plan.flatMap(w => w.sessions);
+  const n = nextSession();
+  $('moveMsg').textContent = b.dataset.act === 'skip' || s.some(x => x.date === date && x.status === 'skipped') ? (b.dataset.act === 'skip' ? 'Trénink vynechán.' : 'V tomto týdnu už není volný den s odstupem, trénink je vynechaný.') : `Přesunuto. Další trénink: ${n ? fmtD(n.s.date) : '–'}`;
+  $('undoMove').classList.remove('hidden');
+});
+$('undoMove').addEventListener('click', () => {
+  settings.moves = (settings.moves || []).slice(0, -1); store.set('settings', settings); dur = null; workoutCache = null; rebuildPlan(); renderHome();
+  $('moveMsg').textContent = 'Vráceno zpět.'; $('undoMove').classList.add('hidden');
+});
+
+// ---------- pokrok ----------
+const csvCell = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+function csv() {
+  const head = ['datum', 'delka_min', 'skutecny_cas_s', 'rpe', 'bolest', 'poznamka', ...TEST_DEF.map(t => 'test_' + t[0])];
+  return [head, ...logs.map(l => [l.date, l.durationMin, l.sec, l.rpe, l.pain ? 'ano' : 'ne', l.note, ...TEST_DEF.map(t => l.tests?.[t[0]] ?? '')])].map(r => r.map(csvCell).join(';')).join('\n');
+}
+function spark(vals) {
+  const mx = Math.max(...vals), mn = Math.min(0, ...vals), W = 120, H = 36;
+  const pt = vals.map((v, i) => [vals.length > 1 ? 4 + i * (W - 8) / (vals.length - 1) : W / 2, H - 4 - (v - mn) / ((mx - mn) || 1) * (H - 8)]);
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><polyline points="${pt.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="var(--main)" stroke-width="2.5"/>${pt.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="var(--ink)"/>`).join('')}</svg>`;
+}
+function renderProgress() {
+  const weeks = new Map();
+  for (const l of logs) { const d = utc(l.date), m = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10); weeks.set(m, (weeks.get(m) || 0) + (l.sec || l.durationMin * 60) / 60); }
+  const ws = [...weeks].sort().slice(-10), mx = Math.max(1, ...ws.map(w => w[1]));
+  const tl = logs.filter(l => l.tests);
+  $('progBody').innerHTML = (logs.length ? `
+    <h3 class="lib-cat">Minuty po týdnech</h3>${ws.map(([m, v]) => `<div class="pr"><span>${fmtD(m).slice(3)}</span><div><i style="width:${(v / mx * 100).toFixed(1)}%"></i></div><b>${Math.round(v)}</b></div>`).join('')}` : '<p class="mute">Zatím žádný trénink. Po prvním tréninku tady uvidíš objem po týdnech, výsledky testů a historii.</p>') + `
+    <h3 class="lib-cat">Testy</h3>${tl.length ? TEST_DEF.map(([k, n, u]) => { const v = tl.map(l => l.tests[k]).filter(Boolean); if (!v.length) return ''; const d = v.at(-1) - v[0]; return `<div class="ts"><span>${n}</span>${spark(v)}<b>${v.at(-1)} ${u}</b><small class="mute">${v.length > 1 ? (d >= 0 ? '+' : '−') + Math.abs(d) + ' od prvního testu' : 'první test'}</small></div>`; }).join('') : '<p class="mute">Testy jsou v plánu na začátku a pak v každém odlehčovacím týdnu. Výsledky se uloží po dokončení testovacího tréninku.</p>'}
+    ${logs.length ? `<h3 class="lib-cat">Historie</h3>${[...logs].reverse().slice(0, 40).map(l => `<div class="hs"><b>${fmtD(l.date)}</b> ${mmss(l.sec || l.durationMin * 60)} · RPE ${+l.rpe}${l.pain ? ' · bolest' : ''}${l.tests ? ' · test' : ''}${l.note ? `<br><span class="mute">${esc(l.note)}</span>` : ''}</div>`).join('')}
+    <div class="seg" style="margin-top:16px"><button id="csvCopy">Kopírovat CSV</button>${CAN_EMBED ? '<button id="csvSave">Stáhnout CSV</button>' : ''}</div><p class="mute" id="csvMsg"></p>` : ''}`;
+  $('csvCopy')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(csv()); $('csvMsg').textContent = 'Zkopírováno, vlož do Excelu.'; } catch { $('csvMsg').textContent = 'Kopírování prohlížeč nepovolil.'; } });
+  $('csvSave')?.addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv()], { type: 'text/csv' })); a.download = 'ironman-core-historie.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
+}
+$('toProgress').addEventListener('click', () => { renderProgress(); $('progress').classList.remove('hidden'); });
 $('toSettings').addEventListener('click', () => { fillSettings(); $('settings').classList.remove('hidden'); });
 $('durChips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { dur = +b.dataset.d; renderHome(); } });
 $('startBtn').addEventListener('click', () => { try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {} startWorkout(); });
 $('pauseBtn').addEventListener('click', togglePause);
-$('skipBtn').addEventListener('click', () => { if (P.active) { P.paused = false; $('pauseBtn').textContent = '❚❚'; go(P.i + 1); } });
-$('doneBtn').addEventListener('click', () => { if (P.active) go(P.i + 1); });
+$('skipBtn').addEventListener('click', () => { if (P.active) { P.paused = false; $('pauseBtn').textContent = '❚❚'; musicOn(); go(P.i + 1); } });
+$('doneBtn').addEventListener('click', () => {
+  if (!P.active) return;
+  const st = P.wo.steps[P.i];
+  if (st.mode === 'max') P.tests[st.exerciseId + (st.side ? '_' + st.side : '')] = Math.max(1, Math.round(st.seconds - P.left));
+  go(P.i + 1);
+});
 $('prevBtn').addEventListener('click', () => {
   if (!P.active) return;
   let j = P.i; const st = P.wo.steps[j];
   if (st.kind !== 'work') { while (j > 0 && P.wo.steps[j].kind !== 'work') j--; }
-  P.paused = false; $('pauseBtn').textContent = '❚❚'; go(j);
+  P.paused = false; $('pauseBtn').textContent = '❚❚'; musicOn(); go(j);
 });
 $('addBtn').addEventListener('click', () => { if (!P.active) return; const st = P.wo.steps[P.i]; if (st.kind === 'work') return; P.endsAt += 15000; P.left += 15; st.seconds += 15; say([T('plus15', 'Plus patnáct sekund.')]); render(false); });
-$('endBtn').addEventListener('click', () => { if (P.active) finish(true); });
+// ukončení až na druhé klepnutí, ať trénink neskončí omylem
+let endArm = 0;
+$('endBtn').addEventListener('click', () => {
+  if (!P.active) return;
+  if (Date.now() - endArm < 3000) { endArm = 0; $('endBtn').innerHTML = END_HTML; return finish(true); }
+  endArm = Date.now(); $('endBtn').innerHTML = 'Opravdu<br><small>ukončit?</small>';
+  setTimeout(() => { if (endArm && Date.now() - endArm >= 2900) { endArm = 0; $('endBtn').innerHTML = END_HTML; } }, 3000);
+});
+const END_HTML = $('endBtn').innerHTML;
 $('safetyOk').addEventListener('click', () => { store.set('safetyOk', true); $('safety').classList.add('hidden'); });
 
+// ---------- offline (jen na GitHub Pages; náhled v Claude service worker neumožňuje) ----------
+if (CAN_EMBED && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(() => $('offBox').classList.remove('hidden')).catch(() => {});
+  $('offBtn').addEventListener('click', async () => {
+    const urls = [...lib.flatMap(e => ['videos/' + e.id + '.mp4', poster(e.id), 'voice/n_' + e.id + '.mp3?v=2', 'voice/i_' + e.id + '.mp3?v=2']), ...['zaciname', 'pauza', 'dalsi_cvik', 'dalsi', 'druha_strana', 'deset', 'polovina', 'hotovo', 'plus15', 'side_L', 'side_P', 'test_0', 'test_1', 'test_2', 'test_3', 'test_4', ...Array.from({ length: 40 }, (_, i) => 'reps_' + (i + 1))].map(k => 'voice/' + k + '.mp3?v=2')];
+    let n = 0, bad = 0; $('offBtn').disabled = true;
+    const work = async () => { while (urls.length) { const u = urls.pop(); try { if (!(await fetch(u)).ok) bad++; } catch { bad++; } $('offMsg').textContent = `Stahuji… ${++n} souborů`; } };
+    await Promise.all([work(), work(), work(), work()]);
+    $('offBtn').disabled = false; $('offMsg').textContent = bad ? `Uloženo, ${bad} souborů se nepodařilo stáhnout. Zkus to znovu.` : 'Hotovo, aplikace funguje i bez internetu.';
+  });
+}
+
 // ---------- start ----------
+fetch('youtube.json').then(r => r.json()).then(o => { for (const [k, u] of Object.entries(o.videos || {})) { const v = parseYt(u); if (v) ytDefault[k] = v; } }).catch(() => {});
 fetch('exercises.json').then(r => r.json()).then(data => {
   lib = data.exercises; byId = new Map(lib.map(e => [e.id, e]));
   rebuildPlan(); renderHome();

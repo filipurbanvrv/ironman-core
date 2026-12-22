@@ -1,12 +1,8 @@
-# Vlastní videa cviků
+# Videa cviků
 
-Aplikace u každého cviku nejdřív zkusí přehrát video `videos/<id>.mp4`. Když soubor neexistuje, ukáže animaci.
-
-## Jak video připravit
-- Formát **MP4 (H.264)**, bez zvuku, smyčka 3–6 s, na výšku i na šířku funguje.
-- Velikost do ~2 MB (720p stačí).
-- Natoč z boku (nebo zepředu u cviků s upažením), celé tělo v záběru, telefon na stativu.
-- Ulož jako `docs/videos/<id>.mp4` podle tabulky níže a nahraj do repozitáře.
+Ke každému cviku je tu `<id>.mp4` (3D animace, smyčka) a `<id>.jpg` (náhled). Postava je 3D model, ne záznam člověka.
+Vlastní natočené video stačí uložit pod stejným názvem (MP4 H.264, bez zvuku, poměr 4:3, do 2 MB), aplikace ho použije místo 3D videa.
+Odkazy na skutečná videa z YouTube patří do `docs/youtube.json`, viz `ZADANI-YOUTUBE.md`.
 
 | id | Cvik |
 |---|---|

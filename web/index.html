@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ironman core a paže</title>
-<meta name="claude:search" content="Tréninková aplikace na doplňkový trénink core a paží pro triatlonisty a plavce. Uživatel si zvolí délku 15–60 minut, aplikace vygeneruje trénink podle fáze plánu a přehrávač ho provede s odpočty, hlasovými pokyny a pípáním. Tmavý sportovní vzhled s barevnými fázemi zahřátí, aktivace, hlavního bloku a protažení. Obsahuje periodizovaný plán do závodu, testy a hodnocení RPE.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#07222f">
+<meta name="claude:search" content="Tréninková aplikace na doplňkový trénink core a paží pro triatlonisty a plavce. Uživatel si zvolí délku 15–60 minut, aplikace vygeneruje trénink podle fáze plánu a přehrávač ho provede s 3D videem každého cviku, odpočty, hlasem a hudbou. Tmavý sportovní vzhled s barevnými fázemi zahřátí, aktivace, hlavního bloku a protažení. Obsahuje periodizovaný plán do závodu, testy a hodnocení RPE.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -26,7 +28,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 <!-- ===== Domů ===== -->
 <style>
-#home .hero{background:linear-gradient(160deg,#0e4762,#07222f 70%);padding:24px 16px 20px}
+#home .hero{background:linear-gradient(0deg,var(--bg) 2%,rgba(7,34,47,0) 45%),linear-gradient(90deg,rgba(7,34,47,.78),rgba(7,34,47,0) 62%),#005872 url(hero.jpg) 58% 22%/cover;padding:24px 16px 20px;min-height:min(46vh,380px);display:flex;align-items:flex-end}
+#home .hero .wrap{width:100%}
 #home .hero .wrap{padding:0 16px}
 .days{font-size:clamp(64px,22vw,120px);color:var(--ink)}
 .days small{font-size:.32em;color:var(--mute);font-weight:600;margin-left:8px}
@@ -45,7 +48,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .week div.s{color:var(--ink);box-shadow:inset 0 -4px 0 var(--main)}
 .week div.done{background:#1d5a43;color:var(--ink)}
 .week div.today{outline:2px solid var(--ink)}
-.navrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.navrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:16px}
 .navrow button{background:var(--card)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
 .stats div{background:var(--card);border-radius:14px;padding:12px}
@@ -64,6 +67,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       <div class="chips" id="durChips"></div>
       <label class="easy" for="easyLegs"><input type="checkbox" id="easyLegs"><span><b>Dnes po náročném kole nebo běhu</b><br><small>bez zátěže nohou a doskoků, o stupeň lehčí, víc protažení kyčlí</small></span></label>
       <button class="go" id="startBtn">Začít trénink</button>
+      <div class="seg" id="moveRow"><button data-act="move">Přesunout trénink</button><button data-act="skip">Vynechat</button></div>
+      <p class="mute" style="font-size:14px;margin:6px 0 0"><span id="moveMsg" role="status"></span> <button id="undoMove" class="hidden" style="background:none;min-height:32px;padding:0 6px;text-decoration:underline">Vrátit</button></p>
       <p class="mute" style="font-size:14px;margin:10px 0 0" id="previewLine"></p>
     </div>
     <div class="week" id="weekStrip"></div>
@@ -72,9 +77,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       <button id="toPlan">Plán</button>
       <button id="toPreview">Náhled</button>
       <button id="toLib">Cviky</button>
+      <button id="toProgress">Pokrok</button>
       <button id="toSettings">Nastavení</button>
     </div>
-    <p class="mute" style="font-size:13px;margin-top:20px">Ukázková verze: data se ukládají jen v tomto prohlížeči. Hudba a Chromecast přijdou v dalších krocích.</p>
+    <p class="mute" style="font-size:13px;margin-top:20px">Data se ukládají jen v tomto prohlížeči. Postava ve videích je 3D model, ne záznam skutečného člověka.</p>
   </div>
 </section>
 
@@ -86,11 +92,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 16px;text-align:center;gap:6px;overflow:hidden}
 .media{flex:1 1 auto;min-height:70px;width:100%;max-width:560px;display:flex;align-items:center;justify-content:center;position:relative}
 .fig{width:100%;height:100%;max-height:300px;color:var(--ink);--fig-hot:var(--acc)}
-.media video{width:100%;height:100%;max-height:300px;object-fit:contain;border-radius:14px;background:#000}
-.ring{flex:none;position:relative;width:min(40vw,22vh,220px);aspect-ratio:1}
+.media video{display:block;max-width:100%;max-height:100%;width:auto;height:100%;aspect-ratio:4/3;object-fit:cover;border-radius:16px;background:#0b5a70}
+.ring{flex:none;position:relative;width:min(34vw,18vh,190px);aspect-ratio:1}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ring .big{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ring .big b{font-family:"Barlow Condensed";font-size:min(16vw,9vh,90px);line-height:1}
+.ring .big b{font-family:"Barlow Condensed";font-size:min(14vw,7.5vh,80px);line-height:1}
 .ring .big small{color:var(--mute);font-size:14px}
 #exName{flex:none;font-size:clamp(24px,6.5vw,42px)}
 #exMeta{flex:none;color:var(--mute);font-size:17px}
@@ -115,16 +121,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .ctrl{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:8px 16px calc(10px + env(safe-area-inset-bottom))}
 .ctrl button{background:var(--card);min-height:58px;font-weight:600}
 .ctrl #pauseBtn{background:var(--ink);color:var(--bg)}
-.partlabel{font-weight:600;letter-spacing:.02em}
+.partlabel{white-space:nowrap;font-weight:600;letter-spacing:.02em}
 </style>
 <section id="player" class="hidden" aria-live="polite">
   <div class="ptop">
     <span class="partlabel" id="partLabel">Zahřátí</span>
-    <span style="display:flex;align-items:center;gap:10px"><button id="musicBtn" aria-pressed="true" aria-label="Zapnout nebo vypnout hudbu" style="background:var(--card);min-height:40px;padding:0 12px;font-size:15px">♪ hudba</button><span><span class="mute" style="font-size:14px">zbývá </span><span class="num" id="totalLeft">0:00</span></span></span>
+    <span style="display:flex;align-items:center;gap:6px;flex:none"><button id="musicBtn" aria-pressed="true" aria-label="Zapnout nebo vypnout hudbu" style="background:var(--card);min-height:40px;padding:0 10px;font-size:14px;white-space:nowrap">♪</button><button id="viewBtn" style="background:var(--card);min-height:40px;padding:0 10px;font-size:14px;white-space:nowrap">Schéma</button><span style="white-space:nowrap;margin-left:4px"><span class="mute" style="font-size:13px">zbývá </span><span class="num" id="totalLeft">0:00</span></span></span>
   </div>
   <div class="stage">
     <div class="media" id="media"><svg class="fig" id="fig" aria-label="Animace cviku"></svg></div>
-    <button id="ytChip" class="hidden" style="flex:none;background:#c4302b;min-height:40px;padding:0 14px;font-weight:600;margin-top:-4px">▶ Video</button>
+    <button id="ytChip" class="hidden" style="flex:none;background:#c4302b;min-height:40px;padding:0 14px;font-weight:600;margin-top:-4px">▶ YouTube</button>
     <div class="ring">
       <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="7"/><circle id="arc" cx="50" cy="50" r="45" fill="none" stroke="var(--main)" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg>
       <div class="big"><b id="bigNum">0</b><small id="bigUnit">s</small></div>
@@ -170,6 +176,7 @@ label{display:block;margin:14px 0 6px;font-weight:600}
   <div class="yn" id="painBtns"><button data-v="0" aria-pressed="true">Ne</button><button data-v="1">Ano</button></div>
   <label for="note">Poznámka</label>
   <textarea id="note" rows="2" placeholder="Např. pravé rameno v pohodě"></textarea>
+  <div id="testBox" class="hidden"></div>
   <button class="go" id="saveRate" style="margin-top:16px">Uložit</button>
 </div></section>
 
@@ -199,6 +206,10 @@ label{display:block;margin:14px 0 6px;font-weight:600}
 <section id="lib" class="page hidden">
   <header><button data-close>← Zpět</button><h2 style="font-size:26px">Knihovna cviků</h2></header>
   <div class="wrap" id="libBody"></div>
+</section>
+<section id="progress" class="page hidden">
+  <header><button data-close>← Zpět</button><h2 style="font-size:26px">Pokrok</h2></header>
+  <div class="wrap" id="progBody"></div>
 </section>
 <section id="exd" class="sheet hidden"><div id="exdBody"></div></section>
 
@@ -232,7 +243,9 @@ label{display:block;margin:14px 0 6px;font-weight:600}
     <select id="voiceMode"><option value="auto">Automaticky (český hlas zařízení, jinak nahrávky)</option><option value="clips">Nahrávky v aplikaci (funguje všude)</option><option value="device">Hlas zařízení</option></select>
     <button type="button" id="voiceTest" style="background:var(--card);padding:0 16px;margin-top:6px">🔊 Vyzkoušet hlas</button>
     <p class="mute" id="voiceInfo" style="font-size:14px;margin:6px 0 0"></p>
-    <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="videoOn" style="width:auto"> Přehrávat vlastní videa cviků (pokud jsou nahraná)</label>
+    <label for="viewSel">Ukázka cviku</label>
+    <select id="viewSel"><option value="video">3D video</option><option value="schema">Schéma svalů (kreslené)</option></select>
+    <div id="offBox" class="hidden"><label>Offline</label><button type="button" id="offBtn" style="background:var(--card);padding:0 16px">Stáhnout videa a hlas do telefonu</button><p class="mute" id="offMsg" style="font-size:14px;margin:6px 0 0">Přibližně 10 MB, stačí jednou.</p></div>
     <label>Videa cviků z YouTube</label>
     <p class="mute" style="font-size:14px;margin:0 0 6px">Odkazy se ukládají v tomto zařízení. Seznam můžeš zkopírovat a poslat kolegům, kteří si ho tady vloží.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="ytCopy" style="background:var(--card);padding:0 14px">Kopírovat seznam</button><button type="button" id="ytImport" style="background:var(--card);padding:0 14px">Načíst vložený seznam</button></div>
@@ -254,15 +267,19 @@ label{display:block;margin:14px 0 6px;font-weight:600}
 .lib-cat{font-size:22px;margin:18px 0 8px}
 .lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .lib-grid button{background:var(--card);text-align:left;padding:8px;display:flex;flex-direction:column;gap:2px;color:var(--ink)}
-.lib-grid svg{width:100%;height:auto;aspect-ratio:4/3;--fig-hot:var(--acc)}
+.lib-grid button{padding:0 0 10px;overflow:hidden}.lib-grid img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block;margin-bottom:4px}.lib-grid span,.lib-grid small{padding:0 10px}
 .lib-grid span{font-weight:600;line-height:1.2}
 .lib-grid small{color:var(--mute)}
 .exd-fig{width:100%;height:auto;max-height:42vh;color:var(--ink);--fig-hot:var(--acc)}
-#exdBody h3{font-size:20px;margin:14px 0 4px}
+#exdBody h2{margin-top:14px}#exdBody h3{font-size:20px;margin:14px 0 4px}
 #exdBody ul{margin:0;padding-left:20px}
 .var{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .var div{background:var(--card);border-radius:12px;padding:10px;font-size:15px}
-.pv li{cursor:pointer}
+.pv ul{list-style:none;padding:0}.pv li{cursor:pointer;display:flex;gap:12px;align-items:center;padding:6px 0}.pv li img{border-radius:10px;flex:none;object-fit:cover}
+.seg{display:flex;gap:8px;margin-top:10px}.seg button{flex:1;background:var(--bg2);min-height:44px;font-size:15px}#exdBody .seg button{background:var(--card)}.seg button[aria-pressed=true],#exdBody .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pr{display:grid;grid-template-columns:62px minmax(0,1fr) 44px;gap:10px;align-items:center;padding:4px 0}.pr div{background:var(--bg2);height:18px;border-radius:6px;overflow:hidden}.pr i{display:block;height:100%;background:var(--main)}.pr b{text-align:right}
+.ts{display:grid;grid-template-columns:minmax(0,1fr) 120px auto;gap:4px 12px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}.ts small{grid-column:1/-1}.hs{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) 90px 48px;gap:10px;align-items:center;margin:6px 0}
 </style>
 <script src="music.js"></script>
 <script src="figures.js"></script>

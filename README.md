@@ -14,7 +14,10 @@ Doplňkový trénink core a paží (ramenní pletenec) pro přípravu na Ironman
 - Hlas: české nahrávky všech pokynů v `docs/voice/` (fungují i ve vestavěných prohlížečích, např. v aplikaci Claude); kde má zařízení český hlas, použije se automaticky ten. Nahrávky jsou namluvené neuronovým hlasem Piper `cs_CZ-jirka-medium` (dataset CC0) a generují se skriptem `scripts/tts/build.py` (`pip install piper-tts`, model z vydání `tts-models` projektu k2-fsa/sherpa-onnx).
 - Hudba generovaná v prohlížeči (bez souborů a licencí), tempo podle fáze, ztlumení při pokynech, vypínač v přehrávači.
 - Ukázky z YouTube: ke každému cviku lze vložit odkaz, uloží se v zařízení; seznam lze sdílet s kolegy (Nastavení → Videa cviků).
-- Vlastní videa cviků: viz `docs/videos/README.md`.
+- 3D video ke každému z 66 cviků (`docs/videos/`) se zvýrazněnými svaly, přepínač na kreslené schéma. Postava: MakeHuman (CC0), render: Blender, postup v `scripts/render3d/`.
+- Výchozí ukázky z YouTube v `docs/youtube.json`; zadání pro jejich doplnění je v `ZADANI-YOUTUBE.md`.
+- Pokrok: minuty po týdnech, výsledky testů, historie, export CSV. Trénink jde přesunout nebo vynechat, zmeškaný test se přenese.
+- Offline režim a instalace na plochu (PWA) na GitHub Pages.
 - Hodnocení po tréninku (RPE, bolest) – další trénink se podle něj zlehčí nebo ztíží.
 - Knihovna 66 cviků s animací, technikou, chybami a variantami.
 - Filtr podle vybavení a omezení (např. citlivé rameno).
@@ -44,4 +47,4 @@ cp src/data/exercises.json docs/
 Před zahájením tréninku se poraď s lékařem. Při bolesti cvik ukonči. Technika má přednost před zátěží.
 
 ## Plánováno
-Přenos na Chromecast (Cast Web Sender + vlastní receiver), PWA offline režim, IndexedDB, export CSV, grafy testů.
+Přenos na Chromecast (Cast Web Sender + vlastní receiver).
