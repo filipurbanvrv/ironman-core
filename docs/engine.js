@@ -20,15 +20,18 @@ var Engine = (() => {
   // src/engine/index.ts
   var index_exports = {};
   __export(index_exports, {
+    DEFAULT_DAYS: () => DEFAULT_DAYS,
     KG_STEP: () => KG_STEP,
     adjustLoad: () => adjustLoad,
     adjustProgression: () => adjustProgression,
+    alternatives: () => alternatives,
     buildPlan: () => buildPlan,
     generateWorkout: () => generateWorkout,
     isAvailable: () => isAvailable,
     loadText: () => loadText,
     phaseLayout: () => phaseLayout,
-    rescheduleSession: () => rescheduleSession
+    rescheduleSession: () => rescheduleSession,
+    swapExercise: () => swapExercise
   });
 
   // src/engine/loads.ts
@@ -85,9 +88,10 @@ var Engine = (() => {
     "band_dead_bug",
     "band_woodchop",
     "prone_swimmer_arms",
-    "hollow_hold"
+    "hollow_hold",
+    "db_dead_bug"
   ]);
-  var SWIM_CORE = /* @__PURE__ */ new Set(["long_lever_plank", "band_dead_bug", "hollow_hold", "hollow_rock", "prone_flutter", "prone_swimmer_arms", "dead_bug", "body_saw", "ab_rollout_ball", "superman"]);
+  var SWIM_CORE = /* @__PURE__ */ new Set(["long_lever_plank", "band_dead_bug", "hollow_hold", "hollow_rock", "prone_flutter", "prone_swimmer_arms", "dead_bug", "body_saw", "ab_rollout_ball", "superman", "db_dead_bug"]);
   var isLeg = (ex) => ex.contraTags.includes("leg_load");
   var SLOT_FILTER = {
     swimcore: (ex) => SWIM_CORE.has(ex.id) && !isLeg(ex),
@@ -190,7 +194,7 @@ var Engine = (() => {
         if (!cands.length) return void 0;
         const scored = cands.map((ex) => ({
           ex,
-          score: -distance(ex) * 0.7 + rnd() * 1.2 - recent(ex.id) + (opts.preferDumbbell && usesDumbbell(ex, input.equipment) && !ex.contraTags.includes("lumbar_flexion") ? 1 : 0) + (opts.preferSwim && SWIM_SPECIFIC.has(ex.id) ? 0.9 : 0)
+          score: -distance(ex) * 0.7 + rnd() * 1.2 - recent(ex.id) + (opts.preferDumbbell && usesDumbbell(ex, input.equipment) && !ex.contraTags.includes("lumbar_flexion") ? 0.6 : 0) + (opts.preferSwim && SWIM_SPECIFIC.has(ex.id) ? 0.9 : 0)
         }));
         scored.sort((a, b) => b.score - a.score);
         const chosen = scored[0].ex;
@@ -340,11 +344,11 @@ var Engine = (() => {
   ];
   function generateWorkout(lib, input) {
     const easyLegs = !!input.afterHardLegs;
-    if (easyLegs) input = { ...input, contraTags: [.../* @__PURE__ */ new Set([...input.contraTags, "leg_load", "impact"])], progression: Math.min(input.progression, 0) - 1 };
+    input = withDayLimits(input);
     const split = SPLIT[input.durationMin] ?? scaleSplit(input.durationMin);
     const [wSec, aSec, mSec, cSec] = split.map((m) => m * 60);
     const rnd = mulberry32(input.seed);
-    const target = LEVEL_BASE[input.level] + PHASE_OFFSET[input.phase] + 0.5 * input.progression - (input.deload ? 0.5 : 0);
+    const target = targetOf(input);
     const picker = makePicker(lib, input, target, rnd);
     const d = dosing(input.phase, input.level, input.deload);
     const general = picker.take(["jumping_jacks", "swim_arm_swings", "arm_circles"]);
@@ -387,19 +391,76 @@ var Engine = (() => {
     const cool = timedPart("cooldown", cSec, Array(6).fill("stretch"), picker, 30, 5, 5, [hip, ...extra], finalStretch);
     if (easyLegs) format += " \xB7 den po kole/b\u011Bhu: bez z\xE1t\u011B\u017Ee nohou";
     const steps = [...warm, ...act, ...main, ...cool];
+    return { durationMin: input.durationMin, phase: input.phase, deload: input.deload, format, steps, ...sums(steps) };
+  }
+  function sums(steps) {
     const parts = { warmup: 0, activation: 0, main: 0, cooldown: 0, test: 0 };
     steps.forEach((s) => {
       parts[s.part] += s.seconds;
     });
-    return {
-      durationMin: input.durationMin,
-      phase: input.phase,
-      deload: input.deload,
-      format,
-      parts,
-      steps,
-      totalSec: steps.reduce((s, st) => s + st.seconds, 0)
-    };
+    return { parts, totalSec: steps.reduce((s, st) => s + st.seconds, 0) };
+  }
+  var withDayLimits = (input) => !input.afterHardLegs ? input : {
+    ...input,
+    contraTags: [.../* @__PURE__ */ new Set([...input.contraTags, "leg_load", "impact"])],
+    progression: Math.min(input.progression, 0) - 1
+  };
+  var targetOf = (input) => LEVEL_BASE[input.level] + PHASE_OFFSET[input.phase] + 0.5 * input.progression - (input.deload ? 0.5 : 0);
+  function alternatives(lib, rawInput, id, exclude) {
+    const input = withDayLimits(rawInput), old = lib.find((e) => e.id === id), target = targetOf(input), skip = /* @__PURE__ */ new Set([...exclude, id]);
+    const maxDiff = Math.max(old.difficulty, target) + 0.5;
+    const pool = lib.filter((e) => !skip.has(e.id) && isAvailable(e, input.equipment, input.contraTags) && e.difficulty <= maxDiff && (!isLeg(e) || isLeg(old)));
+    const same = pool.filter((e) => e.category === old.category && e.pattern === old.pattern);
+    const list = same.length ? same : old.category.startsWith("core") ? pool.filter((e) => e.category.startsWith("core")) : [];
+    const score = (e) => e.muscles.filter((m) => old.muscles.includes(m)).length * 0.5 - Math.abs(e.difficulty - old.difficulty) + (isLeg(e) === isLeg(old) ? 1 : 0);
+    return list.sort((a, b) => score(b) - score(a) || (a.id < b.id ? -1 : 1));
+  }
+  function swapExercise(lib, rawInput, wo, at, newId) {
+    const input = withDayLimits(rawInput), oldId = wo.steps[at].exerciseId, part = wo.steps[at].part, ex = lib.find((e) => e.id === newId);
+    let start = at;
+    while (start > 0 && wo.steps[start].side === "P") {
+      const j = wo.steps[start - 1].kind === "transition" ? start - 2 : start - 1;
+      if (j < 0 || wo.steps[j].exerciseId !== oldId) break;
+      start = j;
+    }
+    const item = part === "main" ? mainItem(ex, dosing(input.phase, input.level, input.deload), input, targetOf(input)) : void 0;
+    const kg = item ? item.kg : usesDumbbell(ex, input.equipment) ? currentLoad(ex, input).kg : void 0;
+    const load = item ? item.load : kg === void 0 ? void 0 : loadText(ex.dumbbell, kg);
+    const steps = wo.steps.slice(0, start);
+    for (let i = start; i < wo.steps.length; i++) {
+      const s = wo.steps[i];
+      if (s.kind !== "work" || s.part !== part || s.exerciseId !== oldId) {
+        steps.push(s);
+        continue;
+      }
+      let total = s.seconds;
+      if (s.side === "L") {
+        const j = wo.steps[i + 1]?.kind === "transition" ? i + 2 : i + 1;
+        if (wo.steps[j]?.exerciseId === oldId && wo.steps[j].side === "P") {
+          for (let k = i + 1; k <= j; k++) total += wo.steps[k].seconds;
+          i = j;
+        }
+      }
+      const sides = ex.perSide ? ["L", "P"] : [void 0];
+      sides.forEach((side, k) => {
+        if (k && item) steps.push({ kind: "transition", part, seconds: 5, label: "Druh\xE1 strana" });
+        steps.push({
+          kind: "work",
+          part,
+          exerciseId: ex.id,
+          mode: item?.mode ?? "time",
+          seconds: item?.seconds ?? Math.max(15, Math.round(total / sides.length)),
+          reps: item?.reps,
+          side,
+          round: s.round,
+          rounds: s.rounds,
+          load,
+          kg,
+          label: name(ex) + (side ? ` (${side})` : "") + (item?.reps ? ` \u2013 ${item.reps}\xD7` : "")
+        });
+      });
+    }
+    return { wo: { ...wo, steps, ...sums(steps) }, index: start };
   }
   function scaleSplit(min) {
     const w = Math.max(3, Math.round(min * 0.18));

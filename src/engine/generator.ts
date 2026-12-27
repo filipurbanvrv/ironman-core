@@ -27,14 +27,14 @@ const PHASE_OFFSET: Record<PlanPhase, number> = { base: 0, build: 0.5, peak: 0.5
 // Cviky s přímým přenosem do plavání: ve fázi Build/Peak dostanou přednost.
 const SWIM_SPECIFIC = new Set([
   'band_freestyle_pull', 'band_straight_arm_pulldown', 'band_lat_pulldown', 'prone_flutter',
-  'long_lever_plank', 'band_dead_bug', 'band_woodchop', 'prone_swimmer_arms', 'hollow_hold',
+  'long_lever_plank', 'band_dead_bug', 'band_woodchop', 'prone_swimmer_arms', 'hollow_hold', 'db_dead_bug',
 ]);
 
 // Složení hlavního bloku: ~60 % plavání (tah, tlak, „plavecký“ core), ~30 % stabilita trupu pro kolo a běh,
 // nejvýš 1 cvik s nohama (hýždě/pánev jako stabilizace) a jen ve fázích Base a Build. Nohy se jinak neposilují –
 // kolo a běh je zatěžují dost; kompenzace probíhá protažením kyčlí v závěru.
 type Slot = Category | 'arms:pull' | 'arms:push' | 'swimcore' | 'core_back' | 'glute';
-const SWIM_CORE = new Set(['long_lever_plank', 'band_dead_bug', 'hollow_hold', 'hollow_rock', 'prone_flutter', 'prone_swimmer_arms', 'dead_bug', 'body_saw', 'ab_rollout_ball', 'superman']);
+const SWIM_CORE = new Set(['long_lever_plank', 'band_dead_bug', 'hollow_hold', 'hollow_rock', 'prone_flutter', 'prone_swimmer_arms', 'dead_bug', 'body_saw', 'ab_rollout_ball', 'superman', 'db_dead_bug']);
 const isLeg = (ex: Exercise) => ex.contraTags.includes('leg_load');
 const SLOT_FILTER: Partial<Record<string, (ex: Exercise) => boolean>> = {
   swimcore: ex => SWIM_CORE.has(ex.id) && !isLeg(ex),
@@ -147,7 +147,7 @@ function makePicker(lib: Exercise[], input: GeneratorInput, target: number, rnd:
           + rnd() * 1.2
           - recent(ex.id)
           // ruský twist a podobné zůstávají jen doplňkové kvůli bedrům
-          + (opts.preferDumbbell && usesDumbbell(ex, input.equipment) && !ex.contraTags.includes('lumbar_flexion') ? 1.0 : 0)
+          + (opts.preferDumbbell && usesDumbbell(ex, input.equipment) && !ex.contraTags.includes('lumbar_flexion') ? 0.6 : 0)
           + (opts.preferSwim && SWIM_SPECIFIC.has(ex.id) ? 0.9 : 0),
       }));
       scored.sort((a, b) => b.score - a.score);
@@ -302,12 +302,11 @@ const TESTS: { id: string; side?: 'L' | 'P'; cap: number; label: string }[] = [
 export function generateWorkout(lib: Exercise[], input: GeneratorInput): Workout {
   // Den po náročném kole/běhu: žádná zátěž nohou ani doskoky, o stupeň lehčí, víc protažení kyčlí.
   const easyLegs = !!input.afterHardLegs;
-  if (easyLegs) input = { ...input, contraTags: [...new Set([...input.contraTags, 'leg_load', 'impact'])], progression: Math.min(input.progression, 0) - 1 };
+  input = withDayLimits(input);
   const split = SPLIT[input.durationMin] ?? scaleSplit(input.durationMin);
   const [wSec, aSec, mSec, cSec] = split.map(m => m * 60);
   const rnd = mulberry32(input.seed);
-  const target = LEVEL_BASE[input.level] + PHASE_OFFSET[input.phase]
-    + 0.5 * input.progression - (input.deload ? 0.5 : 0);
+  const target = targetOf(input);
   const picker = makePicker(lib, input, target, rnd);
   const d = dosing(input.phase, input.level, input.deload);
 
@@ -357,12 +356,67 @@ export function generateWorkout(lib: Exercise[], input: GeneratorInput): Workout
   if (easyLegs) format += ' · den po kole/běhu: bez zátěže nohou';
 
   const steps = [...warm, ...act, ...main, ...cool];
+  return { durationMin: input.durationMin, phase: input.phase, deload: input.deload, format, steps, ...sums(steps) };
+}
+
+function sums(steps: Step[]): Pick<Workout, 'parts' | 'totalSec'> {
   const parts = { warmup: 0, activation: 0, main: 0, cooldown: 0, test: 0 } as Record<SessionPart, number>;
   steps.forEach(s => { parts[s.part] += s.seconds; });
-  return {
-    durationMin: input.durationMin, phase: input.phase, deload: input.deload, format,
-    parts, steps, totalSec: steps.reduce((s, st) => s + st.seconds, 0),
-  };
+  return { parts, totalSec: steps.reduce((s, st) => s + st.seconds, 0) };
+}
+
+// Den po náročném kole/běhu: bez zátěže nohou a doskoků, o stupeň lehčí.
+const withDayLimits = (input: GeneratorInput): GeneratorInput => (!input.afterHardLegs ? input : {
+  ...input, contraTags: [...new Set([...input.contraTags, 'leg_load', 'impact'])], progression: Math.min(input.progression, 0) - 1,
+});
+const targetOf = (input: GeneratorInput) => LEVEL_BASE[input.level] + PHASE_OFFSET[input.phase]
+  + 0.5 * input.progression - (input.deload ? 0.5 : 0);
+
+// --- výměna cviku během tréninku ---------------------------------------------
+// Podobné cviky (stejná část těla a směr pohybu), od nejbližšího; když žádný není, jiný cvik na core.
+export function alternatives(lib: Exercise[], rawInput: GeneratorInput, id: string, exclude: string[]): Exercise[] {
+  const input = withDayLimits(rawInput), old = lib.find(e => e.id === id)!, target = targetOf(input), skip = new Set([...exclude, id]);
+  const maxDiff = Math.max(old.difficulty, target) + 0.5;
+  const pool = lib.filter(e => !skip.has(e.id) && isAvailable(e, input.equipment, input.contraTags) && e.difficulty <= maxDiff && (!isLeg(e) || isLeg(old)));
+  const same = pool.filter(e => e.category === old.category && e.pattern === old.pattern);
+  const list = same.length ? same : old.category.startsWith('core') ? pool.filter(e => e.category.startsWith('core')) : [];
+  const score = (e: Exercise) => e.muscles.filter(m => old.muscles.includes(m)).length * 0.5 - Math.abs(e.difficulty - old.difficulty) + (isLeg(e) === isLeg(old) ? 1 : 0);
+  return list.sort((a, b) => score(b) - score(a) || (a.id < b.id ? -1 : 1));
+}
+
+// Vymění cvik od daného kroku do konce části (i v dalších kolech). Vrací nový trénink a krok, kterým cvik začíná.
+export function swapExercise(lib: Exercise[], rawInput: GeneratorInput, wo: Workout, at: number, newId: string): { wo: Workout; index: number } {
+  const input = withDayLimits(rawInput), oldId = wo.steps[at].exerciseId!, part = wo.steps[at].part, ex = lib.find(e => e.id === newId)!;
+  // druhá strana patří k první: výměna začne od levé
+  let start = at;
+  while (start > 0 && wo.steps[start].side === 'P') {
+    const j = wo.steps[start - 1].kind === 'transition' ? start - 2 : start - 1;
+    if (j < 0 || wo.steps[j].exerciseId !== oldId) break;
+    start = j;
+  }
+  const item = part === 'main' ? mainItem(ex, dosing(input.phase, input.level, input.deload), input, targetOf(input)) : undefined;
+  const kg = item ? item.kg : usesDumbbell(ex, input.equipment) ? currentLoad(ex, input).kg : undefined;
+  const load = item ? item.load : kg === undefined ? undefined : loadText(ex.dumbbell!, kg);
+  const steps = wo.steps.slice(0, start);
+  for (let i = start; i < wo.steps.length; i++) {
+    const s = wo.steps[i];
+    if (s.kind !== 'work' || s.part !== part || s.exerciseId !== oldId) { steps.push(s); continue; }
+    let total = s.seconds;                                   // čas celé dvojice stran
+    if (s.side === 'L') {
+      const j = wo.steps[i + 1]?.kind === 'transition' ? i + 2 : i + 1;
+      if (wo.steps[j]?.exerciseId === oldId && wo.steps[j].side === 'P') { for (let k = i + 1; k <= j; k++) total += wo.steps[k].seconds; i = j; }
+    }
+    const sides: (undefined | 'L' | 'P')[] = ex.perSide ? ['L', 'P'] : [undefined];
+    sides.forEach((side, k) => {
+      if (k && item) steps.push({ kind: 'transition', part, seconds: 5, label: 'Druhá strana' });
+      steps.push({
+        kind: 'work', part, exerciseId: ex.id, mode: item?.mode ?? 'time', seconds: item?.seconds ?? Math.max(15, Math.round(total / sides.length)),
+        reps: item?.reps, side, round: s.round, rounds: s.rounds, load, kg,
+        label: name(ex) + (side ? ` (${side})` : '') + (item?.reps ? ` – ${item.reps}×` : ''),
+      });
+    });
+  }
+  return { wo: { ...wo, steps, ...sums(steps) }, index: start };
 }
 
 function scaleSplit(min: number): [number, number, number, number] {

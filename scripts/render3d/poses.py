@@ -187,6 +187,13 @@ ex('hip_flexor_stretch',[(E(HX,pos=(-.04,0,.52),br=0),1.7,.3),(E(HX,pos=(.13,0,.
 F4=E({k:v for k,v in SU.items() if k not in('thR','shR','ftR')},nf=16,flex=8)
 ex('figure4',[(E(F4,thL=(.30,.06,1),shL=(1,.0,.10),ftL=0,anR=(.17,.10,.60),kpR=(.55,-1,.25),ftR=((.1,.4,1),(-.2,1,0)),wrL=(.05,.24,.38),wrR=(.05,.00,.36),ep=(-.5,1,-.2),hd=(.9,-.2,.2),pn=(0,-1,.3),grip=.5,br=0),1.7,.3),(E(F4,thL=(-.12,.06,1),shL=(1,.0,.20),ftL=0,anR=(-.01,.10,.62),kpR=(.55,-1,.25),ftR=((.1,.4,1),(-.2,1,0)),wrL=(-.10,.24,.38),wrR=(-.10,.0,.36),ep=(-.5,1,-.2),hd=(.9,-.2,.2),pn=(0,-1,.3),grip=.5,br=1),1.7,.5)],cam=(-60,16),mus=['glute'])
 ex('sphinx',**hold(E(PR,flex=-46,nf=-4,wr=(.66,.18,.045),ep=(-.6,.3,-1),hd=(1,-.05,0),pn=(0,0,-1),grip=.1,ground='torso'),(-66,12),['abs'],dict(flex=-49)))
+# --- NOVÉ CVIKY S ČINKAMI ---
+PO=E(SU,GB,grip=.95,pn=(0,-1,0))
+ex('db_pullover',[(E(PO,ua=(.06,.10,1),fa=(.02,.0,1)),1.6,.2),(E(PO,ua=(-1,.14,.26),fa=(-1,.02,.16)),1.6,.4)],cam=(-66,14),mus=['lat','chest','tri'],db=['L','R'])
+SC=E(STAND,grip=.95)
+ex('scaption',[(E(SC,ua=(.06,.20,-1),fa=(.12,.12,-1),pn=(0,-1,0)),1.3,.15),(E(SC,ua=(.86,.52,.03),fa=(.88,.48,.05),pn=(.5,-.86,0)),1.3,.5)],cam=(-34,10),mus=['delt','rot','upback'],db=['L','R'])
+DD=E(DB,ua=(.02,.10,1),fa=(0,.06,1),grip=.95,pn=(0,-1,0))
+ex('db_dead_bug',[(DD,1.2,.15),(E(DD,dbg('R','L')),1.2,.35),(DD,1.2,.15),(E(DD,dbg('L','R')),1.2,.35)],'loop',cam=(-66,18),mus=['abs','lat'],db=['L','R'])
 if __name__=='__main__':
     import json
     ids={e['id'] for e in json.load(open('/home/claude/ironman-core/src/data/exercises.json'))['exercises']}

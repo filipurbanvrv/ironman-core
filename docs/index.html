@@ -42,6 +42,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .easy input{width:26px;height:26px;flex:none;accent-color:var(--cooldown)}
 .easy small{color:var(--mute)}
 .easy:has(input:checked){outline:2px solid var(--cooldown)}
+.dayc{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dayc button,.pains button{background:var(--card);min-height:46px;font-weight:600;padding:0 2px}
+.dayc button[aria-pressed=true],.pains button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pains{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.note{background:var(--bg2);border-left:4px solid var(--activation);border-radius:12px;padding:12px;margin-top:16px}
+.note p{margin:0 0 8px}.note button{background:var(--card);min-height:44px;padding:0 14px;margin-right:6px}
 .go{width:100%;background:var(--acc);font-size:22px;font-weight:700;min-height:64px;font-family:"Barlow Condensed";letter-spacing:.02em}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:16px}
 .week div{background:var(--bg2);border-radius:12px;padding:8px 2px;text-align:center;font-size:13px;color:var(--mute)}
@@ -61,6 +67,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <p style="margin:8px 0 0"><span class="phase-tag" id="phaseTag">–</span> <span class="mute" id="weekInfo"></span></p>
   </div></div>
   <div class="wrap">
+    <div id="notes"></div>
     <div class="next">
       <h2 style="font-size:28px" id="nextTitle">Další trénink</h2>
       <p class="mute" style="margin:4px 0 0" id="nextSub"></p>
@@ -184,11 +191,14 @@ label{display:block;margin:14px 0 6px;font-weight:600}
   <div class="rpe" id="rpeBtns"></div>
   <label>Bolest během cvičení?</label>
   <div class="yn" id="painBtns"><button data-v="0" aria-pressed="true">Ne</button><button data-v="1">Ano</button></div>
+  <div id="painBox" class="hidden"><label style="margin-top:0">Kde?</label><div class="pains" id="painAt"></div>
+  <p class="mute" style="font-size:14px;margin:6px 0 0" id="painInfo"></p></div>
   <div id="dbBox" class="hidden"></div>
   <label for="note">Poznámka</label>
   <textarea id="note" rows="2" placeholder="Např. pravé rameno v pohodě"></textarea>
   <div id="testBox" class="hidden"></div>
   <button class="go" id="saveRate" style="margin-top:16px">Uložit</button>
+  <button id="dropRate" style="background:none;width:100%;text-decoration:underline">Neukládat tento trénink</button>
 </div></section>
 
 <!-- ===== Plán ===== -->
@@ -234,8 +244,9 @@ label{display:block;margin:14px 0 6px;font-weight:600}
     <input type="date" id="raceDate">
     <label for="level">Úroveň</label>
     <select id="level"><option value="beginner">Začátečník</option><option value="advanced">Pokročilý</option><option value="expert">Zkušený</option></select>
-    <label for="spw">Tréninků týdně</label>
-    <select id="spw"><option>2</option><option>3</option><option>4</option></select>
+    <label>Tréninkové dny</label>
+    <div class="dayc" id="days" role="group" aria-label="Tréninkové dny"></div>
+    <p class="mute" style="font-size:14px;margin:6px 0 0">Vyber 2 až 4 dny, nejlépe bez klíčového plavání a s dnem volna mezi nimi.</p>
     <label>Vybavení (podložka vždy)</label>
     <div id="equipBox"></div>
     <label for="dbMax" style="font-weight:400;margin:6px 0">Nejtěžší jednoručka, kterou máš</label>
@@ -272,8 +283,9 @@ label{display:block;margin:14px 0 6px;font-weight:600}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="ytCopy" style="background:var(--card);padding:0 14px">Kopírovat seznam</button><button type="button" id="ytImport" style="background:var(--card);padding:0 14px">Načíst vložený seznam</button></div>
     <textarea id="ytShare" rows="2" placeholder="Sem vlož seznam od kolegy" style="margin-top:8px"></textarea>
     <p class="mute" id="ytShareMsg" style="font-size:14px;margin:6px 0 0"></p>
-    <button class="go" type="submit" style="margin-top:20px">Uložit</button>
-    <p class="mute" style="font-size:14px">Změna data závodu nebo počtu tréninků přepočítá plán. Hotové tréninky zůstanou.</p>
+    <p id="setErr" role="alert" style="color:var(--activation);margin:14px 0 0"></p>
+    <button class="go" type="submit" style="margin-top:6px">Uložit</button>
+    <p class="mute" style="font-size:14px">Změna data závodu nebo tréninkových dnů přepočítá plán od dneška. Hotové tréninky zůstanou.</p>
   </form>
 </section>
 
@@ -287,8 +299,10 @@ label{display:block;margin:14px 0 6px;font-weight:600}
   <p id="su_err" role="alert" style="color:var(--activation);margin:4px 0 0"></p>
   <label for="su_level">Zkušenosti s posilováním</label>
   <select id="su_level"><option value="beginner">Začátečník: posiluju málo nebo vůbec</option><option value="advanced">Pokročilý: posiluju pravidelně</option><option value="expert">Zkušený: zvládnu těžké varianty</option></select>
-  <label for="su_spw">Tréninků týdně</label>
-  <select id="su_spw"><option>2</option><option>3</option><option>4</option></select>
+  <label>Tréninkové dny</label>
+  <div class="dayc" id="su_days" role="group" aria-label="Tréninkové dny"></div>
+  <p class="mute" style="font-size:14px;margin:6px 0 0">Vyber 2 až 4 dny, nejlépe bez klíčového plavání a s dnem volna mezi nimi.</p>
+  <p id="su_dayErr" role="alert" style="color:var(--activation);margin:4px 0 0"></p>
   <label>Co máš doma? <span class="mute" style="font-weight:400">Stačí i jen podložka.</span></label>
   <div id="su_equip"></div>
   <div id="su_dbBox"><label for="su_dbMax" style="font-weight:400;margin:6px 0">Nejtěžší jednoručka, kterou máš</label><select id="su_dbMax"></select></div>

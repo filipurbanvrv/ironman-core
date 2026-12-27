@@ -1,6 +1,6 @@
 // Kontrola rozsahu kloubů v celém průběhu animace (vzorkováno).
 global.window = {}; global.matchMedia = () => ({ matches: false });
-require('../web/figures.js');
+require('../docs/figures.js');
 const { SPEC, framesOf, poseAt } = window.Figures._debug;
 const norm = x => { x = ((x + 180) % 360 + 360) % 360 - 180; return x === -180 ? 180 : x; };
 const LIM = {

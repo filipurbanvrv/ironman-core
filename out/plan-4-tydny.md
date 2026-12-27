@@ -53,7 +53,7 @@ Závod: **13. 6. 2027** · úroveň: pokročilý · 3× týdně (Po/St/Pá) · v
 
 **Aktivace** (2:00)
 - Vnější rotace vleže na boku – 32 s / strana
-- Y-T-W-L vleže – 40 s
+- Zvedání paží šikmo vpřed – 40 s
 
 **Testy** (10:00)
 - plank – max. výdrž
@@ -64,8 +64,8 @@ Závod: **13. 6. 2027** · úroveň: pokročilý · 3× týdně (Po/St/Pá) · v
 
 **Zklidnění** (4:00)
 - Protažení flexorů kyčle v kleku – 26 s / strana
-- Protažení hýždí vleže (čtyřka) – 21 s / strana
-- Protažení latissimu v kleku – 21 s / strana
+- Protažení hýždí vleže (čtyřka) – 26 s / strana
+- Sfinga – 30 s
 - Přitažení paže přes tělo – 21 s / strana
 - Dětská pozice – 45 s
 
@@ -87,18 +87,18 @@ Závod: **13. 6. 2027** · úroveň: pokročilý · 3× týdně (Po/St/Pá) · v
 - Vnější rotace vleže na boku – 28 s / strana
 
 **Hlavní blok** (14:00)
-3 kola, pauza 22 s mezi cviky:
-- Zpětné rozpažování v předklonu – 10× (2 činky po 1 kg)
+3 kola, pauza 23 s mezi cviky:
+- Pullover vleže – 10× (2 činky po 2 kg)
 - Ruský twist – 12× (1 činka 3 kg)
-- Most na jedné noze – 30 s / strana
-- Plank s lokty před hlavou – 40 s
-- Úzký klik – 40 s
+- Přetah gumy mezi nohama – 40 s
+- Plavec vleže (paže) – 8× (2 činky po 0,5 kg)
+- Klik s pánví nahoře – 40 s
 
 **Zklidnění** (4:00)
 - Protažení flexorů kyčle v kleku – 26 s / strana
-- Protažení latissimu v kleku – 21 s / strana
-- Protažení prsních svalů ve dveřích – 21 s / strana
 - Protažení tricepsu – 21 s / strana
+- Provlékání jehly – 21 s / strana
+- Protažení latissimu v kleku – 21 s / strana
 - Dětská pozice – 45 s
 
 #### Pá 25. 12. · 25 min (25:00)
@@ -115,21 +115,21 @@ Závod: **13. 6. 2027** · úroveň: pokročilý · 3× týdně (Po/St/Pá) · v
 - Kroužení pažemi – 35 s
 
 **Aktivace** (2:00)
-- Y-T-W-L vleže – 44 s
-- Vnější rotace vleže na boku – 28 s / strana
+- Zvedání paží šikmo vpřed – 50 s
+- Y-T-W-L vleže – 50 s
 
 **Hlavní blok** (14:00)
-2 kola, pauza 37 s mezi cviky:
-- Simulace kraulového záběru s gumou – 30 s / strana
-- Boční plank s rotací – 6× / strana (1 činka 0,5 kg)
-- Přetah gumy mezi nohama – 40 s
-- Dead bug s gumou – 40 s
-- Klik s pánví nahoře – 40 s
+3 kola, pauza 27 s mezi cviky:
+- Zpětné rozpažování v předklonu – 10× (2 činky po 1 kg)
+- Medvědí vzpor s dotyky – 40 s
+- Most na jedné noze – 30 s / strana
+- Dead bug s činkami – 8× (2 činky po 1 kg)
+- Klik s protrakcí – 40 s
 
 **Zklidnění** (4:00)
 - Protažení flexorů kyčle v kleku – 26 s / strana
-- Protažení prsních svalů ve dveřích – 26 s / strana
-- Sfinga – 30 s
+- Přitažení paže přes tělo – 21 s / strana
+- Protažení prsních svalů ve dveřích – 21 s / strana
 - Provlékání jehly – 21 s / strana
 - Dětská pozice – 45 s
 
@@ -149,22 +149,22 @@ Závod: **13. 6. 2027** · úroveň: pokročilý · 3× týdně (Po/St/Pá) · v
 - Skákací panák – 35 s
 
 **Aktivace** (2:00)
-- Vnější rotace vleže na boku – 32 s / strana
-- Y-T-W-L vleže – 40 s
+- Zvedání paží šikmo vpřed – 50 s
+- Y-T-W-L vleže – 50 s
 
 **Hlavní blok** (14:00)
-3 kola, pauza 26 s mezi cviky:
-- Zpětné rozpažování v předklonu – 10× (2 činky po 1 kg)
-- Medvědí vzpor s dotyky – 45 s
+2 kola, pauza 34 s mezi cviky:
+- Simulace kraulového záběru s gumou – 30 s / strana
+- Boční plank s rotací – 6× / strana (1 činka 0,5 kg)
 - Hýžďový most – 45 s
-- Výdrž v hollow body – 45 s
-- Klik s protrakcí – 45 s
+- Plank s lokty před hlavou – 45 s
+- Úzký klik – 45 s
 
 **Zklidnění** (4:00)
 - Protažení flexorů kyčle v kleku – 26 s / strana
+- Protažení hýždí vleže (čtyřka) – 26 s / strana
+- Sfinga – 30 s
 - Protažení tricepsu – 21 s / strana
-- Přitažení paže přes tělo – 21 s / strana
-- Protažení hýždí vleže (čtyřka) – 21 s / strana
 - Dětská pozice – 45 s
 
 #### St 30. 12. · 25 min (25:00)
@@ -182,21 +182,21 @@ Závod: **13. 6. 2027** · úroveň: pokročilý · 3× týdně (Po/St/Pá) · v
 
 **Aktivace** (2:00)
 - Vnější rotace vleže na boku – 32 s / strana
-- Y-T-W-L vleže – 40 s
+- Zvedání paží šikmo vpřed – 40 s
 
 **Hlavní blok** (14:00)
-2 kola, pauza 32 s mezi cviky:
-- Stahování gumy v kleku – 45 s
-- Boční plank s rotací – 6× / strana (1 činka 0,5 kg)
+2 kola, pauza 30 s mezi cviky:
+- Zpětné rozpažování v předklonu – 10× (2 činky po 1 kg)
+- Pallofův tlak – 30 s / strana
 - Most na jedné noze – 30 s / strana
-- Plavec vleže (paže) – 8× (2 činky po 0,5 kg)
+- Dead bug s gumou – 45 s
 - Tricepsové extenze v předklonu – 10× / strana (1 činka 2 kg)
 
 **Zklidnění** (4:00)
 - Protažení flexorů kyčle v kleku – 26 s / strana
-- Protažení latissimu v kleku – 21 s / strana
+- Provlékání jehly – 26 s / strana
 - Přitažení paže přes tělo – 21 s / strana
-- Protažení prsních svalů ve dveřích – 21 s / strana
+- Sfinga – 30 s
 - Dětská pozice – 45 s
 
 #### Pá 1. 1. · 25 min (25:00)
@@ -213,22 +213,22 @@ Závod: **13. 6. 2027** · úroveň: pokročilý · 3× týdně (Po/St/Pá) · v
 - Kroužení pažemi – 35 s
 
 **Aktivace** (2:00)
-- Y-T-W-L vleže – 44 s
-- Vnější rotace vleže na boku – 28 s / strana
+- Y-T-W-L vleže – 50 s
+- Zvedání paží šikmo vpřed – 50 s
 
 **Hlavní blok** (14:00)
-3 kola, pauza 26 s mezi cviky:
-- Zpětné rozpažování v předklonu – 10× (2 činky po 1 kg)
-- Plank s dotyky ramen – 45 s
+2 kola, pauza 37 s mezi cviky:
+- Pullover vleže – 10× (2 činky po 2 kg)
+- Sekání dřeva s gumou – 30 s / strana
 - Přetah gumy mezi nohama – 45 s
-- Dead bug – 45 s (0,5 kg na zápěstí)
-- Úzký klik – 45 s
+- Výdrž v hollow body – 45 s
+- Klik s pánví nahoře – 45 s
 
 **Zklidnění** (4:00)
 - Protažení flexorů kyčle v kleku – 26 s / strana
-- Provlékání jehly – 26 s / strana
+- Protažení latissimu v kleku – 26 s / strana
 - Sfinga – 30 s
-- Protažení tricepsu – 21 s / strana
+- Protažení prsních svalů ve dveřích – 21 s / strana
 - Dětská pozice – 45 s
 
 ### Týden 3 – Base, objem ×1.16
@@ -247,22 +247,22 @@ Závod: **13. 6. 2027** · úroveň: pokročilý · 3× týdně (Po/St/Pá) · v
 - Kočka–kráva – 35 s
 
 **Aktivace** (2:00)
-- Y-T-W-L vleže – 44 s
-- Vnější rotace vleže na boku – 28 s / strana
+- Y-T-W-L vleže – 50 s
+- Zvedání paží šikmo vpřed – 50 s
 
 **Hlavní blok** (14:00)
 3 kola, pauza 22 s mezi cviky:
 - Stahování propnutých paží s gumou – 45 s
-- Ruský twist – 12× (1 činka 3 kg)
+- Boční plank s rotací – 6× / strana (1 činka 0,5 kg)
 - Hýžďový most – 45 s
-- Plank s lokty před hlavou – 45 s
+- Plavec vleže (paže) – 8× (2 činky po 0,5 kg)
 - Klik s protrakcí – 45 s
 
 **Zklidnění** (4:00)
 - Protažení flexorů kyčle v kleku – 26 s / strana
-- Protažení hýždí vleže (čtyřka) – 21 s / strana
-- Přitažení paže přes tělo – 21 s / strana
-- Protažení prsních svalů ve dveřích – 21 s / strana
+- Protažení hýždí vleže (čtyřka) – 26 s / strana
+- Protažení tricepsu – 21 s / strana
+- Sfinga – 30 s
 - Dětská pozice – 45 s
 
 #### St 6. 1. · 25 min (25:00)
@@ -279,22 +279,22 @@ Závod: **13. 6. 2027** · úroveň: pokročilý · 3× týdně (Po/St/Pá) · v
 - Skákací panák – 35 s
 
 **Aktivace** (2:00)
-- Vnější rotace vleže na boku – 32 s / strana
-- Y-T-W-L vleže – 40 s
+- Zvedání paží šikmo vpřed – 50 s
+- Y-T-W-L vleže – 50 s
 
 **Hlavní blok** (14:00)
-2 kola, pauza 37 s mezi cviky:
-- Zpětné rozpažování v předklonu – 10× (2 činky po 1 kg)
-- Medvědí vzpor s dotyky – 45 s
+2 kola, pauza 27 s mezi cviky:
+- Simulace kraulového záběru s gumou – 35 s / strana
+- Ruský twist – 12× (1 činka 3 kg)
 - Most na jedné noze – 35 s / strana
-- Dead bug s gumou – 45 s
-- Klik s pánví nahoře – 45 s
+- Plank s lokty před hlavou – 45 s
+- Tricepsové extenze v předklonu – 10× / strana (1 činka 2 kg)
 
 **Zklidnění** (4:00)
 - Protažení flexorů kyčle v kleku – 26 s / strana
-- Protažení prsních svalů ve dveřích – 21 s / strana
-- Protažení hýždí vleže (čtyřka) – 21 s / strana
-- Protažení tricepsu – 21 s / strana
+- Protažení prsních svalů ve dveřích – 26 s / strana
+- Protažení latissimu v kleku – 21 s / strana
+- Sfinga – 30 s
 - Dětská pozice – 45 s
 
 #### Pá 8. 1. · 25 min (25:00)
@@ -311,22 +311,22 @@ Závod: **13. 6. 2027** · úroveň: pokročilý · 3× týdně (Po/St/Pá) · v
 - Mlýnky – 35 s
 
 **Aktivace** (2:00)
-- Vnější rotace vleže na boku – 32 s / strana
-- Face pull s gumou – 40 s
+- Zvedání paží šikmo vpřed – 44 s
+- Vnější rotace vleže na boku – 28 s / strana
 
 **Hlavní blok** (14:00)
-2 kola, pauza 38 s mezi cviky:
-- Stahování gumy v kleku – 45 s
-- Boční plank s rotací – 6× / strana (1 činka 0,5 kg)
+3 kola, pauza 23 s mezi cviky:
+- Zpětné rozpažování v předklonu – 10× (2 činky po 1 kg)
+- Medvědí vzpor s dotyky – 45 s
 - Přetah gumy mezi nohama – 45 s
-- Výdrž v hollow body – 45 s
+- Dead bug s činkami – 8× (2 činky po 1 kg)
 - Úzký klik – 45 s
 
 **Zklidnění** (4:00)
 - Protažení flexorů kyčle v kleku – 26 s / strana
-- Provlékání jehly – 26 s / strana
+- Protažení latissimu v kleku – 21 s / strana
+- Protažení prsních svalů ve dveřích – 21 s / strana
 - Přitažení paže přes tělo – 21 s / strana
-- Sfinga – 30 s
 - Dětská pozice – 45 s
 
 ### Týden 4 – Base (odlehčovací), objem ×1
@@ -348,15 +348,16 @@ Závod: **13. 6. 2027** · úroveň: pokročilý · 3× týdně (Po/St/Pá) · v
 - Vnější rotace vleže na boku – 28 s / strana
 
 **Hlavní blok** (11:00)
-2 kola, pauza 48 s mezi cviky:
-- Zpětné rozpažování v předklonu – 8× (2 činky po 1 kg)
+2 kola, pauza 41 s mezi cviky:
+- Pullover vleže – 8× (2 činky po 2 kg)
 - Pallofův tlak – 30 s / strana
-- Plavec vleže (paže) – 6× (2 činky po 0,5 kg)
-- Plank na předloktích – 40 s
+- Dead bug s gumou – 40 s
+- Dead bug – 40 s
 
 **Zklidnění** (3:00)
-- Protažení flexorů kyčle v kleku – 32 s / strana
-- Protažení prsních svalů ve dveřích – 31 s / strana
+- Protažení flexorů kyčle v kleku – 26 s / strana
+- Protažení tricepsu – 21 s / strana
+- Sfinga – 30 s
 - Dětská pozice – 45 s
 
 #### St 13. 1. · 20 min (20:00)
@@ -371,20 +372,20 @@ Závod: **13. 6. 2027** · úroveň: pokročilý · 3× týdně (Po/St/Pá) · v
 - Hrudní rotace v kleku – 25 s / strana
 
 **Aktivace** (2:00)
-- Y-T-W-L vleže – 44 s
-- Vnější rotace vleže na boku – 28 s / strana
+- Y-T-W-L vleže – 50 s
+- Face pull s gumou – 50 s
 
 **Hlavní blok** (11:00)
-2 kola, pauza 52 s mezi cviky:
-- Přítahy ve futrech dveří – 40 s
-- Ruský twist – 10× (1 činka 3 kg)
-- Dead bug – 40 s
-- Dead bug s gumou – 40 s
+2 kola, pauza 43 s mezi cviky:
+- Stahování gumy v kleku – 40 s
+- Boční plank – 30 s / strana
+- Plavec vleže (paže) – 6× (2 činky po 0,5 kg)
+- Výdrž v hollow body – 40 s
 
 **Zklidnění** (3:00)
 - Protažení flexorů kyčle v kleku – 26 s / strana
-- Protažení hýždí vleže (čtyřka) – 21 s / strana
 - Sfinga – 30 s
+- Protažení hýždí vleže (čtyřka) – 21 s / strana
 - Dětská pozice – 45 s
 
 #### Pá 15. 1. · TEST + 20 min (19:00)
@@ -400,8 +401,8 @@ Závod: **13. 6. 2027** · úroveň: pokročilý · 3× týdně (Po/St/Pá) · v
 - Kočka–kráva – 35 s
 
 **Aktivace** (2:00)
-- Y-T-W-L vleže – 44 s
-- Vnější rotace vleže na boku – 28 s / strana
+- Zvedání paží šikmo vpřed – 50 s
+- Y-T-W-L vleže – 50 s
 
 **Testy** (10:00)
 - plank – max. výdrž
@@ -411,6 +412,7 @@ Závod: **13. 6. 2027** · úroveň: pokročilý · 3× týdně (Po/St/Pá) · v
 - hollow hold – max. výdrž
 
 **Zklidnění** (3:00)
-- Protažení flexorů kyčle v kleku – 32 s / strana
-- Protažení tricepsu – 31 s / strana
+- Protažení flexorů kyčle v kleku – 26 s / strana
+- Protažení prsních svalů ve dveřích – 21 s / strana
+- Sfinga – 30 s
 - Dětská pozice – 45 s

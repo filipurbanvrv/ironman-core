@@ -79,6 +79,11 @@ const SPEC = {
   prone_swimmer_arms: { oop: ['shoulder'], v: 'front', top: true, cap: 'pohled shora, leh na břiše', k: [P(FSTAND, { a1: 60, f1: 60, a2: 120, f2: 120 }), P(FSTAND, { a1: 0, f1: 0, a2: 180, f2: 180 }), P(FSTAND, { a1: -70, f1: -75, a2: -110, f2: -105 })], d: 1000, hold: 300 },
   band_pull_through: { k: [P(HINGE, { t: 18, l1: -72, s1: -100, l2: -72, s2: -100, ...A(-105), at: [100, 0] }), P(STAND, { at: [100, 0], ...A(-70) })], d: 900, hold: 300, props: { band: ['hand1', [25, 8]] } },
 
+  // ČINKY
+  db_pullover: { cap: 'činky nad hrudníkem → za hlavu', k: [P(SUP, { ...A(92), l1: 50, s1: -70, l2: 50, s2: -70, at: [110, 5] }), P(SUP, { ...A(166), l1: 50, s1: -70, l2: 50, s2: -70, at: [110, 5] })], d: 1200, hold: 300, props: { db: true } },
+  scaption: { v: 'front', cap: 'paže šikmo vpřed do výšky ramen, palce nahoru', k: [P(FSTAND), P(FSTAND, { a1: 2, f1: 4, a2: 178, f2: 176, al: .85 })], d: 1000, hold: 400, props: { db: true } },
+  db_dead_bug: { k: [P(SUP, { l1: 90, s1: 0, l2: 90, s2: 0 }), P(SUP, { a1: 170, f1: 170, l1: 90, s1: 0, l2: 12, s2: 6 }), P(SUP, { l1: 90, s1: 0, l2: 90, s2: 0 }), P(SUP, { a2: 170, f2: 170, l2: 90, s2: 0, l1: 12, s1: 6 })], d: 900, hold: 300, wrap: true, props: { db: true } },
+
   // PAŽE A ZÁBĚR
   band_straight_arm_pulldown: { k: [P(STAND, { t: 78, ...A(38) }), P(STAND, { t: 78, ...A(-100) })], d: 1000, hold: 300, props: { band: ['hand1', [190, 128]] } },
   band_freestyle_pull: { oop: ['shoulder', 'elbow'], k: [P(HINGE, { a1: 42, f1: 42 }), P(HINGE, { a1: 22, f1: -62 }), P(HINGE, { a1: -80, f1: -100 }), P(HINGE, { a1: -150, f1: -160 }), P(HINGE, { a1: 100, f1: 70 })], d: 450, hold: 100, wrap: true, props: { band: ['hand1', [192, 92]] } },

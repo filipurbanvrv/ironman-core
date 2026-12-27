@@ -8,7 +8,7 @@ function mondayOf(d: Date) { const wd = (d.getUTCDay() + 6) % 7; return addDays(
 function parse(s: string) { return new Date(s + 'T00:00:00Z'); }
 
 // Výchozí dny tréninku (0 = Po). Silový trénink ideálně v den lehkého nebo žádného plavání.
-const DEFAULT_DAYS: Record<2 | 3 | 4, number[]> = { 2: [1, 4], 3: [0, 2, 4], 4: [0, 1, 3, 5] };
+export const DEFAULT_DAYS: Record<2 | 3 | 4, number[]> = { 2: [1, 4], 3: [0, 2, 4], 4: [0, 1, 3, 5] };
 
 // Doporučená délka podle fáze (uživatel ji před tréninkem stejně volí sám).
 const PHASE_MIN: Record<PlanPhase, number> = { base: 25, build: 30, peak: 25, taper: 20, recovery: 15 };

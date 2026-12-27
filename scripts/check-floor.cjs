@@ -1,5 +1,5 @@
 global.window = {}; global.matchMedia = () => ({ matches: false });
-require('../web/figures.js');
+require('../docs/figures.js');
 const { SPEC, framesOf, poseAt, joints, shift } = window.Figures._debug;
 const bad = {};
 for (const id of Object.keys(SPEC)) {
