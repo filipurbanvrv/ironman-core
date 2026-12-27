@@ -18,15 +18,49 @@ var Engine = (() => {
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
   // src/engine/index.ts
-  var engine_exports = {};
-  __export(engine_exports, {
+  var index_exports = {};
+  __export(index_exports, {
+    KG_STEP: () => KG_STEP,
+    adjustLoad: () => adjustLoad,
     adjustProgression: () => adjustProgression,
     buildPlan: () => buildPlan,
     generateWorkout: () => generateWorkout,
     isAvailable: () => isAvailable,
+    loadText: () => loadText,
     phaseLayout: () => phaseLayout,
     rescheduleSession: () => rescheduleSession
   });
+
+  // src/engine/loads.ts
+  var KG_STEP = 0.5;
+  var DEFAULT_MAX_KG = 4;
+  var usesDumbbell = (ex, equipment) => !!ex.dumbbell && equipment.includes("db_light");
+  function loadText(spec, kg) {
+    if (kg <= 0) return "bez \u010Dinky";
+    const n = String(kg).replace(".", ",");
+    return spec.hands === 2 ? `2 \u010Dinky po ${n} kg` : `1 \u010Dinka ${n} kg`;
+  }
+  function currentLoad(ex, input) {
+    const spec = ex.dumbbell, saved = input.loads?.[ex.id];
+    const kg = Math.min(saved?.kg ?? spec.start[input.level], input.maxKg ?? DEFAULT_MAX_KG);
+    return { kg, reps: spec.reps && (saved?.reps ?? spec.reps[0]) };
+  }
+  function adjustLoad(spec, cur, rating, opts = {}) {
+    const kg = cur.kg, reps = spec.reps ? cur.reps ?? spec.reps[0] : void 0;
+    if (opts.pain || rating === "hard") {
+      if (kg > spec.min) return { kg: Math.max(spec.min, kg - KG_STEP), reps };
+      return { kg, reps: spec.reps && Math.max(spec.reps[0] - 2, reps - 2) };
+    }
+    if (!rating || opts.hold) return { ...cur, kg, reps };
+    const canAdd = kg + KG_STEP <= Math.min(spec.max, opts.maxKg ?? DEFAULT_MAX_KG);
+    if (!spec.reps) {
+      const easy = rating === "easy" ? (cur.easy ?? 0) + 1 : 0;
+      return easy >= 2 && canAdd ? { kg: kg + KG_STEP } : { kg, easy: Math.min(easy, 2) };
+    }
+    const next = reps + (rating === "easy" ? 2 : 1);
+    if (next <= spec.reps[1]) return { kg, reps: next };
+    return canAdd ? { kg: kg + KG_STEP, reps: spec.reps[0] } : { kg, reps: spec.reps[1] };
+  }
 
   // src/engine/generator.ts
   var SPLIT = {
@@ -38,6 +72,8 @@ var Engine = (() => {
     60: [10, 5, 36, 9]
   };
   var MAIN_COUNT = { 15: 4, 20: 4, 25: 5, 30: 6, 45: 8, 60: 10 };
+  var dumbbellQuota = (min) => min >= 45 ? 3 : min >= 30 ? 2 : 1;
+  var RECENT_PENALTY = [1.6, 1, 0.6, 0.3];
   var LEVEL_BASE = { beginner: 2, advanced: 3, expert: 4 };
   var PHASE_OFFSET = { base: 0, build: 0.5, peak: 0.5, taper: -0.5, recovery: -1 };
   var SWIM_SPECIFIC = /* @__PURE__ */ new Set([
@@ -127,7 +163,6 @@ var Engine = (() => {
     if (!ex.optionalLoad || target < ex.difficulty + 1) return void 0;
     const pick = ex.optionalLoad.find((l) => equipment.includes(l));
     if (pick === "wrist_weight") return "0,5 kg na z\xE1p\u011Bst\xED";
-    if (pick === "db_light") return "jednoru\u010Dky 1 kg";
     return void 0;
   }
   function repSeconds(ex, reps, tempo) {
@@ -138,7 +173,9 @@ var Engine = (() => {
   }
   function makePicker(lib, input, target, rnd) {
     const used = /* @__PURE__ */ new Set();
-    const avoid = new Set(input.avoidIds ?? []);
+    const recent = (id) => (input.recentIds ?? []).slice(0, RECENT_PENALTY.length).reduce((s, ids, i) => s + (ids.includes(id) ? RECENT_PENALTY[i] : 0), 0);
+    const span = (ex) => usesDumbbell(ex, input.equipment) ? 1.5 : 0;
+    const distance = (ex) => Math.max(0, ex.difficulty - target, target - ex.difficulty - span(ex));
     const pool = lib.filter((ex) => isAvailable(ex, input.equipment, input.contraTags));
     return {
       pick(slot, opts = {}) {
@@ -147,13 +184,13 @@ var Engine = (() => {
         const special = SLOT_FILTER[slot];
         const minDiff = special !== void 0 || cat === "arms" || cat.startsWith("core") ? target - 2 : 0;
         let cands = pool.filter((ex) => !used.has(ex.id) && (special ? special(ex) : ex.category === cat && (!pattern || ex.pattern === pattern) && (cat === "warmup" || cat === "stretch" || !isLeg(ex))));
-        const inRange = cands.filter((ex) => ex.difficulty <= maxDiff && ex.difficulty >= minDiff);
+        const inRange = cands.filter((ex) => ex.difficulty <= maxDiff && ex.difficulty + span(ex) >= minDiff);
         if (inRange.length) cands = inRange;
         else cands = cands.filter((ex) => ex.difficulty <= maxDiff + 1);
         if (!cands.length) return void 0;
         const scored = cands.map((ex) => ({
           ex,
-          score: -Math.abs(ex.difficulty - target) * 0.7 + rnd() * 1.2 - (avoid.has(ex.id) ? 0.8 : 0) + (opts.preferSwim && SWIM_SPECIFIC.has(ex.id) ? 0.9 : 0)
+          score: -distance(ex) * 0.7 + rnd() * 1.2 - recent(ex.id) + (opts.preferDumbbell && usesDumbbell(ex, input.equipment) && !ex.contraTags.includes("lumbar_flexion") ? 1 : 0) + (opts.preferSwim && SWIM_SPECIFIC.has(ex.id) ? 0.9 : 0)
         }));
         scored.sort((a, b) => b.score - a.score);
         const chosen = scored[0].ex;
@@ -168,7 +205,7 @@ var Engine = (() => {
       }
     };
   }
-  function timedPart(part, budgetSec, slots, picker, itemSec, transition, maxDiff, first, last) {
+  function timedPart(part, budgetSec, slots, picker, itemSec, transition, maxDiff, first, last, input) {
     const lastSec = last ? 45 : 0;
     const budget = budgetSec - lastSec;
     const chosen = [];
@@ -189,8 +226,10 @@ var Engine = (() => {
     const build = () => {
       const steps2 = [];
       for (const { ex, per } of chosen) {
+        const kg = input && usesDumbbell(ex, input.equipment) ? currentLoad(ex, input).kg : void 0;
+        const load = kg === void 0 ? {} : { kg, load: loadText(ex.dumbbell, kg) };
         for (const side of ex.perSide ? ["L", "P"] : [void 0]) {
-          steps2.push({ kind: "work", part, exerciseId: ex.id, mode: "time", seconds: per, side, label: name(ex) + (side ? ` (${side})` : "") });
+          steps2.push({ kind: "work", part, exerciseId: ex.id, mode: "time", seconds: per, side, ...load, label: name(ex) + (side ? ` (${side})` : "") });
         }
         steps2.push({ kind: "transition", part, seconds: transition, label: "P\u0159echod" });
       }
@@ -220,6 +259,12 @@ var Engine = (() => {
   }
   function mainItem(ex, d, input, target) {
     const prog = 1 + 0.1 * input.progression;
+    if (usesDumbbell(ex, input.equipment)) {
+      const cur = currentLoad(ex, input);
+      const reps = Math.max(5, Math.round(cur.reps * (input.deload ? 0.8 : 1)));
+      const tempo = d.useReps ? Math.max(d.tempo, ex.secPerRep ?? 3) : ex.secPerRep;
+      return { ex, mode: "reps", reps, seconds: repSeconds(ex, reps, tempo), kg: cur.kg, load: loadText(ex.dumbbell, cur.kg) };
+    }
     const load = loadFor(ex, input.equipment, target);
     if (d.useReps && ex.mode === "reps" && ex.dose.reps) {
       const reps = Math.max(5, Math.round(ex.dose.reps * input.weekLoad * prog));
@@ -260,6 +305,7 @@ var Engine = (() => {
             round: r,
             rounds: totalRounds,
             load: it.load,
+            kg: it.kg,
             label: name(it.ex) + (side ? ` (${side})` : "") + (it.reps ? ` \u2013 ${it.reps}\xD7` : "")
           });
           if (si === 0 && sides.length === 2) steps.push({ kind: "transition", part: "main", seconds: 5, label: "Druh\xE1 strana" });
@@ -303,7 +349,7 @@ var Engine = (() => {
     const d = dosing(input.phase, input.level, input.deload);
     const general = picker.take(["jumping_jacks", "swim_arm_swings", "arm_circles"]);
     const warm = timedPart("warmup", wSec, Array(8).fill("warmup"), picker, 35, 5, 2, general);
-    const act = timedPart("activation", aSec, Array(4).fill("activation"), picker, 40, 10, Math.max(2, Math.ceil(target - 1)));
+    const act = timedPart("activation", aSec, Array(4).fill("activation"), picker, 40, 10, Math.max(2, Math.ceil(target - 1)), void 0, void 0, input);
     let main;
     let format = d.format;
     if (input.test) {
@@ -324,10 +370,11 @@ var Engine = (() => {
       const slots = mainSlots(count, legsAllowed);
       for (let i = 0; chosen.length < count && i < slots.length * 3; i++) {
         const slot = slots[i % slots.length];
-        let ex = picker.pick(slot, { preferSwim });
+        const preferDumbbell = chosen.filter((e) => usesDumbbell(e, input.equipment)).length < dumbbellQuota(input.durationMin);
+        let ex = picker.pick(slot, { preferSwim, preferDumbbell });
         for (const alt of FALLBACK[slot] ?? []) {
           if (ex) break;
-          ex = picker.pick(alt, { preferSwim });
+          ex = picker.pick(alt, { preferSwim, preferDumbbell });
         }
         if (ex) chosen.push(ex);
       }
@@ -447,5 +494,5 @@ var Engine = (() => {
     }
     return { ...week, sessions: week.sessions.map((x) => x === s ? { ...x, status: "skipped" } : x) };
   }
-  return __toCommonJS(engine_exports);
+  return __toCommonJS(index_exports);
 })();

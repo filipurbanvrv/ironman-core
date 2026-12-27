@@ -18,6 +18,9 @@ Doplňkový trénink core a paží (ramenní pletenec) pro přípravu na Ironman
 - Výchozí ukázky z YouTube v `docs/youtube.json`; zadání pro jejich doplnění je v `ZADANI-YOUTUBE.md`.
 - Pokrok: minuty po týdnech, výsledky testů, historie, export CSV. Trénink jde přesunout nebo vynechat, zmeškaný test se přenese.
 - Offline režim a instalace na plochu (PWA) na GitHub Pages.
+- Jednoručky 0,5–4 kg po půl kile: appka navrhne váhu ke každému cviku s činkami, v přehrávači ji jde změnit (− / +) a ohodnotit (lehké / akorát / těžké). Nejdřív přibývají opakování, pak váha; při „těžké“ nebo bolesti se ubere, v odlehčení a ladění se nepřidává.
+- Rotace cviků podle posledních 4 tréninků.
+- Záloha a obnova všech dat (Nastavení → Záloha dat).
 - Hodnocení po tréninku (RPE, bolest) – další trénink se podle něj zlehčí nebo ztíží.
 - Knihovna 66 cviků s animací, technikou, chybami a variantami.
 - Filtr podle vybavení a omezení (např. citlivé rameno).
@@ -28,6 +31,7 @@ Doplňkový trénink core a paží (ramenní pletenec) pro přípravu na Ironman
 | `docs/` | Hotová webová aplikace (servíruje GitHub Pages) |
 | `src/data/exercises.json` | Knihovna cviků |
 | `src/engine/generator.ts` | Generátor tréninku |
+| `src/engine/loads.ts` | Váhy činek a jejich progrese |
 | `src/engine/planner.ts` | Periodizace plánu |
 | `scripts/sample-plan.ts` | Vygeneruje ukázkový plán do `out/` |
 | `out/` | Ukázkový plán (JSON, Markdown) |
@@ -39,6 +43,8 @@ Settings → Pages → Source: *Deploy from a branch* → Branch `main`, složka
 ```bash
 npm install
 npx tsx scripts/sample-plan.ts                       # ukázkový plán do out/
+npx tsx scripts/equip-test.ts                        # kontrola tréninků pro všechna vybavení
+npx tsx scripts/load-test.ts                         # kontrola progrese činek a rotace
 npx esbuild src/engine/index.ts --bundle --format=iife --global-name=Engine --outfile=docs/engine.js
 cp src/data/exercises.json docs/
 ```

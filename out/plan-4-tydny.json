@@ -156,6 +156,8 @@
                 "mode": "time",
                 "seconds": 32,
                 "side": "L",
+                "kg": 1,
+                "load": "1 činka 1 kg",
                 "label": "Vnější rotace vleže na boku (L)"
               },
               {
@@ -165,6 +167,8 @@
                 "mode": "time",
                 "seconds": 28,
                 "side": "P",
+                "kg": 1,
+                "load": "1 činka 1 kg",
                 "label": "Vnější rotace vleže na boku (P)"
               },
               {
@@ -179,6 +183,8 @@
                 "exerciseId": "ytwl_prone",
                 "mode": "time",
                 "seconds": 40,
+                "kg": 0.5,
+                "load": "2 činky po 0,5 kg",
                 "label": "Y-T-W-L vleže"
               },
               {
@@ -256,10 +262,20 @@
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "sphinx",
+                "exerciseId": "hip_flexor_stretch",
                 "mode": "time",
-                "seconds": 35,
-                "label": "Sfinga"
+                "seconds": 26,
+                "side": "L",
+                "label": "Protažení flexorů kyčle v kleku (L)"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "hip_flexor_stretch",
+                "mode": "time",
+                "seconds": 23,
+                "side": "P",
+                "label": "Protažení flexorů kyčle v kleku (P)"
               },
               {
                 "kind": "transition",
@@ -272,7 +288,7 @@
                 "part": "cooldown",
                 "exerciseId": "figure4",
                 "mode": "time",
-                "seconds": 26,
+                "seconds": 21,
                 "side": "L",
                 "label": "Protažení hýždí vleže (čtyřka) (L)"
               },
@@ -281,33 +297,9 @@
                 "part": "cooldown",
                 "exerciseId": "figure4",
                 "mode": "time",
-                "seconds": 26,
-                "side": "P",
-                "label": "Protažení hýždí vleže (čtyřka) (P)"
-              },
-              {
-                "kind": "transition",
-                "part": "cooldown",
-                "seconds": 5,
-                "label": "Přechod"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "cross_body",
-                "mode": "time",
-                "seconds": 25,
-                "side": "L",
-                "label": "Přitažení paže přes tělo (L)"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "cross_body",
-                "mode": "time",
                 "seconds": 21,
                 "side": "P",
-                "label": "Přitažení paže přes tělo (P)"
+                "label": "Protažení hýždí vleže (čtyřka) (P)"
               },
               {
                 "kind": "transition",
@@ -332,6 +324,30 @@
                 "seconds": 21,
                 "side": "P",
                 "label": "Protažení latissimu v kleku (P)"
+              },
+              {
+                "kind": "transition",
+                "part": "cooldown",
+                "seconds": 5,
+                "label": "Přechod"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "cross_body",
+                "mode": "time",
+                "seconds": 21,
+                "side": "L",
+                "label": "Přitažení paže přes tělo (L)"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "cross_body",
+                "mode": "time",
+                "seconds": 21,
+                "side": "P",
+                "label": "Přitažení paže přes tělo (P)"
               },
               {
                 "kind": "transition",
@@ -485,7 +501,9 @@
                 "part": "activation",
                 "exerciseId": "ytwl_prone",
                 "mode": "time",
-                "seconds": 50,
+                "seconds": 44,
+                "kg": 0.5,
+                "load": "2 činky po 0,5 kg",
                 "label": "Y-T-W-L vleže"
               },
               {
@@ -497,10 +515,24 @@
               {
                 "kind": "work",
                 "part": "activation",
-                "exerciseId": "band_face_pull",
+                "exerciseId": "sidelying_er",
                 "mode": "time",
-                "seconds": 50,
-                "label": "Face pull s gumou"
+                "seconds": 28,
+                "side": "L",
+                "kg": 1,
+                "load": "1 činka 1 kg",
+                "label": "Vnější rotace vleže na boku (L)"
+              },
+              {
+                "kind": "work",
+                "part": "activation",
+                "exerciseId": "sidelying_er",
+                "mode": "time",
+                "seconds": 28,
+                "side": "P",
+                "kg": 1,
+                "load": "1 činka 1 kg",
+                "label": "Vnější rotace vleže na boku (P)"
               },
               {
                 "kind": "transition",
@@ -511,29 +543,51 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "hollow_hold",
-                "mode": "time",
-                "seconds": 40,
+                "exerciseId": "reverse_fly",
+                "mode": "reps",
+                "seconds": 30,
+                "reps": 10,
                 "round": 1,
-                "rounds": 2,
-                "label": "Výdrž v hollow body"
+                "rounds": 3,
+                "load": "2 činky po 1 kg",
+                "kg": 1,
+                "label": "Zpětné rozpažování v předklonu – 10×"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 35,
+                "seconds": 22,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_freestyle_pull",
+                "exerciseId": "russian_twist",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 12,
+                "round": 1,
+                "rounds": 3,
+                "load": "1 činka 3 kg",
+                "kg": 3,
+                "label": "Ruský twist – 12×"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 22,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "single_leg_bridge",
                 "mode": "time",
                 "seconds": 30,
                 "side": "L",
                 "round": 1,
-                "rounds": 2,
-                "label": "Simulace kraulového záběru s gumou (L)"
+                "rounds": 3,
+                "label": "Most na jedné noze (L)"
               },
               {
                 "kind": "transition",
@@ -544,68 +598,34 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_freestyle_pull",
+                "exerciseId": "single_leg_bridge",
                 "mode": "time",
                 "seconds": 30,
                 "side": "P",
                 "round": 1,
-                "rounds": 2,
-                "label": "Simulace kraulového záběru s gumou (P)"
+                "rounds": 3,
+                "label": "Most na jedné noze (P)"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 35,
+                "seconds": 22,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "side_plank_rotation",
-                "mode": "time",
-                "seconds": 30,
-                "side": "L",
-                "round": 1,
-                "rounds": 2,
-                "label": "Boční plank s rotací (L)"
-              },
-              {
-                "kind": "transition",
-                "part": "main",
-                "seconds": 5,
-                "label": "Druhá strana"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "side_plank_rotation",
-                "mode": "time",
-                "seconds": 30,
-                "side": "P",
-                "round": 1,
-                "rounds": 2,
-                "label": "Boční plank s rotací (P)"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 35,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "band_pull_through",
+                "exerciseId": "long_lever_plank",
                 "mode": "time",
                 "seconds": 40,
                 "round": 1,
-                "rounds": 2,
-                "label": "Přetah gumy mezi nohama"
+                "rounds": 3,
+                "label": "Plank s lokty před hlavou"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 35,
+                "seconds": 22,
                 "label": "Pauza"
               },
               {
@@ -615,41 +635,63 @@
                 "mode": "time",
                 "seconds": 40,
                 "round": 1,
-                "rounds": 2,
+                "rounds": 3,
                 "label": "Úzký klik"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 60,
+                "seconds": 47,
                 "label": "Pauza mezi koly"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "hollow_hold",
-                "mode": "time",
-                "seconds": 40,
+                "exerciseId": "reverse_fly",
+                "mode": "reps",
+                "seconds": 30,
+                "reps": 10,
                 "round": 2,
-                "rounds": 2,
-                "label": "Výdrž v hollow body"
+                "rounds": 3,
+                "load": "2 činky po 1 kg",
+                "kg": 1,
+                "label": "Zpětné rozpažování v předklonu – 10×"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 35,
+                "seconds": 22,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_freestyle_pull",
+                "exerciseId": "russian_twist",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 12,
+                "round": 2,
+                "rounds": 3,
+                "load": "1 činka 3 kg",
+                "kg": 3,
+                "label": "Ruský twist – 12×"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 22,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "single_leg_bridge",
                 "mode": "time",
                 "seconds": 30,
                 "side": "L",
                 "round": 2,
-                "rounds": 2,
-                "label": "Simulace kraulového záběru s gumou (L)"
+                "rounds": 3,
+                "label": "Most na jedné noze (L)"
               },
               {
                 "kind": "transition",
@@ -660,68 +702,34 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_freestyle_pull",
+                "exerciseId": "single_leg_bridge",
                 "mode": "time",
                 "seconds": 30,
                 "side": "P",
                 "round": 2,
-                "rounds": 2,
-                "label": "Simulace kraulového záběru s gumou (P)"
+                "rounds": 3,
+                "label": "Most na jedné noze (P)"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 35,
+                "seconds": 22,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "side_plank_rotation",
-                "mode": "time",
-                "seconds": 30,
-                "side": "L",
-                "round": 2,
-                "rounds": 2,
-                "label": "Boční plank s rotací (L)"
-              },
-              {
-                "kind": "transition",
-                "part": "main",
-                "seconds": 5,
-                "label": "Druhá strana"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "side_plank_rotation",
-                "mode": "time",
-                "seconds": 30,
-                "side": "P",
-                "round": 2,
-                "rounds": 2,
-                "label": "Boční plank s rotací (P)"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 35,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "band_pull_through",
+                "exerciseId": "long_lever_plank",
                 "mode": "time",
                 "seconds": 40,
                 "round": 2,
-                "rounds": 2,
-                "label": "Přetah gumy mezi nohama"
+                "rounds": 3,
+                "label": "Plank s lokty před hlavou"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 35,
+                "seconds": 22,
                 "label": "Pauza"
               },
               {
@@ -731,15 +739,135 @@
                 "mode": "time",
                 "seconds": 40,
                 "round": 2,
-                "rounds": 2,
+                "rounds": 3,
                 "label": "Úzký klik"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 47,
+                "label": "Pauza mezi koly"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "reverse_fly",
+                "mode": "reps",
+                "seconds": 30,
+                "reps": 10,
+                "round": 3,
+                "rounds": 3,
+                "load": "2 činky po 1 kg",
+                "kg": 1,
+                "label": "Zpětné rozpažování v předklonu – 10×"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 22,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "russian_twist",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 12,
+                "round": 3,
+                "rounds": 3,
+                "load": "1 činka 3 kg",
+                "kg": 3,
+                "label": "Ruský twist – 12×"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 31,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "single_leg_bridge",
+                "mode": "time",
+                "seconds": 30,
+                "side": "L",
+                "round": 3,
+                "rounds": 3,
+                "label": "Most na jedné noze (L)"
+              },
+              {
+                "kind": "transition",
+                "part": "main",
+                "seconds": 5,
+                "label": "Druhá strana"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "single_leg_bridge",
+                "mode": "time",
+                "seconds": 30,
+                "side": "P",
+                "round": 3,
+                "rounds": 3,
+                "label": "Most na jedné noze (P)"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "hip_flexor_stretch",
+                "mode": "time",
+                "seconds": 26,
+                "side": "L",
+                "label": "Protažení flexorů kyčle v kleku (L)"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "hip_flexor_stretch",
+                "mode": "time",
+                "seconds": 23,
+                "side": "P",
+                "label": "Protažení flexorů kyčle v kleku (P)"
+              },
+              {
+                "kind": "transition",
+                "part": "cooldown",
+                "seconds": 5,
+                "label": "Přechod"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "lat_stretch",
+                "mode": "time",
+                "seconds": 21,
+                "side": "L",
+                "label": "Protažení latissimu v kleku (L)"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "lat_stretch",
+                "mode": "time",
+                "seconds": 21,
+                "side": "P",
+                "label": "Protažení latissimu v kleku (P)"
+              },
+              {
+                "kind": "transition",
+                "part": "cooldown",
+                "seconds": 5,
+                "label": "Přechod"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
                 "exerciseId": "doorway_pec",
                 "mode": "time",
-                "seconds": 26,
+                "seconds": 21,
                 "side": "L",
                 "label": "Protažení prsních svalů ve dveřích (L)"
               },
@@ -748,7 +876,7 @@
                 "part": "cooldown",
                 "exerciseId": "doorway_pec",
                 "mode": "time",
-                "seconds": 23,
+                "seconds": 21,
                 "side": "P",
                 "label": "Protažení prsních svalů ve dveřích (P)"
               },
@@ -761,68 +889,20 @@
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "figure4",
+                "exerciseId": "triceps_stretch",
                 "mode": "time",
                 "seconds": 21,
                 "side": "L",
-                "label": "Protažení hýždí vleže (čtyřka) (L)"
+                "label": "Protažení tricepsu (L)"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "figure4",
+                "exerciseId": "triceps_stretch",
                 "mode": "time",
                 "seconds": 21,
                 "side": "P",
-                "label": "Protažení hýždí vleže (čtyřka) (P)"
-              },
-              {
-                "kind": "transition",
-                "part": "cooldown",
-                "seconds": 5,
-                "label": "Přechod"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "cross_body",
-                "mode": "time",
-                "seconds": 21,
-                "side": "L",
-                "label": "Přitažení paže přes tělo (L)"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "cross_body",
-                "mode": "time",
-                "seconds": 21,
-                "side": "P",
-                "label": "Přitažení paže přes tělo (P)"
-              },
-              {
-                "kind": "transition",
-                "part": "cooldown",
-                "seconds": 5,
-                "label": "Přechod"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "hip_flexor_stretch",
-                "mode": "time",
-                "seconds": 21,
-                "side": "L",
-                "label": "Protažení flexorů kyčle v kleku (L)"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "hip_flexor_stretch",
-                "mode": "time",
-                "seconds": 21,
-                "side": "P",
-                "label": "Protažení flexorů kyčle v kleku (P)"
+                "label": "Protažení tricepsu (P)"
               },
               {
                 "kind": "transition",
@@ -984,23 +1064,11 @@
               {
                 "kind": "work",
                 "part": "activation",
-                "exerciseId": "band_face_pull",
-                "mode": "time",
-                "seconds": 50,
-                "label": "Face pull s gumou"
-              },
-              {
-                "kind": "transition",
-                "part": "activation",
-                "seconds": 10,
-                "label": "Přechod"
-              },
-              {
-                "kind": "work",
-                "part": "activation",
                 "exerciseId": "ytwl_prone",
                 "mode": "time",
-                "seconds": 50,
+                "seconds": 44,
+                "kg": 0.5,
+                "load": "2 činky po 0,5 kg",
                 "label": "Y-T-W-L vleže"
               },
               {
@@ -1011,225 +1079,325 @@
               },
               {
                 "kind": "work",
-                "part": "main",
-                "exerciseId": "long_lever_plank",
+                "part": "activation",
+                "exerciseId": "sidelying_er",
                 "mode": "time",
-                "seconds": 40,
-                "round": 1,
-                "rounds": 3,
-                "label": "Plank s lokty před hlavou"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 22,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "band_straight_arm_pulldown",
-                "mode": "time",
-                "seconds": 40,
-                "round": 1,
-                "rounds": 3,
-                "label": "Stahování propnutých paží s gumou"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 22,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "bear_plank_taps",
-                "mode": "time",
-                "seconds": 40,
-                "round": 1,
-                "rounds": 3,
-                "label": "Medvědí vzpor s dotyky"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 22,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "prone_swimmer_arms",
-                "mode": "time",
-                "seconds": 40,
-                "round": 1,
-                "rounds": 3,
-                "load": "0,5 kg na zápěstí",
-                "label": "Plavec vleže (paže)"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 22,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "pike_pushup",
-                "mode": "time",
-                "seconds": 40,
-                "round": 1,
-                "rounds": 3,
-                "label": "Klik s pánví nahoře"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 47,
-                "label": "Pauza mezi koly"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "long_lever_plank",
-                "mode": "time",
-                "seconds": 40,
-                "round": 2,
-                "rounds": 3,
-                "label": "Plank s lokty před hlavou"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 22,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "band_straight_arm_pulldown",
-                "mode": "time",
-                "seconds": 40,
-                "round": 2,
-                "rounds": 3,
-                "label": "Stahování propnutých paží s gumou"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 22,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "bear_plank_taps",
-                "mode": "time",
-                "seconds": 40,
-                "round": 2,
-                "rounds": 3,
-                "label": "Medvědí vzpor s dotyky"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 22,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "prone_swimmer_arms",
-                "mode": "time",
-                "seconds": 40,
-                "round": 2,
-                "rounds": 3,
-                "load": "0,5 kg na zápěstí",
-                "label": "Plavec vleže (paže)"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 22,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "pike_pushup",
-                "mode": "time",
-                "seconds": 40,
-                "round": 2,
-                "rounds": 3,
-                "label": "Klik s pánví nahoře"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 47,
-                "label": "Pauza mezi koly"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "long_lever_plank",
-                "mode": "time",
-                "seconds": 40,
-                "round": 3,
-                "rounds": 3,
-                "label": "Plank s lokty před hlavou"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 22,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "band_straight_arm_pulldown",
-                "mode": "time",
-                "seconds": 40,
-                "round": 3,
-                "rounds": 3,
-                "label": "Stahování propnutých paží s gumou"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
                 "seconds": 28,
+                "side": "L",
+                "kg": 1,
+                "load": "1 činka 1 kg",
+                "label": "Vnější rotace vleže na boku (L)"
+              },
+              {
+                "kind": "work",
+                "part": "activation",
+                "exerciseId": "sidelying_er",
+                "mode": "time",
+                "seconds": 28,
+                "side": "P",
+                "kg": 1,
+                "load": "1 činka 1 kg",
+                "label": "Vnější rotace vleže na boku (P)"
+              },
+              {
+                "kind": "transition",
+                "part": "activation",
+                "seconds": 10,
+                "label": "Přechod"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "band_freestyle_pull",
+                "mode": "time",
+                "seconds": 30,
+                "side": "L",
+                "round": 1,
+                "rounds": 2,
+                "label": "Simulace kraulového záběru s gumou (L)"
+              },
+              {
+                "kind": "transition",
+                "part": "main",
+                "seconds": 5,
+                "label": "Druhá strana"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "band_freestyle_pull",
+                "mode": "time",
+                "seconds": 30,
+                "side": "P",
+                "round": 1,
+                "rounds": 2,
+                "label": "Simulace kraulového záběru s gumou (P)"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 37,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "bear_plank_taps",
+                "exerciseId": "side_plank_rotation",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 6,
+                "side": "L",
+                "round": 1,
+                "rounds": 2,
+                "load": "1 činka 0,5 kg",
+                "kg": 0.5,
+                "label": "Boční plank s rotací (L) – 6×"
+              },
+              {
+                "kind": "transition",
+                "part": "main",
+                "seconds": 5,
+                "label": "Druhá strana"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "side_plank_rotation",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 6,
+                "side": "P",
+                "round": 1,
+                "rounds": 2,
+                "load": "1 činka 0,5 kg",
+                "kg": 0.5,
+                "label": "Boční plank s rotací (P) – 6×"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 37,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "band_pull_through",
                 "mode": "time",
                 "seconds": 40,
-                "round": 3,
-                "rounds": 3,
-                "label": "Medvědí vzpor s dotyky"
+                "round": 1,
+                "rounds": 2,
+                "label": "Přetah gumy mezi nohama"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 37,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "band_dead_bug",
+                "mode": "time",
+                "seconds": 40,
+                "round": 1,
+                "rounds": 2,
+                "label": "Dead bug s gumou"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 37,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "pike_pushup",
+                "mode": "time",
+                "seconds": 40,
+                "round": 1,
+                "rounds": 2,
+                "label": "Klik s pánví nahoře"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 62,
+                "label": "Pauza mezi koly"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "band_freestyle_pull",
+                "mode": "time",
+                "seconds": 30,
+                "side": "L",
+                "round": 2,
+                "rounds": 2,
+                "label": "Simulace kraulového záběru s gumou (L)"
+              },
+              {
+                "kind": "transition",
+                "part": "main",
+                "seconds": 5,
+                "label": "Druhá strana"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "band_freestyle_pull",
+                "mode": "time",
+                "seconds": 30,
+                "side": "P",
+                "round": 2,
+                "rounds": 2,
+                "label": "Simulace kraulového záběru s gumou (P)"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 37,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "side_plank_rotation",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 6,
+                "side": "L",
+                "round": 2,
+                "rounds": 2,
+                "load": "1 činka 0,5 kg",
+                "kg": 0.5,
+                "label": "Boční plank s rotací (L) – 6×"
+              },
+              {
+                "kind": "transition",
+                "part": "main",
+                "seconds": 5,
+                "label": "Druhá strana"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "side_plank_rotation",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 6,
+                "side": "P",
+                "round": 2,
+                "rounds": 2,
+                "load": "1 činka 0,5 kg",
+                "kg": 0.5,
+                "label": "Boční plank s rotací (P) – 6×"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 37,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "band_pull_through",
+                "mode": "time",
+                "seconds": 40,
+                "round": 2,
+                "rounds": 2,
+                "label": "Přetah gumy mezi nohama"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 37,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "band_dead_bug",
+                "mode": "time",
+                "seconds": 40,
+                "round": 2,
+                "rounds": 2,
+                "label": "Dead bug s gumou"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 43,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "pike_pushup",
+                "mode": "time",
+                "seconds": 40,
+                "round": 2,
+                "rounds": 2,
+                "label": "Klik s pánví nahoře"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "lat_stretch",
+                "exerciseId": "hip_flexor_stretch",
                 "mode": "time",
                 "seconds": 26,
                 "side": "L",
-                "label": "Protažení latissimu v kleku (L)"
+                "label": "Protažení flexorů kyčle v kleku (L)"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "lat_stretch",
+                "exerciseId": "hip_flexor_stretch",
                 "mode": "time",
-                "seconds": 23,
+                "seconds": 26,
                 "side": "P",
-                "label": "Protažení latissimu v kleku (P)"
+                "label": "Protažení flexorů kyčle v kleku (P)"
+              },
+              {
+                "kind": "transition",
+                "part": "cooldown",
+                "seconds": 5,
+                "label": "Přechod"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "doorway_pec",
+                "mode": "time",
+                "seconds": 26,
+                "side": "L",
+                "label": "Protažení prsních svalů ve dveřích (L)"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "doorway_pec",
+                "mode": "time",
+                "seconds": 25,
+                "side": "P",
+                "label": "Protažení prsních svalů ve dveřích (P)"
+              },
+              {
+                "kind": "transition",
+                "part": "cooldown",
+                "seconds": 5,
+                "label": "Přechod"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "sphinx",
+                "mode": "time",
+                "seconds": 30,
+                "label": "Sfinga"
               },
               {
                 "kind": "transition",
@@ -1254,54 +1422,6 @@
                 "seconds": 21,
                 "side": "P",
                 "label": "Provlékání jehly (P)"
-              },
-              {
-                "kind": "transition",
-                "part": "cooldown",
-                "seconds": 5,
-                "label": "Přechod"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "doorway_pec",
-                "mode": "time",
-                "seconds": 21,
-                "side": "L",
-                "label": "Protažení prsních svalů ve dveřích (L)"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "doorway_pec",
-                "mode": "time",
-                "seconds": 21,
-                "side": "P",
-                "label": "Protažení prsních svalů ve dveřích (P)"
-              },
-              {
-                "kind": "transition",
-                "part": "cooldown",
-                "seconds": 5,
-                "label": "Přechod"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "triceps_stretch",
-                "mode": "time",
-                "seconds": 21,
-                "side": "L",
-                "label": "Protažení tricepsu (L)"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "triceps_stretch",
-                "mode": "time",
-                "seconds": 21,
-                "side": "P",
-                "label": "Protažení tricepsu (P)"
               },
               {
                 "kind": "transition",
@@ -1463,10 +1583,24 @@
               {
                 "kind": "work",
                 "part": "activation",
-                "exerciseId": "band_face_pull",
+                "exerciseId": "sidelying_er",
                 "mode": "time",
-                "seconds": 50,
-                "label": "Face pull s gumou"
+                "seconds": 32,
+                "side": "L",
+                "kg": 1,
+                "load": "1 činka 1 kg",
+                "label": "Vnější rotace vleže na boku (L)"
+              },
+              {
+                "kind": "work",
+                "part": "activation",
+                "exerciseId": "sidelying_er",
+                "mode": "time",
+                "seconds": 28,
+                "side": "P",
+                "kg": 1,
+                "load": "1 činka 1 kg",
+                "label": "Vnější rotace vleže na boku (P)"
               },
               {
                 "kind": "transition",
@@ -1479,7 +1613,9 @@
                 "part": "activation",
                 "exerciseId": "ytwl_prone",
                 "mode": "time",
-                "seconds": 50,
+                "seconds": 40,
+                "kg": 0.5,
+                "load": "2 činky po 0,5 kg",
                 "label": "Y-T-W-L vleže"
               },
               {
@@ -1491,101 +1627,68 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_dead_bug",
+                "exerciseId": "reverse_fly",
+                "mode": "reps",
+                "seconds": 30,
+                "reps": 10,
+                "round": 1,
+                "rounds": 3,
+                "load": "2 činky po 1 kg",
+                "kg": 1,
+                "label": "Zpětné rozpažování v předklonu – 10×"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 26,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "bear_plank_taps",
                 "mode": "time",
                 "seconds": 45,
                 "round": 1,
-                "rounds": 2,
-                "label": "Dead bug s gumou"
+                "rounds": 3,
+                "label": "Medvědí vzpor s dotyky"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 31,
+                "seconds": 26,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_freestyle_pull",
-                "mode": "time",
-                "seconds": 30,
-                "side": "L",
-                "round": 1,
-                "rounds": 2,
-                "label": "Simulace kraulového záběru s gumou (L)"
-              },
-              {
-                "kind": "transition",
-                "part": "main",
-                "seconds": 5,
-                "label": "Druhá strana"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "band_freestyle_pull",
-                "mode": "time",
-                "seconds": 30,
-                "side": "P",
-                "round": 1,
-                "rounds": 2,
-                "label": "Simulace kraulového záběru s gumou (P)"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 31,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "side_plank_rotation",
-                "mode": "time",
-                "seconds": 30,
-                "side": "L",
-                "round": 1,
-                "rounds": 2,
-                "label": "Boční plank s rotací (L)"
-              },
-              {
-                "kind": "transition",
-                "part": "main",
-                "seconds": 5,
-                "label": "Druhá strana"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "side_plank_rotation",
-                "mode": "time",
-                "seconds": 30,
-                "side": "P",
-                "round": 1,
-                "rounds": 2,
-                "label": "Boční plank s rotací (P)"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 31,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "band_pull_through",
+                "exerciseId": "glute_bridge",
                 "mode": "time",
                 "seconds": 45,
                 "round": 1,
-                "rounds": 2,
-                "label": "Přetah gumy mezi nohama"
+                "rounds": 3,
+                "label": "Hýžďový most"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 31,
+                "seconds": 26,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "hollow_hold",
+                "mode": "time",
+                "seconds": 45,
+                "round": 1,
+                "rounds": 3,
+                "label": "Výdrž v hollow body"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 26,
                 "label": "Pauza"
               },
               {
@@ -1595,113 +1698,80 @@
                 "mode": "time",
                 "seconds": 45,
                 "round": 1,
-                "rounds": 2,
+                "rounds": 3,
                 "label": "Klik s protrakcí"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 56,
+                "seconds": 51,
                 "label": "Pauza mezi koly"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_dead_bug",
+                "exerciseId": "reverse_fly",
+                "mode": "reps",
+                "seconds": 30,
+                "reps": 10,
+                "round": 2,
+                "rounds": 3,
+                "load": "2 činky po 1 kg",
+                "kg": 1,
+                "label": "Zpětné rozpažování v předklonu – 10×"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 26,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "bear_plank_taps",
                 "mode": "time",
                 "seconds": 45,
                 "round": 2,
-                "rounds": 2,
-                "label": "Dead bug s gumou"
+                "rounds": 3,
+                "label": "Medvědí vzpor s dotyky"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 31,
+                "seconds": 26,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_freestyle_pull",
-                "mode": "time",
-                "seconds": 30,
-                "side": "L",
-                "round": 2,
-                "rounds": 2,
-                "label": "Simulace kraulového záběru s gumou (L)"
-              },
-              {
-                "kind": "transition",
-                "part": "main",
-                "seconds": 5,
-                "label": "Druhá strana"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "band_freestyle_pull",
-                "mode": "time",
-                "seconds": 30,
-                "side": "P",
-                "round": 2,
-                "rounds": 2,
-                "label": "Simulace kraulového záběru s gumou (P)"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 31,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "side_plank_rotation",
-                "mode": "time",
-                "seconds": 30,
-                "side": "L",
-                "round": 2,
-                "rounds": 2,
-                "label": "Boční plank s rotací (L)"
-              },
-              {
-                "kind": "transition",
-                "part": "main",
-                "seconds": 5,
-                "label": "Druhá strana"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "side_plank_rotation",
-                "mode": "time",
-                "seconds": 30,
-                "side": "P",
-                "round": 2,
-                "rounds": 2,
-                "label": "Boční plank s rotací (P)"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 31,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "band_pull_through",
+                "exerciseId": "glute_bridge",
                 "mode": "time",
                 "seconds": 45,
                 "round": 2,
-                "rounds": 2,
-                "label": "Přetah gumy mezi nohama"
+                "rounds": 3,
+                "label": "Hýžďový most"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 37,
+                "seconds": 26,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "hollow_hold",
+                "mode": "time",
+                "seconds": 45,
+                "round": 2,
+                "rounds": 3,
+                "label": "Výdrž v hollow body"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 26,
                 "label": "Pauza"
               },
               {
@@ -1711,26 +1781,61 @@
                 "mode": "time",
                 "seconds": 45,
                 "round": 2,
-                "rounds": 2,
+                "rounds": 3,
                 "label": "Klik s protrakcí"
               },
               {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 51,
+                "label": "Pauza mezi koly"
+              },
+              {
                 "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "cross_body",
+                "part": "main",
+                "exerciseId": "reverse_fly",
+                "mode": "reps",
+                "seconds": 30,
+                "reps": 10,
+                "round": 3,
+                "rounds": 3,
+                "load": "2 činky po 1 kg",
+                "kg": 1,
+                "label": "Zpětné rozpažování v předklonu – 10×"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 35,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "bear_plank_taps",
                 "mode": "time",
-                "seconds": 26,
-                "side": "L",
-                "label": "Přitažení paže přes tělo (L)"
+                "seconds": 45,
+                "round": 3,
+                "rounds": 3,
+                "label": "Medvědí vzpor s dotyky"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "cross_body",
+                "exerciseId": "hip_flexor_stretch",
+                "mode": "time",
+                "seconds": 26,
+                "side": "L",
+                "label": "Protažení flexorů kyčle v kleku (L)"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "hip_flexor_stretch",
                 "mode": "time",
                 "seconds": 23,
                 "side": "P",
-                "label": "Přitažení paže přes tělo (P)"
+                "label": "Protažení flexorů kyčle v kleku (P)"
               },
               {
                 "kind": "transition",
@@ -1741,20 +1846,44 @@
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "lat_stretch",
+                "exerciseId": "triceps_stretch",
                 "mode": "time",
                 "seconds": 21,
                 "side": "L",
-                "label": "Protažení latissimu v kleku (L)"
+                "label": "Protažení tricepsu (L)"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "lat_stretch",
+                "exerciseId": "triceps_stretch",
                 "mode": "time",
                 "seconds": 21,
                 "side": "P",
-                "label": "Protažení latissimu v kleku (P)"
+                "label": "Protažení tricepsu (P)"
+              },
+              {
+                "kind": "transition",
+                "part": "cooldown",
+                "seconds": 5,
+                "label": "Přechod"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "cross_body",
+                "mode": "time",
+                "seconds": 21,
+                "side": "L",
+                "label": "Přitažení paže přes tělo (L)"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "cross_body",
+                "mode": "time",
+                "seconds": 21,
+                "side": "P",
+                "label": "Přitažení paže přes tělo (P)"
               },
               {
                 "kind": "transition",
@@ -1779,30 +1908,6 @@
                 "seconds": 21,
                 "side": "P",
                 "label": "Protažení hýždí vleže (čtyřka) (P)"
-              },
-              {
-                "kind": "transition",
-                "part": "cooldown",
-                "seconds": 5,
-                "label": "Přechod"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "thread_needle",
-                "mode": "time",
-                "seconds": 21,
-                "side": "L",
-                "label": "Provlékání jehly (L)"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "thread_needle",
-                "mode": "time",
-                "seconds": 21,
-                "side": "P",
-                "label": "Provlékání jehly (P)"
               },
               {
                 "kind": "transition",
@@ -1958,6 +2063,8 @@
                 "mode": "time",
                 "seconds": 32,
                 "side": "L",
+                "kg": 1,
+                "load": "1 činka 1 kg",
                 "label": "Vnější rotace vleže na boku (L)"
               },
               {
@@ -1967,6 +2074,8 @@
                 "mode": "time",
                 "seconds": 28,
                 "side": "P",
+                "kg": 1,
+                "load": "1 činka 1 kg",
                 "label": "Vnější rotace vleže na boku (P)"
               },
               {
@@ -1978,10 +2087,12 @@
               {
                 "kind": "work",
                 "part": "activation",
-                "exerciseId": "band_face_pull",
+                "exerciseId": "ytwl_prone",
                 "mode": "time",
                 "seconds": 40,
-                "label": "Face pull s gumou"
+                "kg": 0.5,
+                "load": "2 činky po 0,5 kg",
+                "label": "Y-T-W-L vleže"
               },
               {
                 "kind": "transition",
@@ -1992,22 +2103,6 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "hollow_hold",
-                "mode": "time",
-                "seconds": 45,
-                "round": 1,
-                "rounds": 2,
-                "label": "Výdrž v hollow body"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 31,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
                 "exerciseId": "band_lat_pulldown",
                 "mode": "time",
                 "seconds": 45,
@@ -2018,19 +2113,22 @@
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 31,
+                "seconds": 32,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "side_plank",
-                "mode": "time",
-                "seconds": 30,
+                "exerciseId": "side_plank_rotation",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 6,
                 "side": "L",
                 "round": 1,
                 "rounds": 2,
-                "label": "Boční plank (L)"
+                "load": "1 činka 0,5 kg",
+                "kg": 0.5,
+                "label": "Boční plank s rotací (L) – 6×"
               },
               {
                 "kind": "transition",
@@ -2041,18 +2139,21 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "side_plank",
-                "mode": "time",
-                "seconds": 30,
+                "exerciseId": "side_plank_rotation",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 6,
                 "side": "P",
                 "round": 1,
                 "rounds": 2,
-                "label": "Boční plank (P)"
+                "load": "1 činka 0,5 kg",
+                "kg": 0.5,
+                "label": "Boční plank s rotací (P) – 6×"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 31,
+                "seconds": 32,
                 "label": "Pauza"
               },
               {
@@ -2086,44 +2187,71 @@
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 31,
+                "seconds": 32,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "close_grip_pushup",
-                "mode": "time",
-                "seconds": 45,
+                "exerciseId": "prone_swimmer_arms",
+                "mode": "reps",
+                "seconds": 32,
+                "reps": 8,
                 "round": 1,
                 "rounds": 2,
-                "label": "Úzký klik"
+                "load": "2 činky po 0,5 kg",
+                "kg": 0.5,
+                "label": "Plavec vleže (paže) – 8×"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 56,
+                "seconds": 32,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "triceps_kickback",
+                "mode": "reps",
+                "seconds": 30,
+                "reps": 10,
+                "side": "L",
+                "round": 1,
+                "rounds": 2,
+                "load": "1 činka 2 kg",
+                "kg": 2,
+                "label": "Tricepsové extenze v předklonu (L) – 10×"
+              },
+              {
+                "kind": "transition",
+                "part": "main",
+                "seconds": 5,
+                "label": "Druhá strana"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "triceps_kickback",
+                "mode": "reps",
+                "seconds": 30,
+                "reps": 10,
+                "side": "P",
+                "round": 1,
+                "rounds": 2,
+                "load": "1 činka 2 kg",
+                "kg": 2,
+                "label": "Tricepsové extenze v předklonu (P) – 10×"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 57,
                 "label": "Pauza mezi koly"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "hollow_hold",
-                "mode": "time",
-                "seconds": 45,
-                "round": 2,
-                "rounds": 2,
-                "label": "Výdrž v hollow body"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 31,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
                 "exerciseId": "band_lat_pulldown",
                 "mode": "time",
                 "seconds": 45,
@@ -2134,19 +2262,22 @@
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 31,
+                "seconds": 32,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "side_plank",
-                "mode": "time",
-                "seconds": 30,
+                "exerciseId": "side_plank_rotation",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 6,
                 "side": "L",
                 "round": 2,
                 "rounds": 2,
-                "label": "Boční plank (L)"
+                "load": "1 činka 0,5 kg",
+                "kg": 0.5,
+                "label": "Boční plank s rotací (L) – 6×"
               },
               {
                 "kind": "transition",
@@ -2157,18 +2288,21 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "side_plank",
-                "mode": "time",
-                "seconds": 30,
+                "exerciseId": "side_plank_rotation",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 6,
                 "side": "P",
                 "round": 2,
                 "rounds": 2,
-                "label": "Boční plank (P)"
+                "load": "1 činka 0,5 kg",
+                "kg": 0.5,
+                "label": "Boční plank s rotací (P) – 6×"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 31,
+                "seconds": 32,
                 "label": "Pauza"
               },
               {
@@ -2202,50 +2336,79 @@
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 37,
+                "seconds": 32,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "close_grip_pushup",
-                "mode": "time",
-                "seconds": 45,
+                "exerciseId": "prone_swimmer_arms",
+                "mode": "reps",
+                "seconds": 32,
+                "reps": 8,
                 "round": 2,
                 "rounds": 2,
-                "label": "Úzký klik"
+                "load": "2 činky po 0,5 kg",
+                "kg": 0.5,
+                "label": "Plavec vleže (paže) – 8×"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 39,
+                "label": "Pauza"
               },
               {
                 "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "sphinx",
-                "mode": "time",
-                "seconds": 35,
-                "label": "Sfinga"
+                "part": "main",
+                "exerciseId": "triceps_kickback",
+                "mode": "reps",
+                "seconds": 30,
+                "reps": 10,
+                "side": "L",
+                "round": 2,
+                "rounds": 2,
+                "load": "1 činka 2 kg",
+                "kg": 2,
+                "label": "Tricepsové extenze v předklonu (L) – 10×"
               },
               {
                 "kind": "transition",
-                "part": "cooldown",
+                "part": "main",
                 "seconds": 5,
-                "label": "Přechod"
+                "label": "Druhá strana"
               },
               {
                 "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "thread_needle",
-                "mode": "time",
-                "seconds": 26,
-                "side": "L",
-                "label": "Provlékání jehly (L)"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "thread_needle",
-                "mode": "time",
-                "seconds": 26,
+                "part": "main",
+                "exerciseId": "triceps_kickback",
+                "mode": "reps",
+                "seconds": 30,
+                "reps": 10,
                 "side": "P",
-                "label": "Provlékání jehly (P)"
+                "round": 2,
+                "rounds": 2,
+                "load": "1 činka 2 kg",
+                "kg": 2,
+                "label": "Tricepsové extenze v předklonu (P) – 10×"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "hip_flexor_stretch",
+                "mode": "time",
+                "seconds": 26,
+                "side": "L",
+                "label": "Protažení flexorů kyčle v kleku (L)"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "hip_flexor_stretch",
+                "mode": "time",
+                "seconds": 23,
+                "side": "P",
+                "label": "Protažení flexorů kyčle v kleku (P)"
               },
               {
                 "kind": "transition",
@@ -2256,20 +2419,20 @@
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "figure4",
+                "exerciseId": "lat_stretch",
                 "mode": "time",
-                "seconds": 25,
+                "seconds": 21,
                 "side": "L",
-                "label": "Protažení hýždí vleže (čtyřka) (L)"
+                "label": "Protažení latissimu v kleku (L)"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "figure4",
+                "exerciseId": "lat_stretch",
                 "mode": "time",
                 "seconds": 21,
                 "side": "P",
-                "label": "Protažení hýždí vleže (čtyřka) (P)"
+                "label": "Protažení latissimu v kleku (P)"
               },
               {
                 "kind": "transition",
@@ -2294,6 +2457,30 @@
                 "seconds": 21,
                 "side": "P",
                 "label": "Přitažení paže přes tělo (P)"
+              },
+              {
+                "kind": "transition",
+                "part": "cooldown",
+                "seconds": 5,
+                "label": "Přechod"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "doorway_pec",
+                "mode": "time",
+                "seconds": 21,
+                "side": "L",
+                "label": "Protažení prsních svalů ve dveřích (L)"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "doorway_pec",
+                "mode": "time",
+                "seconds": 21,
+                "side": "P",
+                "label": "Protažení prsních svalů ve dveřích (P)"
               },
               {
                 "kind": "transition",
@@ -2445,23 +2632,11 @@
               {
                 "kind": "work",
                 "part": "activation",
-                "exerciseId": "band_face_pull",
-                "mode": "time",
-                "seconds": 50,
-                "label": "Face pull s gumou"
-              },
-              {
-                "kind": "transition",
-                "part": "activation",
-                "seconds": 10,
-                "label": "Přechod"
-              },
-              {
-                "kind": "work",
-                "part": "activation",
                 "exerciseId": "ytwl_prone",
                 "mode": "time",
-                "seconds": 50,
+                "seconds": 44,
+                "kg": 0.5,
+                "load": "2 činky po 0,5 kg",
                 "label": "Y-T-W-L vleže"
               },
               {
@@ -2472,213 +2647,246 @@
               },
               {
                 "kind": "work",
-                "part": "main",
-                "exerciseId": "long_lever_plank",
+                "part": "activation",
+                "exerciseId": "sidelying_er",
                 "mode": "time",
-                "seconds": 45,
-                "round": 1,
-                "rounds": 2,
-                "label": "Plank s lokty před hlavou"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 36,
-                "label": "Pauza"
+                "seconds": 28,
+                "side": "L",
+                "kg": 1,
+                "load": "1 činka 1 kg",
+                "label": "Vnější rotace vleže na boku (L)"
               },
               {
                 "kind": "work",
-                "part": "main",
-                "exerciseId": "band_freestyle_pull",
+                "part": "activation",
+                "exerciseId": "sidelying_er",
                 "mode": "time",
-                "seconds": 30,
-                "side": "L",
-                "round": 1,
-                "rounds": 2,
-                "label": "Simulace kraulového záběru s gumou (L)"
+                "seconds": 28,
+                "side": "P",
+                "kg": 1,
+                "load": "1 činka 1 kg",
+                "label": "Vnější rotace vleže na boku (P)"
               },
               {
                 "kind": "transition",
-                "part": "main",
-                "seconds": 5,
-                "label": "Druhá strana"
+                "part": "activation",
+                "seconds": 10,
+                "label": "Přechod"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_freestyle_pull",
-                "mode": "time",
+                "exerciseId": "reverse_fly",
+                "mode": "reps",
                 "seconds": 30,
-                "side": "P",
+                "reps": 10,
                 "round": 1,
-                "rounds": 2,
-                "label": "Simulace kraulového záběru s gumou (P)"
+                "rounds": 3,
+                "load": "2 činky po 1 kg",
+                "kg": 1,
+                "label": "Zpětné rozpažování v předklonu – 10×"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 36,
+                "seconds": 26,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "bear_plank_taps",
+                "exerciseId": "plank_shoulder_taps",
                 "mode": "time",
                 "seconds": 45,
                 "round": 1,
-                "rounds": 2,
-                "label": "Medvědí vzpor s dotyky"
+                "rounds": 3,
+                "label": "Plank s dotyky ramen"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 36,
+                "seconds": 26,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "prone_swimmer_arms",
+                "exerciseId": "band_pull_through",
                 "mode": "time",
                 "seconds": 45,
                 "round": 1,
-                "rounds": 2,
+                "rounds": 3,
+                "label": "Přetah gumy mezi nohama"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 26,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "dead_bug",
+                "mode": "time",
+                "seconds": 45,
+                "round": 1,
+                "rounds": 3,
                 "load": "0,5 kg na zápěstí",
-                "label": "Plavec vleže (paže)"
+                "label": "Dead bug"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 36,
+                "seconds": 26,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "pike_pushup",
+                "exerciseId": "close_grip_pushup",
                 "mode": "time",
                 "seconds": 45,
                 "round": 1,
-                "rounds": 2,
-                "label": "Klik s pánví nahoře"
+                "rounds": 3,
+                "label": "Úzký klik"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 61,
+                "seconds": 51,
                 "label": "Pauza mezi koly"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "long_lever_plank",
-                "mode": "time",
-                "seconds": 45,
-                "round": 2,
-                "rounds": 2,
-                "label": "Plank s lokty před hlavou"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 36,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "band_freestyle_pull",
-                "mode": "time",
+                "exerciseId": "reverse_fly",
+                "mode": "reps",
                 "seconds": 30,
-                "side": "L",
+                "reps": 10,
                 "round": 2,
-                "rounds": 2,
-                "label": "Simulace kraulového záběru s gumou (L)"
-              },
-              {
-                "kind": "transition",
-                "part": "main",
-                "seconds": 5,
-                "label": "Druhá strana"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "band_freestyle_pull",
-                "mode": "time",
-                "seconds": 30,
-                "side": "P",
-                "round": 2,
-                "rounds": 2,
-                "label": "Simulace kraulového záběru s gumou (P)"
+                "rounds": 3,
+                "load": "2 činky po 1 kg",
+                "kg": 1,
+                "label": "Zpětné rozpažování v předklonu – 10×"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 36,
+                "seconds": 26,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "bear_plank_taps",
+                "exerciseId": "plank_shoulder_taps",
                 "mode": "time",
                 "seconds": 45,
                 "round": 2,
-                "rounds": 2,
-                "label": "Medvědí vzpor s dotyky"
+                "rounds": 3,
+                "label": "Plank s dotyky ramen"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 36,
+                "seconds": 26,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "prone_swimmer_arms",
+                "exerciseId": "band_pull_through",
                 "mode": "time",
                 "seconds": 45,
                 "round": 2,
-                "rounds": 2,
+                "rounds": 3,
+                "label": "Přetah gumy mezi nohama"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 26,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "dead_bug",
+                "mode": "time",
+                "seconds": 45,
+                "round": 2,
+                "rounds": 3,
                 "load": "0,5 kg na zápěstí",
-                "label": "Plavec vleže (paže)"
+                "label": "Dead bug"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 37,
+                "seconds": 26,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "pike_pushup",
+                "exerciseId": "close_grip_pushup",
                 "mode": "time",
                 "seconds": 45,
                 "round": 2,
-                "rounds": 2,
-                "label": "Klik s pánví nahoře"
+                "rounds": 3,
+                "label": "Úzký klik"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 51,
+                "label": "Pauza mezi koly"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "reverse_fly",
+                "mode": "reps",
+                "seconds": 30,
+                "reps": 10,
+                "round": 3,
+                "rounds": 3,
+                "load": "2 činky po 1 kg",
+                "kg": 1,
+                "label": "Zpětné rozpažování v předklonu – 10×"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 35,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "plank_shoulder_taps",
+                "mode": "time",
+                "seconds": 45,
+                "round": 3,
+                "rounds": 3,
+                "label": "Plank s dotyky ramen"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "triceps_stretch",
+                "exerciseId": "hip_flexor_stretch",
                 "mode": "time",
                 "seconds": 26,
                 "side": "L",
-                "label": "Protažení tricepsu (L)"
+                "label": "Protažení flexorů kyčle v kleku (L)"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "triceps_stretch",
+                "exerciseId": "hip_flexor_stretch",
                 "mode": "time",
-                "seconds": 23,
+                "seconds": 26,
                 "side": "P",
-                "label": "Protažení tricepsu (P)"
+                "label": "Protažení flexorů kyčle v kleku (P)"
               },
               {
                 "kind": "transition",
@@ -2691,7 +2899,7 @@
                 "part": "cooldown",
                 "exerciseId": "thread_needle",
                 "mode": "time",
-                "seconds": 21,
+                "seconds": 26,
                 "side": "L",
                 "label": "Provlékání jehly (L)"
               },
@@ -2700,7 +2908,7 @@
                 "part": "cooldown",
                 "exerciseId": "thread_needle",
                 "mode": "time",
-                "seconds": 21,
+                "seconds": 25,
                 "side": "P",
                 "label": "Provlékání jehly (P)"
               },
@@ -2713,20 +2921,10 @@
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "lat_stretch",
+                "exerciseId": "sphinx",
                 "mode": "time",
-                "seconds": 21,
-                "side": "L",
-                "label": "Protažení latissimu v kleku (L)"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "lat_stretch",
-                "mode": "time",
-                "seconds": 21,
-                "side": "P",
-                "label": "Protažení latissimu v kleku (P)"
+                "seconds": 30,
+                "label": "Sfinga"
               },
               {
                 "kind": "transition",
@@ -2737,20 +2935,20 @@
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "hip_flexor_stretch",
+                "exerciseId": "triceps_stretch",
                 "mode": "time",
                 "seconds": 21,
                 "side": "L",
-                "label": "Protažení flexorů kyčle v kleku (L)"
+                "label": "Protažení tricepsu (L)"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "hip_flexor_stretch",
+                "exerciseId": "triceps_stretch",
                 "mode": "time",
                 "seconds": 21,
                 "side": "P",
-                "label": "Protažení flexorů kyčle v kleku (P)"
+                "label": "Protažení tricepsu (P)"
               },
               {
                 "kind": "transition",
@@ -2924,7 +3122,9 @@
                 "part": "activation",
                 "exerciseId": "ytwl_prone",
                 "mode": "time",
-                "seconds": 50,
+                "seconds": 44,
+                "kg": 0.5,
+                "load": "2 činky po 0,5 kg",
                 "label": "Y-T-W-L vleže"
               },
               {
@@ -2936,10 +3136,24 @@
               {
                 "kind": "work",
                 "part": "activation",
-                "exerciseId": "band_face_pull",
+                "exerciseId": "sidelying_er",
                 "mode": "time",
-                "seconds": 50,
-                "label": "Face pull s gumou"
+                "seconds": 28,
+                "side": "L",
+                "kg": 1,
+                "load": "1 činka 1 kg",
+                "label": "Vnější rotace vleže na boku (L)"
+              },
+              {
+                "kind": "work",
+                "part": "activation",
+                "exerciseId": "sidelying_er",
+                "mode": "time",
+                "seconds": 28,
+                "side": "P",
+                "kg": 1,
+                "load": "1 činka 1 kg",
+                "label": "Vnější rotace vleže na boku (P)"
               },
               {
                 "kind": "transition",
@@ -2950,12 +3164,12 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "hollow_hold",
+                "exerciseId": "band_straight_arm_pulldown",
                 "mode": "time",
                 "seconds": 45,
                 "round": 1,
                 "rounds": 3,
-                "label": "Výdrž v hollow body"
+                "label": "Stahování propnutých paží s gumou"
               },
               {
                 "kind": "rest",
@@ -2966,12 +3180,15 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_lat_pulldown",
-                "mode": "time",
-                "seconds": 45,
+                "exerciseId": "russian_twist",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 12,
                 "round": 1,
                 "rounds": 3,
-                "label": "Stahování gumy v kleku"
+                "load": "1 činka 3 kg",
+                "kg": 3,
+                "label": "Ruský twist – 12×"
               },
               {
                 "kind": "rest",
@@ -2982,12 +3199,12 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "bear_plank_taps",
+                "exerciseId": "glute_bridge",
                 "mode": "time",
                 "seconds": 45,
                 "round": 1,
                 "rounds": 3,
-                "label": "Medvědí vzpor s dotyky"
+                "label": "Hýžďový most"
               },
               {
                 "kind": "rest",
@@ -2998,12 +3215,12 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_pull_through",
+                "exerciseId": "long_lever_plank",
                 "mode": "time",
                 "seconds": 45,
                 "round": 1,
                 "rounds": 3,
-                "label": "Přetah gumy mezi nohama"
+                "label": "Plank s lokty před hlavou"
               },
               {
                 "kind": "rest",
@@ -3014,12 +3231,12 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "close_grip_pushup",
+                "exerciseId": "pushup_plus",
                 "mode": "time",
                 "seconds": 45,
                 "round": 1,
                 "rounds": 3,
-                "label": "Úzký klik"
+                "label": "Klik s protrakcí"
               },
               {
                 "kind": "rest",
@@ -3030,12 +3247,12 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "hollow_hold",
+                "exerciseId": "band_straight_arm_pulldown",
                 "mode": "time",
                 "seconds": 45,
                 "round": 2,
                 "rounds": 3,
-                "label": "Výdrž v hollow body"
+                "label": "Stahování propnutých paží s gumou"
               },
               {
                 "kind": "rest",
@@ -3046,12 +3263,15 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_lat_pulldown",
-                "mode": "time",
-                "seconds": 45,
+                "exerciseId": "russian_twist",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 12,
                 "round": 2,
                 "rounds": 3,
-                "label": "Stahování gumy v kleku"
+                "load": "1 činka 3 kg",
+                "kg": 3,
+                "label": "Ruský twist – 12×"
               },
               {
                 "kind": "rest",
@@ -3062,12 +3282,12 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "bear_plank_taps",
+                "exerciseId": "glute_bridge",
                 "mode": "time",
                 "seconds": 45,
                 "round": 2,
                 "rounds": 3,
-                "label": "Medvědí vzpor s dotyky"
+                "label": "Hýžďový most"
               },
               {
                 "kind": "rest",
@@ -3078,12 +3298,12 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_pull_through",
+                "exerciseId": "long_lever_plank",
                 "mode": "time",
                 "seconds": 45,
                 "round": 2,
                 "rounds": 3,
-                "label": "Přetah gumy mezi nohama"
+                "label": "Plank s lokty před hlavou"
               },
               {
                 "kind": "rest",
@@ -3094,12 +3314,12 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "close_grip_pushup",
+                "exerciseId": "pushup_plus",
                 "mode": "time",
                 "seconds": 45,
                 "round": 2,
                 "rounds": 3,
-                "label": "Úzký klik"
+                "label": "Klik s protrakcí"
               },
               {
                 "kind": "rest",
@@ -3110,46 +3330,65 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "hollow_hold",
+                "exerciseId": "band_straight_arm_pulldown",
                 "mode": "time",
                 "seconds": 45,
                 "round": 3,
                 "rounds": 3,
-                "label": "Výdrž v hollow body"
+                "label": "Stahování propnutých paží s gumou"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 30,
+                "seconds": 22,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_lat_pulldown",
+                "exerciseId": "russian_twist",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 12,
+                "round": 3,
+                "rounds": 3,
+                "load": "1 činka 3 kg",
+                "kg": 3,
+                "label": "Ruský twist – 12×"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 26,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "glute_bridge",
                 "mode": "time",
                 "seconds": 45,
                 "round": 3,
                 "rounds": 3,
-                "label": "Stahování gumy v kleku"
+                "label": "Hýžďový most"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "thread_needle",
+                "exerciseId": "hip_flexor_stretch",
                 "mode": "time",
                 "seconds": 26,
                 "side": "L",
-                "label": "Provlékání jehly (L)"
+                "label": "Protažení flexorů kyčle v kleku (L)"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "thread_needle",
+                "exerciseId": "hip_flexor_stretch",
                 "mode": "time",
-                "seconds": 26,
+                "seconds": 23,
                 "side": "P",
-                "label": "Provlékání jehly (P)"
+                "label": "Protažení flexorů kyčle v kleku (P)"
               },
               {
                 "kind": "transition",
@@ -3160,20 +3399,20 @@
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "lat_stretch",
+                "exerciseId": "figure4",
                 "mode": "time",
-                "seconds": 26,
+                "seconds": 21,
                 "side": "L",
-                "label": "Protažení latissimu v kleku (L)"
+                "label": "Protažení hýždí vleže (čtyřka) (L)"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "lat_stretch",
+                "exerciseId": "figure4",
                 "mode": "time",
-                "seconds": 25,
+                "seconds": 21,
                 "side": "P",
-                "label": "Protažení latissimu v kleku (P)"
+                "label": "Protažení hýždí vleže (čtyřka) (P)"
               },
               {
                 "kind": "transition",
@@ -3184,10 +3423,20 @@
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "sphinx",
+                "exerciseId": "cross_body",
                 "mode": "time",
-                "seconds": 30,
-                "label": "Sfinga"
+                "seconds": 21,
+                "side": "L",
+                "label": "Přitažení paže přes tělo (L)"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "cross_body",
+                "mode": "time",
+                "seconds": 21,
+                "side": "P",
+                "label": "Přitažení paže přes tělo (P)"
               },
               {
                 "kind": "transition",
@@ -3373,24 +3622,12 @@
               {
                 "kind": "work",
                 "part": "activation",
-                "exerciseId": "band_face_pull",
-                "mode": "time",
-                "seconds": 44,
-                "label": "Face pull s gumou"
-              },
-              {
-                "kind": "transition",
-                "part": "activation",
-                "seconds": 10,
-                "label": "Přechod"
-              },
-              {
-                "kind": "work",
-                "part": "activation",
                 "exerciseId": "sidelying_er",
                 "mode": "time",
-                "seconds": 28,
+                "seconds": 32,
                 "side": "L",
+                "kg": 1,
+                "load": "1 činka 1 kg",
                 "label": "Vnější rotace vleže na boku (L)"
               },
               {
@@ -3400,6 +3637,8 @@
                 "mode": "time",
                 "seconds": 28,
                 "side": "P",
+                "kg": 1,
+                "load": "1 činka 1 kg",
                 "label": "Vnější rotace vleže na boku (P)"
               },
               {
@@ -3410,6 +3649,91 @@
               },
               {
                 "kind": "work",
+                "part": "activation",
+                "exerciseId": "ytwl_prone",
+                "mode": "time",
+                "seconds": 40,
+                "kg": 0.5,
+                "load": "2 činky po 0,5 kg",
+                "label": "Y-T-W-L vleže"
+              },
+              {
+                "kind": "transition",
+                "part": "activation",
+                "seconds": 10,
+                "label": "Přechod"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "reverse_fly",
+                "mode": "reps",
+                "seconds": 30,
+                "reps": 10,
+                "round": 1,
+                "rounds": 2,
+                "load": "2 činky po 1 kg",
+                "kg": 1,
+                "label": "Zpětné rozpažování v předklonu – 10×"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 37,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "bear_plank_taps",
+                "mode": "time",
+                "seconds": 45,
+                "round": 1,
+                "rounds": 2,
+                "label": "Medvědí vzpor s dotyky"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 37,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "single_leg_bridge",
+                "mode": "time",
+                "seconds": 35,
+                "side": "L",
+                "round": 1,
+                "rounds": 2,
+                "label": "Most na jedné noze (L)"
+              },
+              {
+                "kind": "transition",
+                "part": "main",
+                "seconds": 5,
+                "label": "Druhá strana"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "single_leg_bridge",
+                "mode": "time",
+                "seconds": 35,
+                "side": "P",
+                "round": 1,
+                "rounds": 2,
+                "label": "Most na jedné noze (P)"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 37,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
                 "part": "main",
                 "exerciseId": "band_dead_bug",
                 "mode": "time",
@@ -3421,113 +3745,97 @@
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 27,
+                "seconds": 37,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_freestyle_pull",
-                "mode": "time",
-                "seconds": 35,
-                "side": "L",
-                "round": 1,
-                "rounds": 2,
-                "label": "Simulace kraulového záběru s gumou (L)"
-              },
-              {
-                "kind": "transition",
-                "part": "main",
-                "seconds": 5,
-                "label": "Druhá strana"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "band_freestyle_pull",
-                "mode": "time",
-                "seconds": 35,
-                "side": "P",
-                "round": 1,
-                "rounds": 2,
-                "label": "Simulace kraulového záběru s gumou (P)"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 27,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "side_plank_rotation",
-                "mode": "time",
-                "seconds": 35,
-                "side": "L",
-                "round": 1,
-                "rounds": 2,
-                "label": "Boční plank s rotací (L)"
-              },
-              {
-                "kind": "transition",
-                "part": "main",
-                "seconds": 5,
-                "label": "Druhá strana"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "side_plank_rotation",
-                "mode": "time",
-                "seconds": 35,
-                "side": "P",
-                "round": 1,
-                "rounds": 2,
-                "label": "Boční plank s rotací (P)"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 27,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "prone_flutter",
+                "exerciseId": "pike_pushup",
                 "mode": "time",
                 "seconds": 45,
                 "round": 1,
                 "rounds": 2,
-                "load": "0,5 kg na zápěstí",
-                "label": "Plavecký flutter vleže"
+                "label": "Klik s pánví nahoře"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 27,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "pushup_plus",
-                "mode": "time",
-                "seconds": 45,
-                "round": 1,
-                "rounds": 2,
-                "label": "Klik s protrakcí"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 52,
+                "seconds": 62,
                 "label": "Pauza mezi koly"
               },
               {
                 "kind": "work",
                 "part": "main",
+                "exerciseId": "reverse_fly",
+                "mode": "reps",
+                "seconds": 30,
+                "reps": 10,
+                "round": 2,
+                "rounds": 2,
+                "load": "2 činky po 1 kg",
+                "kg": 1,
+                "label": "Zpětné rozpažování v předklonu – 10×"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 37,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "bear_plank_taps",
+                "mode": "time",
+                "seconds": 45,
+                "round": 2,
+                "rounds": 2,
+                "label": "Medvědí vzpor s dotyky"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 37,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "single_leg_bridge",
+                "mode": "time",
+                "seconds": 35,
+                "side": "L",
+                "round": 2,
+                "rounds": 2,
+                "label": "Most na jedné noze (L)"
+              },
+              {
+                "kind": "transition",
+                "part": "main",
+                "seconds": 5,
+                "label": "Druhá strana"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "single_leg_bridge",
+                "mode": "time",
+                "seconds": 35,
+                "side": "P",
+                "round": 2,
+                "rounds": 2,
+                "label": "Most na jedné noze (P)"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 37,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
                 "exerciseId": "band_dead_bug",
                 "mode": "time",
                 "seconds": 45,
@@ -3538,121 +3846,36 @@
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 27,
+                "seconds": 39,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_freestyle_pull",
-                "mode": "time",
-                "seconds": 35,
-                "side": "L",
-                "round": 2,
-                "rounds": 2,
-                "label": "Simulace kraulového záběru s gumou (L)"
-              },
-              {
-                "kind": "transition",
-                "part": "main",
-                "seconds": 5,
-                "label": "Druhá strana"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "band_freestyle_pull",
-                "mode": "time",
-                "seconds": 35,
-                "side": "P",
-                "round": 2,
-                "rounds": 2,
-                "label": "Simulace kraulového záběru s gumou (P)"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 27,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "side_plank_rotation",
-                "mode": "time",
-                "seconds": 35,
-                "side": "L",
-                "round": 2,
-                "rounds": 2,
-                "label": "Boční plank s rotací (L)"
-              },
-              {
-                "kind": "transition",
-                "part": "main",
-                "seconds": 5,
-                "label": "Druhá strana"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "side_plank_rotation",
-                "mode": "time",
-                "seconds": 35,
-                "side": "P",
-                "round": 2,
-                "rounds": 2,
-                "label": "Boční plank s rotací (P)"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 27,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "prone_flutter",
+                "exerciseId": "pike_pushup",
                 "mode": "time",
                 "seconds": 45,
                 "round": 2,
                 "rounds": 2,
-                "load": "0,5 kg na zápěstí",
-                "label": "Plavecký flutter vleže"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 29,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "pushup_plus",
-                "mode": "time",
-                "seconds": 45,
-                "round": 2,
-                "rounds": 2,
-                "label": "Klik s protrakcí"
+                "label": "Klik s pánví nahoře"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "lat_stretch",
+                "exerciseId": "hip_flexor_stretch",
                 "mode": "time",
                 "seconds": 26,
                 "side": "L",
-                "label": "Protažení latissimu v kleku (L)"
+                "label": "Protažení flexorů kyčle v kleku (L)"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "lat_stretch",
+                "exerciseId": "hip_flexor_stretch",
                 "mode": "time",
-                "seconds": 26,
+                "seconds": 23,
                 "side": "P",
-                "label": "Protažení latissimu v kleku (P)"
+                "label": "Protažení flexorů kyčle v kleku (P)"
               },
               {
                 "kind": "transition",
@@ -3663,34 +3886,20 @@
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "triceps_stretch",
+                "exerciseId": "doorway_pec",
                 "mode": "time",
-                "seconds": 26,
+                "seconds": 21,
                 "side": "L",
-                "label": "Protažení tricepsu (L)"
+                "label": "Protažení prsních svalů ve dveřích (L)"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "triceps_stretch",
+                "exerciseId": "doorway_pec",
                 "mode": "time",
-                "seconds": 25,
+                "seconds": 21,
                 "side": "P",
-                "label": "Protažení tricepsu (P)"
-              },
-              {
-                "kind": "transition",
-                "part": "cooldown",
-                "seconds": 5,
-                "label": "Přechod"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "sphinx",
-                "mode": "time",
-                "seconds": 30,
-                "label": "Sfinga"
+                "label": "Protažení prsních svalů ve dveřích (P)"
               },
               {
                 "kind": "transition",
@@ -3715,6 +3924,30 @@
                 "seconds": 21,
                 "side": "P",
                 "label": "Protažení hýždí vleže (čtyřka) (P)"
+              },
+              {
+                "kind": "transition",
+                "part": "cooldown",
+                "seconds": 5,
+                "label": "Přechod"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "triceps_stretch",
+                "mode": "time",
+                "seconds": 21,
+                "side": "L",
+                "label": "Protažení tricepsu (L)"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "triceps_stretch",
+                "mode": "time",
+                "seconds": 21,
+                "side": "P",
+                "label": "Protažení tricepsu (P)"
               },
               {
                 "kind": "transition",
@@ -3876,24 +4109,12 @@
               {
                 "kind": "work",
                 "part": "activation",
-                "exerciseId": "band_face_pull",
-                "mode": "time",
-                "seconds": 44,
-                "label": "Face pull s gumou"
-              },
-              {
-                "kind": "transition",
-                "part": "activation",
-                "seconds": 10,
-                "label": "Přechod"
-              },
-              {
-                "kind": "work",
-                "part": "activation",
                 "exerciseId": "sidelying_er",
                 "mode": "time",
-                "seconds": 28,
+                "seconds": 32,
                 "side": "L",
+                "kg": 1,
+                "load": "1 činka 1 kg",
                 "label": "Vnější rotace vleže na boku (L)"
               },
               {
@@ -3903,6 +4124,8 @@
                 "mode": "time",
                 "seconds": 28,
                 "side": "P",
+                "kg": 1,
+                "load": "1 činka 1 kg",
                 "label": "Vnější rotace vleže na boku (P)"
               },
               {
@@ -3913,50 +4136,72 @@
               },
               {
                 "kind": "work",
+                "part": "activation",
+                "exerciseId": "band_face_pull",
+                "mode": "time",
+                "seconds": 40,
+                "label": "Face pull s gumou"
+              },
+              {
+                "kind": "transition",
+                "part": "activation",
+                "seconds": 10,
+                "label": "Přechod"
+              },
+              {
+                "kind": "work",
                 "part": "main",
-                "exerciseId": "hollow_hold",
+                "exerciseId": "band_lat_pulldown",
                 "mode": "time",
                 "seconds": 45,
                 "round": 1,
-                "rounds": 3,
-                "label": "Výdrž v hollow body"
+                "rounds": 2,
+                "label": "Stahování gumy v kleku"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 22,
+                "seconds": 38,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "reverse_fly",
-                "mode": "time",
-                "seconds": 45,
+                "exerciseId": "side_plank_rotation",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 6,
+                "side": "L",
                 "round": 1,
-                "rounds": 3,
-                "label": "Zpětné rozpažování v předklonu"
+                "rounds": 2,
+                "load": "1 činka 0,5 kg",
+                "kg": 0.5,
+                "label": "Boční plank s rotací (L) – 6×"
               },
               {
-                "kind": "rest",
+                "kind": "transition",
                 "part": "main",
-                "seconds": 22,
-                "label": "Pauza"
+                "seconds": 5,
+                "label": "Druhá strana"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "bear_plank_taps",
-                "mode": "time",
-                "seconds": 45,
+                "exerciseId": "side_plank_rotation",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 6,
+                "side": "P",
                 "round": 1,
-                "rounds": 3,
-                "label": "Medvědí vzpor s dotyky"
+                "rounds": 2,
+                "load": "1 činka 0,5 kg",
+                "kg": 0.5,
+                "label": "Boční plank s rotací (P) – 6×"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 22,
+                "seconds": 38,
                 "label": "Pauza"
               },
               {
@@ -3966,30 +4211,14 @@
                 "mode": "time",
                 "seconds": 45,
                 "round": 1,
-                "rounds": 3,
+                "rounds": 2,
                 "label": "Přetah gumy mezi nohama"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 22,
+                "seconds": 38,
                 "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "pike_pushup",
-                "mode": "time",
-                "seconds": 45,
-                "round": 1,
-                "rounds": 3,
-                "label": "Klik s pánví nahoře"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 47,
-                "label": "Pauza mezi koly"
               },
               {
                 "kind": "work",
@@ -3997,46 +4226,86 @@
                 "exerciseId": "hollow_hold",
                 "mode": "time",
                 "seconds": 45,
-                "round": 2,
-                "rounds": 3,
+                "round": 1,
+                "rounds": 2,
                 "label": "Výdrž v hollow body"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 22,
+                "seconds": 38,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "reverse_fly",
+                "exerciseId": "close_grip_pushup",
                 "mode": "time",
                 "seconds": 45,
-                "round": 2,
-                "rounds": 3,
-                "label": "Zpětné rozpažování v předklonu"
+                "round": 1,
+                "rounds": 2,
+                "label": "Úzký klik"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 22,
+                "seconds": 63,
+                "label": "Pauza mezi koly"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "band_lat_pulldown",
+                "mode": "time",
+                "seconds": 45,
+                "round": 2,
+                "rounds": 2,
+                "label": "Stahování gumy v kleku"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 38,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "bear_plank_taps",
-                "mode": "time",
-                "seconds": 45,
+                "exerciseId": "side_plank_rotation",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 6,
+                "side": "L",
                 "round": 2,
-                "rounds": 3,
-                "label": "Medvědí vzpor s dotyky"
+                "rounds": 2,
+                "load": "1 činka 0,5 kg",
+                "kg": 0.5,
+                "label": "Boční plank s rotací (L) – 6×"
+              },
+              {
+                "kind": "transition",
+                "part": "main",
+                "seconds": 5,
+                "label": "Druhá strana"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "side_plank_rotation",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 6,
+                "side": "P",
+                "round": 2,
+                "rounds": 2,
+                "load": "1 činka 0,5 kg",
+                "kg": 0.5,
+                "label": "Boční plank s rotací (P) – 6×"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 22,
+                "seconds": 38,
                 "label": "Pauza"
               },
               {
@@ -4046,30 +4315,14 @@
                 "mode": "time",
                 "seconds": 45,
                 "round": 2,
-                "rounds": 3,
+                "rounds": 2,
                 "label": "Přetah gumy mezi nohama"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 22,
+                "seconds": 38,
                 "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "pike_pushup",
-                "mode": "time",
-                "seconds": 45,
-                "round": 2,
-                "rounds": 3,
-                "label": "Klik s pánví nahoře"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 47,
-                "label": "Pauza mezi koly"
               },
               {
                 "kind": "work",
@@ -4077,43 +4330,43 @@
                 "exerciseId": "hollow_hold",
                 "mode": "time",
                 "seconds": 45,
-                "round": 3,
-                "rounds": 3,
+                "round": 2,
+                "rounds": 2,
                 "label": "Výdrž v hollow body"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 30,
+                "seconds": 45,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "reverse_fly",
+                "exerciseId": "close_grip_pushup",
                 "mode": "time",
                 "seconds": 45,
-                "round": 3,
-                "rounds": 3,
-                "label": "Zpětné rozpažování v předklonu"
+                "round": 2,
+                "rounds": 2,
+                "label": "Úzký klik"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "triceps_stretch",
+                "exerciseId": "hip_flexor_stretch",
                 "mode": "time",
                 "seconds": 26,
                 "side": "L",
-                "label": "Protažení tricepsu (L)"
+                "label": "Protažení flexorů kyčle v kleku (L)"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "triceps_stretch",
+                "exerciseId": "hip_flexor_stretch",
                 "mode": "time",
-                "seconds": 23,
+                "seconds": 26,
                 "side": "P",
-                "label": "Protažení tricepsu (P)"
+                "label": "Protažení flexorů kyčle v kleku (P)"
               },
               {
                 "kind": "transition",
@@ -4124,20 +4377,20 @@
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "lat_stretch",
+                "exerciseId": "thread_needle",
                 "mode": "time",
-                "seconds": 21,
+                "seconds": 26,
                 "side": "L",
-                "label": "Protažení latissimu v kleku (L)"
+                "label": "Provlékání jehly (L)"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "lat_stretch",
+                "exerciseId": "thread_needle",
                 "mode": "time",
-                "seconds": 21,
+                "seconds": 25,
                 "side": "P",
-                "label": "Protažení latissimu v kleku (P)"
+                "label": "Provlékání jehly (P)"
               },
               {
                 "kind": "transition",
@@ -4172,20 +4425,10 @@
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "thread_needle",
+                "exerciseId": "sphinx",
                 "mode": "time",
-                "seconds": 21,
-                "side": "L",
-                "label": "Provlékání jehly (L)"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "thread_needle",
-                "mode": "time",
-                "seconds": 21,
-                "side": "P",
-                "label": "Provlékání jehly (P)"
+                "seconds": 30,
+                "label": "Sfinga"
               },
               {
                 "kind": "transition",
@@ -4336,6 +4579,8 @@
                 "exerciseId": "ytwl_prone",
                 "mode": "time",
                 "seconds": 44,
+                "kg": 0.5,
+                "load": "2 činky po 0,5 kg",
                 "label": "Y-T-W-L vleže"
               },
               {
@@ -4351,6 +4596,8 @@
                 "mode": "time",
                 "seconds": 28,
                 "side": "L",
+                "kg": 1,
+                "load": "1 činka 1 kg",
                 "label": "Vnější rotace vleže na boku (L)"
               },
               {
@@ -4360,6 +4607,8 @@
                 "mode": "time",
                 "seconds": 28,
                 "side": "P",
+                "kg": 1,
+                "load": "1 činka 1 kg",
                 "label": "Vnější rotace vleže na boku (P)"
               },
               {
@@ -4371,61 +4620,32 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "dead_bug",
-                "mode": "time",
-                "seconds": 40,
+                "exerciseId": "reverse_fly",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 8,
                 "round": 1,
                 "rounds": 2,
-                "label": "Dead bug"
+                "load": "2 činky po 1 kg",
+                "kg": 1,
+                "label": "Zpětné rozpažování v předklonu – 8×"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 39,
+                "seconds": 48,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_lat_pulldown",
-                "mode": "time",
-                "seconds": 40,
-                "round": 1,
-                "rounds": 2,
-                "label": "Stahování gumy v kleku"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 39,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "plank_shoulder_taps",
-                "mode": "time",
-                "seconds": 40,
-                "round": 1,
-                "rounds": 2,
-                "label": "Plank s dotyky ramen"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 39,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "single_leg_bridge",
+                "exerciseId": "pallof_press",
                 "mode": "time",
                 "seconds": 30,
                 "side": "L",
                 "round": 1,
                 "rounds": 2,
-                "label": "Most na jedné noze (L)"
+                "label": "Pallofův tlak (L)"
               },
               {
                 "kind": "transition",
@@ -4436,78 +4656,84 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "single_leg_bridge",
+                "exerciseId": "pallof_press",
                 "mode": "time",
                 "seconds": 30,
                 "side": "P",
                 "round": 1,
                 "rounds": 2,
-                "label": "Most na jedné noze (P)"
+                "label": "Pallofův tlak (P)"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 54,
+                "seconds": 48,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "prone_swimmer_arms",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 6,
+                "round": 1,
+                "rounds": 2,
+                "load": "2 činky po 0,5 kg",
+                "kg": 0.5,
+                "label": "Plavec vleže (paže) – 6×"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 48,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "plank",
+                "mode": "time",
+                "seconds": 40,
+                "round": 1,
+                "rounds": 2,
+                "label": "Plank na předloktích"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 63,
                 "label": "Pauza mezi koly"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "dead_bug",
-                "mode": "time",
-                "seconds": 40,
+                "exerciseId": "reverse_fly",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 8,
                 "round": 2,
                 "rounds": 2,
-                "label": "Dead bug"
+                "load": "2 činky po 1 kg",
+                "kg": 1,
+                "label": "Zpětné rozpažování v předklonu – 8×"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 39,
+                "seconds": 48,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_lat_pulldown",
-                "mode": "time",
-                "seconds": 40,
-                "round": 2,
-                "rounds": 2,
-                "label": "Stahování gumy v kleku"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 39,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "plank_shoulder_taps",
-                "mode": "time",
-                "seconds": 40,
-                "round": 2,
-                "rounds": 2,
-                "label": "Plank s dotyky ramen"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 41,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "single_leg_bridge",
+                "exerciseId": "pallof_press",
                 "mode": "time",
                 "seconds": 30,
                 "side": "L",
                 "round": 2,
                 "rounds": 2,
-                "label": "Most na jedné noze (L)"
+                "label": "Pallofův tlak (L)"
               },
               {
                 "kind": "transition",
@@ -4518,31 +4744,66 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "single_leg_bridge",
+                "exerciseId": "pallof_press",
                 "mode": "time",
                 "seconds": 30,
                 "side": "P",
                 "round": 2,
                 "rounds": 2,
-                "label": "Most na jedné noze (P)"
+                "label": "Pallofův tlak (P)"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 48,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "prone_swimmer_arms",
+                "mode": "reps",
+                "seconds": 24,
+                "reps": 6,
+                "round": 2,
+                "rounds": 2,
+                "load": "2 činky po 0,5 kg",
+                "kg": 0.5,
+                "label": "Plavec vleže (paže) – 6×"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 51,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "plank",
+                "mode": "time",
+                "seconds": 40,
+                "round": 2,
+                "rounds": 2,
+                "label": "Plank na předloktích"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "triceps_stretch",
+                "exerciseId": "hip_flexor_stretch",
                 "mode": "time",
                 "seconds": 32,
                 "side": "L",
-                "label": "Protažení tricepsu (L)"
+                "label": "Protažení flexorů kyčle v kleku (L)"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "triceps_stretch",
+                "exerciseId": "hip_flexor_stretch",
                 "mode": "time",
                 "seconds": 31,
                 "side": "P",
-                "label": "Protažení tricepsu (P)"
+                "label": "Protažení flexorů kyčle v kleku (P)"
               },
               {
                 "kind": "transition",
@@ -4703,6 +4964,8 @@
                 "exerciseId": "ytwl_prone",
                 "mode": "time",
                 "seconds": 44,
+                "kg": 0.5,
+                "load": "2 činky po 0,5 kg",
                 "label": "Y-T-W-L vleže"
               },
               {
@@ -4714,20 +4977,24 @@
               {
                 "kind": "work",
                 "part": "activation",
-                "exerciseId": "band_ir",
+                "exerciseId": "sidelying_er",
                 "mode": "time",
                 "seconds": 28,
                 "side": "L",
-                "label": "Vnitřní rotace s gumou (L)"
+                "kg": 1,
+                "load": "1 činka 1 kg",
+                "label": "Vnější rotace vleže na boku (L)"
               },
               {
                 "kind": "work",
                 "part": "activation",
-                "exerciseId": "band_ir",
+                "exerciseId": "sidelying_er",
                 "mode": "time",
                 "seconds": 28,
                 "side": "P",
-                "label": "Vnitřní rotace s gumou (P)"
+                "kg": 1,
+                "load": "1 činka 1 kg",
+                "label": "Vnější rotace vleže na boku (P)"
               },
               {
                 "kind": "transition",
@@ -4738,167 +5005,161 @@
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "long_lever_plank",
+                "exerciseId": "door_row",
                 "mode": "time",
                 "seconds": 40,
                 "round": 1,
                 "rounds": 2,
-                "label": "Plank s lokty před hlavou"
+                "label": "Přítahy ve futrech dveří"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 39,
+                "seconds": 52,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_straight_arm_pulldown",
-                "mode": "time",
-                "seconds": 40,
+                "exerciseId": "russian_twist",
+                "mode": "reps",
+                "seconds": 20,
+                "reps": 10,
                 "round": 1,
                 "rounds": 2,
-                "label": "Stahování propnutých paží s gumou"
+                "load": "1 činka 3 kg",
+                "kg": 3,
+                "label": "Ruský twist – 10×"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 39,
+                "seconds": 52,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "pallof_press",
+                "exerciseId": "dead_bug",
                 "mode": "time",
-                "seconds": 30,
-                "side": "L",
+                "seconds": 40,
                 "round": 1,
                 "rounds": 2,
-                "label": "Pallofův tlak (L)"
-              },
-              {
-                "kind": "transition",
-                "part": "main",
-                "seconds": 5,
-                "label": "Druhá strana"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "pallof_press",
-                "mode": "time",
-                "seconds": 30,
-                "side": "P",
-                "round": 1,
-                "rounds": 2,
-                "label": "Pallofův tlak (P)"
+                "label": "Dead bug"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 39,
+                "seconds": 52,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "prone_flutter",
+                "exerciseId": "band_dead_bug",
                 "mode": "time",
                 "seconds": 40,
                 "round": 1,
                 "rounds": 2,
-                "label": "Plavecký flutter vleže"
+                "label": "Dead bug s gumou"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 54,
+                "seconds": 67,
                 "label": "Pauza mezi koly"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "long_lever_plank",
+                "exerciseId": "door_row",
                 "mode": "time",
                 "seconds": 40,
                 "round": 2,
                 "rounds": 2,
-                "label": "Plank s lokty před hlavou"
+                "label": "Přítahy ve futrech dveří"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 39,
+                "seconds": 52,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "band_straight_arm_pulldown",
-                "mode": "time",
-                "seconds": 40,
+                "exerciseId": "russian_twist",
+                "mode": "reps",
+                "seconds": 20,
+                "reps": 10,
                 "round": 2,
                 "rounds": 2,
-                "label": "Stahování propnutých paží s gumou"
+                "load": "1 činka 3 kg",
+                "kg": 3,
+                "label": "Ruský twist – 10×"
               },
               {
                 "kind": "rest",
                 "part": "main",
-                "seconds": 39,
+                "seconds": 52,
                 "label": "Pauza"
               },
               {
                 "kind": "work",
                 "part": "main",
-                "exerciseId": "pallof_press",
+                "exerciseId": "dead_bug",
                 "mode": "time",
-                "seconds": 30,
+                "seconds": 40,
+                "round": 2,
+                "rounds": 2,
+                "label": "Dead bug"
+              },
+              {
+                "kind": "rest",
+                "part": "main",
+                "seconds": 53,
+                "label": "Pauza"
+              },
+              {
+                "kind": "work",
+                "part": "main",
+                "exerciseId": "band_dead_bug",
+                "mode": "time",
+                "seconds": 40,
+                "round": 2,
+                "rounds": 2,
+                "label": "Dead bug s gumou"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "hip_flexor_stretch",
+                "mode": "time",
+                "seconds": 26,
                 "side": "L",
-                "round": 2,
-                "rounds": 2,
-                "label": "Pallofův tlak (L)"
+                "label": "Protažení flexorů kyčle v kleku (L)"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "hip_flexor_stretch",
+                "mode": "time",
+                "seconds": 22,
+                "side": "P",
+                "label": "Protažení flexorů kyčle v kleku (P)"
               },
               {
                 "kind": "transition",
-                "part": "main",
+                "part": "cooldown",
                 "seconds": 5,
-                "label": "Druhá strana"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "pallof_press",
-                "mode": "time",
-                "seconds": 30,
-                "side": "P",
-                "round": 2,
-                "rounds": 2,
-                "label": "Pallofův tlak (P)"
-              },
-              {
-                "kind": "rest",
-                "part": "main",
-                "seconds": 41,
-                "label": "Pauza"
-              },
-              {
-                "kind": "work",
-                "part": "main",
-                "exerciseId": "prone_flutter",
-                "mode": "time",
-                "seconds": 40,
-                "round": 2,
-                "rounds": 2,
-                "label": "Plavecký flutter vleže"
+                "label": "Přechod"
               },
               {
                 "kind": "work",
                 "part": "cooldown",
                 "exerciseId": "figure4",
                 "mode": "time",
-                "seconds": 32,
+                "seconds": 21,
                 "side": "L",
                 "label": "Protažení hýždí vleže (čtyřka) (L)"
               },
@@ -4907,7 +5168,7 @@
                 "part": "cooldown",
                 "exerciseId": "figure4",
                 "mode": "time",
-                "seconds": 31,
+                "seconds": 21,
                 "side": "P",
                 "label": "Protažení hýždí vleže (čtyřka) (P)"
               },
@@ -4920,20 +5181,10 @@
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "hip_flexor_stretch",
+                "exerciseId": "sphinx",
                 "mode": "time",
-                "seconds": 31,
-                "side": "L",
-                "label": "Protažení flexorů kyčle v kleku (L)"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "hip_flexor_stretch",
-                "mode": "time",
-                "seconds": 31,
-                "side": "P",
-                "label": "Protažení flexorů kyčle v kleku (P)"
+                "seconds": 30,
+                "label": "Sfinga"
               },
               {
                 "kind": "transition",
@@ -5074,6 +5325,8 @@
                 "exerciseId": "ytwl_prone",
                 "mode": "time",
                 "seconds": 44,
+                "kg": 0.5,
+                "load": "2 činky po 0,5 kg",
                 "label": "Y-T-W-L vleže"
               },
               {
@@ -5089,6 +5342,8 @@
                 "mode": "time",
                 "seconds": 28,
                 "side": "L",
+                "kg": 1,
+                "load": "1 činka 1 kg",
                 "label": "Vnější rotace vleže na boku (L)"
               },
               {
@@ -5098,6 +5353,8 @@
                 "mode": "time",
                 "seconds": 28,
                 "side": "P",
+                "kg": 1,
+                "load": "1 činka 1 kg",
                 "label": "Vnější rotace vleže na boku (P)"
               },
               {
@@ -5175,47 +5432,9 @@
               {
                 "kind": "work",
                 "part": "cooldown",
-                "exerciseId": "triceps_stretch",
-                "mode": "time",
-                "seconds": 26,
-                "side": "L",
-                "label": "Protažení tricepsu (L)"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "triceps_stretch",
-                "mode": "time",
-                "seconds": 22,
-                "side": "P",
-                "label": "Protažení tricepsu (P)"
-              },
-              {
-                "kind": "transition",
-                "part": "cooldown",
-                "seconds": 5,
-                "label": "Přechod"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
-                "exerciseId": "sphinx",
-                "mode": "time",
-                "seconds": 30,
-                "label": "Sfinga"
-              },
-              {
-                "kind": "transition",
-                "part": "cooldown",
-                "seconds": 5,
-                "label": "Přechod"
-              },
-              {
-                "kind": "work",
-                "part": "cooldown",
                 "exerciseId": "hip_flexor_stretch",
                 "mode": "time",
-                "seconds": 21,
+                "seconds": 32,
                 "side": "L",
                 "label": "Protažení flexorů kyčle v kleku (L)"
               },
@@ -5224,9 +5443,33 @@
                 "part": "cooldown",
                 "exerciseId": "hip_flexor_stretch",
                 "mode": "time",
-                "seconds": 21,
+                "seconds": 31,
                 "side": "P",
                 "label": "Protažení flexorů kyčle v kleku (P)"
+              },
+              {
+                "kind": "transition",
+                "part": "cooldown",
+                "seconds": 5,
+                "label": "Přechod"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "triceps_stretch",
+                "mode": "time",
+                "seconds": 31,
+                "side": "L",
+                "label": "Protažení tricepsu (L)"
+              },
+              {
+                "kind": "work",
+                "part": "cooldown",
+                "exerciseId": "triceps_stretch",
+                "mode": "time",
+                "seconds": 31,
+                "side": "P",
+                "label": "Protažení tricepsu (P)"
               },
               {
                 "kind": "transition",

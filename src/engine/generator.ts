@@ -1,6 +1,7 @@
 // Generátor tréninku: (délka, fáze, úroveň, vybavení, omezení) → seznam kroků.
 // Čistá funkce bez UI, deterministická díky seedu.
 import type { Exercise, GeneratorInput, Workout, Step, Category, SessionPart, PlanPhase } from './types';
+import { currentLoad, loadText, usesDumbbell } from './loads';
 
 // Rozdělení času podle zadání (minuty): zahřátí / aktivace / hlavní / zklidnění.
 const SPLIT: Record<number, [number, number, number, number]> = {
@@ -14,6 +15,11 @@ const SPLIT: Record<number, [number, number, number, number]> = {
 
 // Kolik různých cviků má hlavní blok (delší trénink = více cviků i kol).
 const MAIN_COUNT: Record<number, number> = { 15: 4, 20: 4, 25: 5, 30: 6, 45: 8, 60: 10 };
+
+// Kolik cviků hlavního bloku má mít přednostně činky (pokud je uživatel má).
+const dumbbellQuota = (min: number) => (min >= 45 ? 3 : min >= 30 ? 2 : 1);
+// Postih za opakování cviku z posledních tréninků (nejnovější první).
+const RECENT_PENALTY = [1.6, 1.0, 0.6, 0.3];
 
 const LEVEL_BASE = { beginner: 2, advanced: 3, expert: 4 } as const;
 const PHASE_OFFSET: Record<PlanPhase, number> = { base: 0, build: 0.5, peak: 0.5, taper: -0.5, recovery: -1 };
@@ -100,7 +106,6 @@ function loadFor(ex: Exercise, equipment: string[], target: number): string | un
   if (!ex.optionalLoad || target < ex.difficulty + 1) return undefined;
   const pick = ex.optionalLoad.find(l => equipment.includes(l));
   if (pick === 'wrist_weight') return '0,5 kg na zápěstí';
-  if (pick === 'db_light') return 'jednoručky 1 kg';
   return undefined;
 }
 
@@ -112,13 +117,17 @@ function name(ex: Exercise) { return ex.name.cs; }
 
 // --- výběr cviků ------------------------------------------------------------
 interface Picker {
-  pick(slot: Slot, opts?: { maxDiff?: number; preferSwim?: boolean }): Exercise | undefined;
+  pick(slot: Slot, opts?: { maxDiff?: number; preferSwim?: boolean; preferDumbbell?: boolean }): Exercise | undefined;
   take(ids: string[]): Exercise | undefined;   // první dostupný z výčtu (a označí jako použitý)
 }
 
 function makePicker(lib: Exercise[], input: GeneratorInput, target: number, rnd: () => number): Picker {
   const used = new Set<string>();
-  const avoid = new Set(input.avoidIds ?? []);
+  const recent = (id: string) => (input.recentIds ?? []).slice(0, RECENT_PENALTY.length)
+    .reduce((s, ids, i) => s + (ids.includes(id) ? RECENT_PENALTY[i] : 0), 0);
+  // Činky dělají z lehkého cviku těžší: obtížnost pokrývá rozsah až +1,5 stupně.
+  const span = (ex: Exercise) => (usesDumbbell(ex, input.equipment) ? 1.5 : 0);
+  const distance = (ex: Exercise) => Math.max(0, ex.difficulty - target, target - ex.difficulty - span(ex));
   const pool = lib.filter(ex => isAvailable(ex, input.equipment, input.contraTags));
   return {
     pick(slot, opts = {}) {
@@ -128,15 +137,17 @@ function makePicker(lib: Exercise[], input: GeneratorInput, target: number, rnd:
       const minDiff = special !== undefined || cat === 'arms' || cat.startsWith('core') ? target - 2 : 0;
       let cands = pool.filter(ex => !used.has(ex.id) && (special ? special(ex)
         : ex.category === cat && (!pattern || ex.pattern === pattern) && (cat === 'warmup' || cat === 'stretch' || !isLeg(ex))));
-      const inRange = cands.filter(ex => ex.difficulty <= maxDiff && ex.difficulty >= minDiff);
+      const inRange = cands.filter(ex => ex.difficulty <= maxDiff && ex.difficulty + span(ex) >= minDiff);
       if (inRange.length) cands = inRange;
       else cands = cands.filter(ex => ex.difficulty <= maxDiff + 1);
       if (!cands.length) return undefined;
       const scored = cands.map(ex => ({
         ex,
-        score: -Math.abs(ex.difficulty - target) * 0.7
+        score: -distance(ex) * 0.7
           + rnd() * 1.2
-          - (avoid.has(ex.id) ? 0.8 : 0)
+          - recent(ex.id)
+          // ruský twist a podobné zůstávají jen doplňkové kvůli bedrům
+          + (opts.preferDumbbell && usesDumbbell(ex, input.equipment) && !ex.contraTags.includes('lumbar_flexion') ? 1.0 : 0)
           + (opts.preferSwim && SWIM_SPECIFIC.has(ex.id) ? 0.9 : 0),
       }));
       scored.sort((a, b) => b.score - a.score);
@@ -157,7 +168,7 @@ function makePicker(lib: Exercise[], input: GeneratorInput, target: number, rnd:
 function timedPart(
   part: SessionPart, budgetSec: number, slots: Slot[], picker: Picker,
   itemSec: number, transition: number, maxDiff: number,
-  first?: Exercise | (Exercise | undefined)[], last?: Exercise,
+  first?: Exercise | (Exercise | undefined)[], last?: Exercise, input?: GeneratorInput,
 ): Step[] {
   const lastSec = last ? 45 : 0;
   const budget = budgetSec - lastSec;
@@ -181,8 +192,10 @@ function timedPart(
   const build = () => {
     const steps: Step[] = [];
     for (const { ex, per } of chosen) {
+      const kg = input && usesDumbbell(ex, input.equipment) ? currentLoad(ex, input).kg : undefined;
+      const load = kg === undefined ? {} : { kg, load: loadText(ex.dumbbell!, kg) };
       for (const side of (ex.perSide ? ['L', 'P'] : [undefined]) as (undefined | 'L' | 'P')[]) {
-        steps.push({ kind: 'work', part, exerciseId: ex.id, mode: 'time', seconds: per, side, label: name(ex) + (side ? ` (${side})` : '') });
+        steps.push({ kind: 'work', part, exerciseId: ex.id, mode: 'time', seconds: per, side, ...load, label: name(ex) + (side ? ` (${side})` : '') });
       }
       steps.push({ kind: 'transition', part, seconds: transition, label: 'Přechod' });
     }
@@ -207,10 +220,17 @@ function timedPart(
 }
 
 // --- hlavní blok -------------------------------------------------------------
-interface MainItem { ex: Exercise; seconds: number; reps?: number; mode: 'time' | 'reps'; load?: string; }
+interface MainItem { ex: Exercise; seconds: number; reps?: number; mode: 'time' | 'reps'; load?: string; kg?: number; }
 
 function mainItem(ex: Exercise, d: Dosing, input: GeneratorInput, target: number): MainItem {
   const prog = 1 + 0.1 * input.progression;
+  // S činkami vždy na opakování, aby šla progrese opakování → váha ve všech fázích.
+  if (usesDumbbell(ex, input.equipment)) {
+    const cur = currentLoad(ex, input);
+    const reps = Math.max(5, Math.round(cur.reps! * (input.deload ? 0.8 : 1)));
+    const tempo = d.useReps ? Math.max(d.tempo, ex.secPerRep ?? 3) : ex.secPerRep;
+    return { ex, mode: 'reps', reps, seconds: repSeconds(ex, reps, tempo), kg: cur.kg, load: loadText(ex.dumbbell!, cur.kg) };
+  }
   const load = loadFor(ex, input.equipment, target);
   if (d.useReps && ex.mode === 'reps' && ex.dose.reps) {
     const reps = Math.max(5, Math.round(ex.dose.reps * input.weekLoad * prog));
@@ -242,7 +262,7 @@ function mainBlock(budgetSec: number, items: MainItem[], d: Dosing): Step[] {
       sides.forEach((side, si) => {
         steps.push({
           kind: 'work', part: 'main', exerciseId: it.ex.id, mode: it.mode, seconds: it.seconds,
-          reps: it.reps, side, round: r, rounds: totalRounds, load: it.load,
+          reps: it.reps, side, round: r, rounds: totalRounds, load: it.load, kg: it.kg,
           label: name(it.ex) + (side ? ` (${side})` : '') + (it.reps ? ` – ${it.reps}×` : ''),
         });
         if (si === 0 && sides.length === 2) steps.push({ kind: 'transition', part: 'main', seconds: 5, label: 'Druhá strana' });
@@ -294,7 +314,7 @@ export function generateWorkout(lib: Exercise[], input: GeneratorInput): Workout
   // Zahřátí: nejdřív obecné (tep), pak dynamická mobilita.
   const general = picker.take(['jumping_jacks', 'swim_arm_swings', 'arm_circles']);
   const warm = timedPart('warmup', wSec, Array(8).fill('warmup'), picker, 35, 5, 2, general);
-  const act = timedPart('activation', aSec, Array(4).fill('activation'), picker, 40, 10, Math.max(2, Math.ceil(target - 1)));
+  const act = timedPart('activation', aSec, Array(4).fill('activation'), picker, 40, 10, Math.max(2, Math.ceil(target - 1)), undefined, undefined, input);
 
   let main: Step[];
   let format = d.format;
@@ -319,8 +339,9 @@ export function generateWorkout(lib: Exercise[], input: GeneratorInput): Workout
     // použije se náhrada s podobnou funkcí, aby trénink zůstal vyvážený a plnohodnotný.
     for (let i = 0; chosen.length < count && i < slots.length * 3; i++) {
       const slot = slots[i % slots.length];
-      let ex = picker.pick(slot, { preferSwim });
-      for (const alt of FALLBACK[slot] ?? []) { if (ex) break; ex = picker.pick(alt, { preferSwim }); }
+      const preferDumbbell = chosen.filter(e => usesDumbbell(e, input.equipment)).length < dumbbellQuota(input.durationMin);
+      let ex = picker.pick(slot, { preferSwim, preferDumbbell });
+      for (const alt of FALLBACK[slot] ?? []) { if (ex) break; ex = picker.pick(alt, { preferSwim, preferDumbbell }); }
       if (ex) chosen.push(ex);
     }
     const items = chosen.map(ex => mainItem(ex, d, input, target));

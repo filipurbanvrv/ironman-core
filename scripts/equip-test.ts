@@ -4,7 +4,7 @@ import { generateWorkout, isAvailable } from '../src/engine/generator';
 import type { Exercise } from '../src/engine/types';
 const lib: Exercise[] = JSON.parse(readFileSync('src/data/exercises.json', 'utf8')).exercises;
 const byId = new Map(lib.map(e => [e.id, e]));
-const SETS: Record<string, string[]> = { 'jen podložka': [], 'guma': ['band'], 'činky 1 kg': ['db_light'], 'závaží 0,5 kg': ['wrist_weight'], 'guma+činky+závaží': ['band', 'db_light', 'wrist_weight'], 'vše': ['band', 'db_light', 'wrist_weight', 'ball', 'trx', 'bar'] };
+const SETS: Record<string, string[]> = { 'jen podložka': [], 'guma': ['band'], 'činky': ['db_light'], 'závaží 0,5 kg': ['wrist_weight'], 'guma+činky+závaží': ['band', 'db_light', 'wrist_weight'], 'vše': ['band', 'db_light', 'wrist_weight', 'ball', 'trx', 'bar'] };
 const MAIN_COUNT: Record<number, number> = { 15: 4, 20: 4, 25: 5, 30: 6, 45: 8, 60: 10 };
 let bad = 0;
 const stats = { n: 0, legs: 0, swim: 0, withLegs: 0 };

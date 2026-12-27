@@ -7,6 +7,18 @@ export type Category =
   | 'core_posterior' | 'arms' | 'stretch';
 export type SessionPart = 'warmup' | 'activation' | 'main' | 'cooldown' | 'test';
 
+export interface DumbbellSpec {
+  start: Record<Level, number>;  // výchozí váha jedné činky (kg)
+  min: number;                   // 0 = jde i bez činky
+  max: number;                   // nad tuto váhu appka sama nepřidává
+  hands: 1 | 2;                  // kolik činek najednou
+  reps?: [number, number];       // rozsah opakování; chybí = cvik na čas
+}
+
+// Uložený stav zátěže jednoho cviku.
+export interface LoadState { kg: number; reps?: number; easy?: number }
+export type LoadRating = 'easy' | 'ok' | 'hard';
+
 export interface Exercise {
   id: string;
   name: { cs: string; en: string };
@@ -17,6 +29,7 @@ export interface Exercise {
   difficulty: number;            // 1–5
   equipment: string[][];         // alternativy; [[]] = bez vybavení
   optionalLoad?: string[];
+  dumbbell?: DumbbellSpec;       // cvik jde dělat s jednoručkami s volitelnou váhou
   mode: 'time' | 'reps';
   dose: { seconds?: number; reps?: number; sets: number };
   secPerRep?: number;
@@ -47,7 +60,9 @@ export interface GeneratorInput {
   progression: number;           // −2 … +3, adaptace podle RPE
   weekLoad: number;              // 1.0 … ~1.16, růst objemu v mezocyklu
   seed: number;
-  avoidIds?: string[];           // cviky z minulého tréninku (rotace)
+  recentIds?: string[][];        // cviky hlavního bloku posledních tréninků, nejnovější první (rotace)
+  loads?: Record<string, LoadState>; // naučené váhy činek podle id cviku
+  maxKg?: number;                // nejtěžší činka, kterou uživatel má (výchozí 4)
   test?: boolean;                // testovací trénink
   afterHardLegs?: boolean;       // den po náročném kole/běhu: bez zátěže nohou, víc protažení
 }
@@ -63,6 +78,7 @@ export interface Step {
   round?: number;
   rounds?: number;
   load?: string;                 // doporučená zátěž (např. "0,5 kg na zápěstí")
+  kg?: number;                   // váha jedné činky; vyplněno jen u cviků s jednoručkami
   label: string;
 }
 

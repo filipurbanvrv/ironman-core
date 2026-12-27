@@ -104,6 +104,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #subtitle{flex:none;margin:0;max-width:520px;font-size:15px;color:var(--ink);background:rgba(255,255,255,.07);border-radius:10px;padding:6px 12px}
 #subtitle::before{content:"🔊 ";}
 #nextUp{flex:none;background:var(--card);border-radius:14px;padding:6px 14px;font-size:17px}
+.loadrow{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:600}
+.loadrow button{background:var(--card);min-height:44px;min-width:48px;padding:0 12px;font-size:15px;font-weight:600}
+.loadrow .step{font-size:24px;line-height:1}
+.loadrow #loadTxt{min-width:150px}
+#rateRow{flex-wrap:wrap;font-size:15px}#rateRow>span{flex-basis:100%}
+.lr[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)}
+.dbr{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}.dbr small{color:var(--mute)}
+.dbr .seg{margin-top:6px}.dbr .seg button{background:var(--card)}
 #doneBtn{flex:none;background:var(--acc);font-size:22px;font-family:"Barlow Condensed";min-height:56px;padding:0 40px}
 @media (max-height:780px){#exTips{display:none}}
 @media (max-height:600px){.media{display:none}.ring{width:min(36vw,30vh)}}
@@ -137,10 +145,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     </div>
     <h2 id="exName">–</h2>
     <div id="exMeta"></div>
+    <div id="loadRow" class="loadrow hidden"><button class="step" id="kgDown" aria-label="Lehčí činka">−</button><span id="loadTxt"></span><button class="step" id="kgUp" aria-label="Těžší činka">+</button></div>
     <ul id="exTips"></ul>
     <p id="subtitle" class="hidden" aria-live="polite"></p>
     <button id="doneBtn" class="hidden">Hotovo</button>
     <div id="nextUp" class="hidden"></div>
+    <div id="rateRow" class="loadrow hidden"><span id="rateTxt"></span><button class="lr" data-r="easy">Lehké</button><button class="lr" data-r="ok">Akorát</button><button class="lr" data-r="hard">Těžké</button></div>
   </div>
   <div class="seek" id="seek" role="slider" tabindex="0" aria-label="Posun v tréninku" aria-valuemin="0">
     <div class="strack"><div class="pbar" id="pbar"></div><div class="sthumb" id="sthumb"></div></div>
@@ -174,6 +184,7 @@ label{display:block;margin:14px 0 6px;font-weight:600}
   <div class="rpe" id="rpeBtns"></div>
   <label>Bolest během cvičení?</label>
   <div class="yn" id="painBtns"><button data-v="0" aria-pressed="true">Ne</button><button data-v="1">Ano</button></div>
+  <div id="dbBox" class="hidden"></div>
   <label for="note">Poznámka</label>
   <textarea id="note" rows="2" placeholder="Např. pravé rameno v pohodě"></textarea>
   <div id="testBox" class="hidden"></div>
@@ -227,6 +238,8 @@ label{display:block;margin:14px 0 6px;font-weight:600}
     <select id="spw"><option>2</option><option>3</option><option>4</option></select>
     <label>Vybavení (podložka vždy)</label>
     <div id="equipBox"></div>
+    <label for="dbMax" style="font-weight:400;margin:6px 0">Nejtěžší jednoručka, kterou máš</label>
+    <select id="dbMax"></select>
     <label>Omezení</label>
     <div><label style="font-weight:400;margin:6px 0"><input type="checkbox" id="c_shoulder" style="width:auto"> Citlivé rameno (bez cviků nad hlavou)</label>
     <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="c_lumbar" style="width:auto"> Citlivá bedra (bez opakované flexe)</label>
@@ -246,6 +259,14 @@ label{display:block;margin:14px 0 6px;font-weight:600}
     <label for="viewSel">Ukázka cviku</label>
     <select id="viewSel"><option value="video">3D video</option><option value="schema">Schéma svalů (kreslené)</option></select>
     <div id="offBox" class="hidden"><label>Offline</label><button type="button" id="offBtn" style="background:var(--card);padding:0 16px">Stáhnout videa a hlas do telefonu</button><p class="mute" id="offMsg" style="font-size:14px;margin:6px 0 0">Přibližně 10 MB, stačí jednou.</p></div>
+    <label>Záloha dat</label>
+    <p class="mute" style="font-size:14px;margin:0 0 6px">Historie, váhy, plán i odkazy jsou jen v tomto prohlížeči. Zálohu si ulož jinam, třeba do e-mailu nebo na disk.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="bkSave" style="background:var(--card);padding:0 14px">Stáhnout zálohu</button><button type="button" id="bkCopy" style="background:var(--card);padding:0 14px">Kopírovat zálohu</button></div>
+    <label for="bkFile" style="font-weight:400;margin:12px 0 6px">Obnovit ze souboru</label>
+    <input type="file" id="bkFile" accept=".json,application/json">
+    <textarea id="bkText" rows="2" aria-label="Text zálohy" placeholder="Nebo sem vlož zkopírovanou zálohu" style="margin-top:8px"></textarea>
+    <button type="button" id="bkRestore" style="background:var(--card);padding:0 14px;margin-top:8px">Obnovit zálohu</button>
+    <p class="mute" id="bkMsg" role="status" style="font-size:14px;margin:6px 0 0"></p>
     <label>Videa cviků z YouTube</label>
     <p class="mute" style="font-size:14px;margin:0 0 6px">Odkazy se ukládají v tomto zařízení. Seznam můžeš zkopírovat a poslat kolegům, kteří si ho tady vloží.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="ytCopy" style="background:var(--card);padding:0 14px">Kopírovat seznam</button><button type="button" id="ytImport" style="background:var(--card);padding:0 14px">Načíst vložený seznam</button></div>

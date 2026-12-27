@@ -6,7 +6,7 @@ const DURS = [15, 20, 25, 30, 45, 60];
 const PART = { warmup: 'Zahřátí', activation: 'Aktivace', main: 'Hlavní blok', test: 'Testy', cooldown: 'Zklidnění' };
 const PHASE = { base: 'Base', build: 'Build', peak: 'Peak', taper: 'Ladění', recovery: 'Regenerace' };
 const PHASE_C = { base: '#3fb6ff', build: '#ff7a45', peak: '#ff5a3c', taper: '#ffc145', recovery: '#6fd39a' };
-const EQUIP = { band: 'Odporová guma', db_light: 'Jednoručky 1 kg', wrist_weight: 'Závaží 0,5 kg', ball: 'Švýcarský míč', trx: 'TRX', bar: 'Hrazda' };
+const EQUIP = { band: 'Odporová guma', db_light: 'Jednoručky (0,5–4 kg)', wrist_weight: 'Závaží 0,5 kg', ball: 'Švýcarský míč', trx: 'TRX', bar: 'Hrazda' };
 const DOW = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'];
 
 // ---------- úložiště (jen tento prohlížeč) ----------
@@ -22,11 +22,12 @@ const hash = s => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >
 
 let settings = Object.assign({
   raceDate: '2027-06-13', level: 'advanced', sessionsPerWeek: 3,
-  equipment: ['band', 'db_light', 'wrist_weight'], contraTags: [],
+  equipment: ['band', 'db_light', 'wrist_weight'], contraTags: [], dbMax: 4,
   voice: true, beep: true, explain: true, video: true, music: true, musicVol: 0.6, planStart: localISO(), progression: 0,
 }, store.get('settings', {}));
 if (!store.get('settings', null)) store.set('settings', settings);   // pevný začátek plánu
-let logs = store.get('logs', []);           // {date, durationMin, rpe, pain, note, sec}
+let logs = store.get('logs', []);           // {date, durationMin, rpe, pain, note, sec, db}
+let loads = store.get('loads', {});         // naučené váhy činek: {id cviku: {kg, reps, easy}}
 let lib = [], byId = new Map(), plan = [], dur = null;
 
 const profile = () => ({ raceDate: settings.raceDate, level: settings.level, equipment: settings.equipment, sessionsPerWeek: +settings.sessionsPerWeek, contraTags: settings.contraTags });
@@ -121,14 +122,13 @@ function makeWorkout() {
   const n = nextSession();
   const w = n?.w || currentWeek();
   const s = n?.s;
-  const key = [dur, s?.date, easyToday(), settings.progression, JSON.stringify(settings.equipment), JSON.stringify(settings.contraTags), settings.level, logs.length].join('|');
+  const key = [dur, s?.date, easyToday(), settings.progression, JSON.stringify(settings.equipment), JSON.stringify(settings.contraTags), settings.level, logs.length, settings.dbMax, JSON.stringify(loads)].join('|');
   if (workoutCache?.key === key) return workoutCache.wo;
-  const last = logs.at(-1);
   const wo = Engine.generateWorkout(lib, {
     durationMin: dur, phase: s?.phase || w?.phase || 'base', deload: !!s?.deload, level: settings.level,
     equipment: settings.equipment, contraTags: settings.contraTags, progression: settings.progression,
     weekLoad: w?.weekLoad || 1, seed: hash((s?.date || today()) + dur + logs.length),
-    avoidIds: last?.mainIds || [], test: !!s && s.date === today() && isTest(s) && !easyToday(), afterHardLegs: easyToday(),
+    recentIds: logs.slice(-4).reverse().map(l => l.mainIds || []), loads, maxKg: settings.dbMax, test: !!s && s.date === today() && isTest(s) && !easyToday(), afterHardLegs: easyToday(),
   });
   workoutCache = { key, wo };
   return wo;
@@ -305,7 +305,7 @@ $('ytChip').addEventListener('click', () => { if (P.figId) openYt(P.figId); });
 const P = { active: false, wo: null, i: 0, endsAt: 0, left: 0, paused: false, timer: null, spoken: {}, halfSaid: false, startedAt: 0, elapsedWork: 0 };
 
 function startWorkout() {
-  P.wo = makeWorkout(); P.i = -1; P.active = true; P.paused = false; P.halfSaid = false; P.startedAt = Date.now(); P.seen = new Set(); P.tests = {};
+  P.wo = makeWorkout(); P.i = -1; P.active = true; P.paused = false; P.halfSaid = false; P.startedAt = Date.now(); P.seen = new Set(); P.tests = {}; P.did = new Set(); P.rates = {};
   $('player').classList.remove('hidden');
   const parts = ['warmup', 'activation', 'main', 'test', 'cooldown'].filter(p => P.wo.parts[p] > 0);
   $('pbar').innerHTML = parts.map(p => `<span style="flex:${P.wo.parts[p]};color:var(--${p})" data-p="${p}"><i></i></span>`).join('');
@@ -346,6 +346,7 @@ function go(i) {
   const total = P.wo.totalSec, done = P.wo.steps.slice(0, P.i).reduce((a, s) => a + s.seconds, 0);
   if (!P.halfSaid && done >= total / 2) { P.halfSaid = true; setTimeout(() => say([T('polovina', 'Polovina tréninku.')], true), 1500); }
 }
+const markDone = st => { if (st.kind === 'work') P.did.add(st.exerciseId); };
 function upcomingWork(from) { return P.wo.steps.slice(from).find(s => s.kind === 'work'); }
 
 function tick() {
@@ -357,7 +358,7 @@ function tick() {
     const s = Math.ceil(P.left);
     if (st.kind === 'work' && st.seconds >= 25 && s === 10 && !P.spoken[10]) { P.spoken[10] = 1; say([T('deset', 'Ještě 10 sekund.')], true); }
     if (s <= 3 && s >= 1 && !P.spoken['b' + s]) { P.spoken['b' + s] = 1; beep(s === 1 ? 990 : 740, 110); }
-    if (P.left <= 0) return go(P.i + 1);
+    if (P.left <= 0) { markDone(st); return go(P.i + 1); }
   }
   render(false);
 }
@@ -398,15 +399,68 @@ function render(full) {
   const meta = [];
   if (work && st.side) meta.push(st.side === 'L' ? 'levá strana' : 'pravá strana');
   if (work && st.rounds) meta.push(`kolo ${st.round}/${st.rounds}`);
-  if (work && st.load) meta.push(st.load);
+  if (work && st.load && st.kg === undefined) meta.push(st.load);
   $('exMeta').textContent = meta.join(' · ');
+  renderLoad();
   $('exTips').innerHTML = work && ex ? ex.technique.map(t => `<li>• ${esc(t)}</li>`).join('') : '';
   $('doneBtn').classList.toggle('hidden', !(work && (st.mode === 'reps' || st.mode === 'max')));
   const nxt = upcomingWork(P.i + 1);
   $('nextUp').classList.toggle('hidden', work || !nxt);
-  if (!work && nxt) { const n = byId.get(nxt.exerciseId); $('nextUp').textContent = `Další: ${nxt.mode === 'max' ? nxt.label.replace('TEST: ', '') : n.name.cs}${nxt.side ? ' (' + nxt.side + ')' : ''}${nxt.reps ? ' – ' + nxt.reps + '×' : nxt.mode === 'time' ? ' – ' + nxt.seconds + ' s' : ''}`; }
+  if (!work && nxt) { const n = byId.get(nxt.exerciseId); $('nextUp').textContent = `Další: ${nxt.mode === 'max' ? nxt.label.replace('TEST: ', '') : n.name.cs}${nxt.side ? ' (' + nxt.side + ')' : ''}${nxt.reps ? ' – ' + nxt.reps + '×' : nxt.mode === 'time' ? ' – ' + nxt.seconds + ' s' : ''}${nxt.kg !== undefined ? ' · ' + nxt.load : ''}`; }
   $('addBtn').disabled = work; $('addBtn').style.opacity = work ? .4 : 1;
 }
+
+// ---------- činky: váha a hodnocení ----------
+const RATE = { easy: 'Lehké', ok: 'Akorát', hard: 'Těžké' };
+const kgTxt = kg => String(kg).replace('.', ',') + ' kg';
+const doseTxt = l => (l.kg > 0 ? kgTxt(l.kg) : 'bez činky') + (l.reps ? ` × ${l.reps}` : '');
+function renderLoad() {
+  const st = P.wo.steps[P.i], work = st.kind === 'work';
+  $('loadRow').classList.toggle('hidden', !(work && st.kg !== undefined));
+  if (work && st.kg !== undefined) {
+    $('loadTxt').textContent = st.load;
+    $('kgDown').disabled = st.kg <= byId.get(st.exerciseId).dumbbell.min; $('kgUp').disabled = st.kg >= settings.dbMax;
+    for (const b of [$('kgDown'), $('kgUp')]) b.style.opacity = b.disabled ? .35 : 1;
+  }
+  // v pauze po cviku s činkami se zeptej, jaká byla váha
+  const prev = work ? null : P.wo.steps.slice(0, P.i).findLast(s => s.kind === 'work');
+  const nxt = upcomingWork(P.i + 1), other = prev && !(nxt?.exerciseId === prev.exerciseId && nxt.side === 'P');
+  const ask = !!prev && prev.kg !== undefined && other && P.did.has(prev.exerciseId);
+  $('rateRow').classList.toggle('hidden', !ask);
+  if (ask) {
+    $('rateRow').dataset.ex = prev.exerciseId;
+    $('rateTxt').textContent = `${byId.get(prev.exerciseId).name.cs}, ${prev.kg > 0 ? kgTxt(prev.kg) : 'bez činky'}:`;
+    for (const b of $('rateRow').querySelectorAll('button')) b.setAttribute('aria-pressed', String(P.rates[prev.exerciseId] === b.dataset.r));
+  }
+}
+function changeKg(d) {
+  const st = P.active && P.wo.steps[P.i]; if (!st || st.kg === undefined) return;
+  const spec = byId.get(st.exerciseId).dumbbell, kg = Math.max(spec.min, Math.min(settings.dbMax, st.kg + d));
+  for (const s of P.wo.steps) if (s.exerciseId === st.exerciseId) { s.kg = kg; s.load = Engine.loadText(spec, kg); }
+  renderLoad();
+}
+$('kgDown').addEventListener('click', () => changeKg(-Engine.KG_STEP));
+$('kgUp').addEventListener('click', () => changeKg(Engine.KG_STEP));
+$('rateRow').addEventListener('click', e => { const b = e.target.closest('button'); if (b && P.active) { P.rates[$('rateRow').dataset.ex] = b.dataset.r; buzz(30); renderLoad(); } });
+
+// Odcvičené cviky s činkami; opakování jsou z uložené progrese, ne zkrácená odlehčovacím týdnem.
+function dbDone() {
+  const out = new Map();
+  for (const s of P.wo.steps) if (s.kg !== undefined && P.did.has(s.exerciseId) && !out.has(s.exerciseId)) {
+    const spec = byId.get(s.exerciseId).dumbbell, saved = loads[s.exerciseId];
+    out.set(s.exerciseId, { id: s.exerciseId, kg: s.kg, reps: s.reps, cur: { kg: s.kg, reps: spec.reps && (saved?.reps ?? spec.reps[0]), easy: saved?.kg === s.kg ? saved.easy : 0 } });
+  }
+  return [...out.values()];
+}
+const nextLoad = d => Engine.adjustLoad(byId.get(d.id).dumbbell, d.cur, P.rates[d.id],
+  { pain: !!rate.pain, hold: P.wo.deload || ['taper', 'recovery'].includes(P.wo.phase) || rate.rpe >= 9, maxKg: settings.dbMax });
+function renderDb() {
+  const list = P.result.db;
+  $('dbBox').classList.toggle('hidden', !list.length);
+  $('dbBox').innerHTML = '<label>Jaké byly činky?</label>' + list.map(d => `<div class="dbr" data-ex="${esc(d.id)}"><b>${esc(byId.get(d.id).name.cs)}</b> · ${doseTxt(d)}<br><small>příště ${doseTxt(nextLoad(d))}</small><div class="seg">${Object.entries(RATE).map(([k, v]) => `<button class="lr" data-r="${k}" aria-pressed="${P.rates[d.id] === k}">${v}</button>`).join('')}</div></div>`).join('')
+    + '<p class="mute" style="font-size:14px;margin:6px 0 0">Bez hodnocení zůstane váha stejná. Při bolesti se u těchto cviků ubere.</p>';
+}
+$('dbBox').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { P.rates[b.closest('.dbr').dataset.ex] = b.dataset.r; renderDb(); } });
 
 // ---------- posuvník celého tréninku ----------
 const elapsedSec = () => P.wo.steps.slice(0, Math.max(0, P.i)).reduce((a, s) => a + s.seconds, 0) + (P.i >= 0 ? Math.min(P.wo.steps[P.i].seconds, Math.max(0, P.wo.steps[P.i].seconds - Math.max(0, P.left))) : 0);
@@ -471,14 +525,14 @@ function finish(early) {
   try { wakeLock?.release(); } catch {} wakeLock = null;
   $('player').classList.add('hidden');
   const sec = Math.round((Date.now() - P.startedAt) / 1000);
-  P.result = { sec, mainIds: [...new Set(P.wo.steps.filter(s => s.part === 'main' && s.exerciseId).map(s => s.exerciseId))], durationMin: P.wo.durationMin, completed: P.i + 1, early: !!early };
+  P.result = { sec, mainIds: [...new Set(P.wo.steps.filter(s => s.part === 'main' && s.exerciseId).map(s => s.exerciseId))], durationMin: P.wo.durationMin, completed: P.i + 1, early: !!early, db: dbDone() };
   if (!early) { say([T('hotovo', 'Hotovo. Skvělá práce!')]); beep(1318, 300); }
   $('rateSum').textContent = `${mmss(sec)} min · ${P.i + 1} z ${P.wo.steps.length} kroků${early ? ' (ukončeno dříve)' : ''}`;
   rate.rpe = 7; rate.pain = 0; $('note').value = '';
   const isTest = P.wo.parts.test > 0;
   $('testBox').classList.toggle('hidden', !isTest);
   if (isTest) $('testBox').innerHTML = '<label>Výsledky testů (uprav podle skutečnosti)</label>' + TEST_DEF.map(([k, n, u]) => `<div class="tr"><span>${n}</span><input type="number" min="0" max="999" inputmode="numeric" id="t_${k}" value="${k === 'pushup' ? '' : P.tests[k] ?? ''}" placeholder="${u}"><span class="mute">${u}</span></div>`).join('');
-  renderRate(); $('rate').classList.remove('hidden');
+  renderRate(); renderDb(); $('rate').classList.remove('hidden');
 }
 
 // ---------- hodnocení ----------
@@ -488,12 +542,15 @@ function renderRate() {
   $('rpeBtns').innerHTML = Array.from({ length: 10 }, (_, i) => `<button data-r="${i + 1}" aria-pressed="${rate.rpe === i + 1}">${i + 1}</button>`).join('');
   for (const b of $('painBtns').children) b.setAttribute('aria-pressed', String(+b.dataset.v === rate.pain));
 }
-$('rpeBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { rate.rpe = +b.dataset.r; renderRate(); } });
-$('painBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { rate.pain = +b.dataset.v; renderRate(); } });
+$('rpeBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { rate.rpe = +b.dataset.r; renderRate(); renderDb(); } });
+$('painBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { rate.pain = +b.dataset.v; renderRate(); renderDb(); } });
 $('saveRate').addEventListener('click', () => {
   const prev = logs.at(-1);
   const entry = { date: today(), savedAt: new Date().toISOString(), rpe: rate.rpe, pain: !!rate.pain, note: $('note').value.trim(), ...P.result };
   if (P.wo.parts.test > 0) { const r = {}; for (const [k] of TEST_DEF) { const v = +$('t_' + k).value; if (v > 0) r[k] = v; } if (Object.keys(r).length) entry.tests = r; }
+  for (const d of P.result.db) loads[d.id] = nextLoad(d);
+  store.set('loads', loads);
+  entry.db = P.result.db.map(({ id, kg, reps }) => ({ id, kg, reps, rate: P.rates[id] }));
   logs.push(entry); store.set('logs', logs);
   settings.progression = Engine.adjustProgression(settings.progression, entry, prev);
   store.set('settings', settings);
@@ -576,6 +633,7 @@ $('toLib').addEventListener('click', () => { renderLib(); $('lib').classList.rem
 function fillSettings() {
   $('raceDate').value = settings.raceDate; $('level').value = settings.level; $('spw').value = String(settings.sessionsPerWeek);
   $('equipBox').innerHTML = Object.entries(EQUIP).map(([k, v]) => `<label style="font-weight:400;margin:6px 0"><input type="checkbox" id="eq_${k}" data-k="${k}" style="width:auto" ${settings.equipment.includes(k) ? 'checked' : ''}> ${v}</label>`).join('');
+  $('dbMax').innerHTML = Array.from({ length: 8 }, (_, i) => (i + 1) / 2).map(k => `<option value="${k}" ${k === settings.dbMax ? 'selected' : ''}>${kgTxt(k)}</option>`).join('');
   $('c_shoulder').checked = settings.contraTags.includes('shoulder_overhead');
   $('c_lumbar').checked = settings.contraTags.includes('lumbar_flexion');
   $('c_impact').checked = settings.contraTags.includes('impact');
@@ -596,6 +654,77 @@ $('ytImport').addEventListener('click', () => {
     store.set('yt', ytMap); $('ytShareMsg').textContent = `Načteno ${n} odkazů na videa.`;
   } catch { $('ytShareMsg').textContent = 'Vložený text není platný seznam videí.'; }
 });
+// ---------- záloha a obnova ----------
+const BK_KEYS = ['settings', 'logs', 'loads', 'yt'];
+const backupText = () => JSON.stringify({ app: 'ironman-core', version: 1, exported: new Date().toISOString(), data: { settings, logs, loads, yt: ytMap } });
+const isDate = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && !isNaN(utc(v));
+const num = (v, lo, hi, d) => (typeof v === 'number' && isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const oneOf = (v, list, d) => (list.includes(v) ? v : d);
+const arr = v => (Array.isArray(v) ? v : []);
+// Záloha může být poškozená nebo cizí: převezmou se jen známé položky ve správném tvaru.
+function parseBackup(text) {
+  const o = JSON.parse(text);
+  if (!isObj(o) || o.app !== 'ironman-core' || !isObj(o.data) || !isObj(o.data.settings) || !Array.isArray(o.data.logs)) throw new Error('format');
+  const s = o.data.settings, kg = v => Math.round(num(v, 0, 4, 0) * 2) / 2, reps = v => (typeof v === 'number' ? Math.round(num(v, 1, 40, 10)) : undefined);
+  const known = id => byId.has(id), dbEx = id => !!byId.get(id)?.dumbbell;
+  const set = { ...settings };
+  for (const k of ['voice', 'beep', 'explain', 'video', 'music']) if (typeof s[k] === 'boolean') set[k] = s[k];
+  if (isDate(s.raceDate)) set.raceDate = s.raceDate;
+  if (isDate(s.planStart)) set.planStart = s.planStart;
+  set.easyDate = isDate(s.easyDate) ? s.easyDate : null;
+  set.level = oneOf(s.level, ['beginner', 'advanced', 'expert'], set.level);
+  set.sessionsPerWeek = oneOf(s.sessionsPerWeek, [2, 3, 4], set.sessionsPerWeek);
+  set.voiceMode = oneOf(s.voiceMode, ['auto', 'clips', 'device'], 'auto'); set.view = oneOf(s.view, ['video', 'schema'], 'video');
+  set.musicVol = num(s.musicVol, 0, 1, .6); set.progression = Math.round(num(s.progression, -2, 3, 0)); set.dbMax = Math.max(.5, kg(s.dbMax ?? 4));
+  if (Array.isArray(s.equipment)) set.equipment = s.equipment.filter(k => Object.hasOwn(EQUIP, k));
+  if (Array.isArray(s.contraTags)) set.contraTags = s.contraTags.filter(k => ['shoulder_overhead', 'lumbar_flexion', 'impact'].includes(k));
+  set.moves = arr(s.moves).filter(m => isDate(m?.date) && ['move', 'skip'].includes(m.act)).map(m => ({ date: m.date, act: m.act }));
+  const lg = o.data.logs.filter(l => isObj(l) && isDate(l.date)).map(l => {
+    const e = { date: l.date, savedAt: String(l.savedAt || ''), rpe: num(l.rpe, 1, 10, 7), pain: !!l.pain, note: String(l.note || ''), sec: num(l.sec, 0, 86400, 0), mainIds: arr(l.mainIds).filter(known), durationMin: num(l.durationMin, 0, 600, 0), completed: num(l.completed, 0, 9999, 0), early: !!l.early };
+    if (isObj(l.tests)) e.tests = Object.fromEntries(TEST_DEF.map(([k]) => [k, num(l.tests[k], 0, 999, 0)]).filter(x => x[1] > 0));
+    e.db = arr(l.db).filter(d => dbEx(d?.id)).map(d => ({ id: d.id, kg: kg(d.kg), reps: reps(d.reps), rate: oneOf(d.rate, Object.keys(RATE), undefined) }));
+    return e;
+  });
+  const ld = Object.fromEntries(Object.entries(isObj(o.data.loads) ? o.data.loads : {}).filter(([id, v]) => dbEx(id) && isObj(v)).map(([id, v]) => [id, { kg: kg(v.kg), reps: reps(v.reps), easy: num(v.easy, 0, 2, 0) }]));
+  const yt = {};
+  for (const [id, v] of Object.entries(isObj(o.data.yt) ? o.data.yt : {})) { const p = parseYt(v?.url); if (p && known(id)) yt[id] = p; }
+  return { settings: set, logs: lg, loads: ld, yt };
+}
+if (!CAN_EMBED) $('bkSave').classList.add('hidden');       // v náhledu v Claude stahování nefunguje
+$('bkSave').addEventListener('click', () => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([backupText()], { type: 'application/json' }));
+  a.download = `ironman-core-zaloha-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  $('bkMsg').textContent = `Záloha připravena ke stažení (tréninků: ${logs.length}).`;
+});
+$('bkCopy').addEventListener('click', async () => {
+  const t = backupText();
+  try { await navigator.clipboard.writeText(t); $('bkMsg').textContent = `Zkopírováno (tréninků: ${logs.length}). Vlož si zálohu třeba do e-mailu.`; }
+  catch { $('bkText').value = t; $('bkMsg').textContent = 'Záloha je v poli výše, zkopíruj ji ručně.'; }
+});
+let bkArm = null;                                          // text zálohy čekající na potvrzení
+const disarm = () => { bkArm = null; $('bkRestore').textContent = 'Obnovit zálohu'; };
+$('bkText').addEventListener('input', disarm);
+$('bkFile').addEventListener('change', async e => { disarm(); const f = e.target.files[0]; if (f) { $('bkText').value = await f.text(); $('bkMsg').textContent = 'Soubor načten, pokračuj tlačítkem Obnovit zálohu.'; } });
+$('bkRestore').addEventListener('click', () => {
+  const text = $('bkText').value.trim(); let b;
+  try { b = parseBackup(text); } catch { disarm(); $('bkMsg').textContent = 'Tohle není platná záloha. Nic se nezměnilo.'; return; }
+  if (bkArm !== text) {
+    bkArm = text; $('bkRestore').textContent = 'Opravdu přepsat';
+    $('bkMsg').textContent = `V záloze je tréninků: ${b.logs.length}. Nahradí současná data (tréninků: ${logs.length}). Potvrď druhým klepnutím.`; return;
+  }
+  disarm();
+  const old = BK_KEYS.map(k => localStorage.getItem('imc_' + k));
+  try { BK_KEYS.forEach(k => localStorage.setItem('imc_' + k, JSON.stringify(b[k]))); }
+  catch {                                                  // plné úložiště: vrať původní data
+    BK_KEYS.forEach((k, i) => { try { if (old[i] === null) localStorage.removeItem('imc_' + k); else localStorage.setItem('imc_' + k, old[i]); } catch {} });
+    $('bkMsg').textContent = 'Zálohu se nepodařilo uložit. Původní data zůstala.'; return;
+  }
+  ({ settings, logs, loads } = b); ytMap = b.yt;
+  dur = null; workoutCache = null; rebuildPlan(); fillSettings(); renderHome();
+  $('bkText').value = ''; $('bkFile').value = '';
+  $('bkMsg').textContent = `Obnoveno, tréninků: ${logs.length}.`;
+});
 $('voiceMode').addEventListener('change', () => { settings.voiceMode = $('voiceMode').value; });
 $('voiceTest').addEventListener('click', () => {
   const was = settings.voice; settings.voice = true; pickVoice();
@@ -609,6 +738,7 @@ $('setForm').addEventListener('submit', e => {
   settings.raceDate = $('raceDate').value || settings.raceDate;
   settings.level = $('level').value; settings.sessionsPerWeek = +$('spw').value;
   settings.equipment = [...$('equipBox').querySelectorAll('input:checked')].map(i => i.dataset.k);
+  settings.dbMax = +$('dbMax').value || 4;
   settings.contraTags = [['c_shoulder', 'shoulder_overhead'], ['c_lumbar', 'lumbar_flexion'], ['c_impact', 'impact']].filter(([id]) => $(id).checked).map(([, t]) => t);
   settings.music = $('musicOn').checked; settings.musicVol = (+$('musicVol').value || 60) / 100;
   settings.voiceMode = $('voiceMode').value;
@@ -640,8 +770,8 @@ $('undoMove').addEventListener('click', () => {
 // ---------- pokrok ----------
 const csvCell = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
 function csv() {
-  const head = ['datum', 'delka_min', 'skutecny_cas_s', 'rpe', 'bolest', 'poznamka', ...TEST_DEF.map(t => 'test_' + t[0])];
-  return [head, ...logs.map(l => [l.date, l.durationMin, l.sec, l.rpe, l.pain ? 'ano' : 'ne', l.note, ...TEST_DEF.map(t => l.tests?.[t[0]] ?? '')])].map(r => r.map(csvCell).join(';')).join('\n');
+  const head = ['datum', 'delka_min', 'skutecny_cas_s', 'rpe', 'bolest', 'poznamka', 'cinky', ...TEST_DEF.map(t => 'test_' + t[0])];
+  return [head, ...logs.map(l => [l.date, l.durationMin, l.sec, l.rpe, l.pain ? 'ano' : 'ne', l.note, (l.db || []).map(d => `${byId.get(d.id)?.name.cs || d.id} ${doseTxt(d)}`).join(', '), ...TEST_DEF.map(t => l.tests?.[t[0]] ?? '')])].map(r => r.map(csvCell).join(';')).join('\n');
 }
 function spark(vals) {
   const mx = Math.max(...vals), mn = Math.min(0, ...vals), W = 120, H = 36;
@@ -655,9 +785,14 @@ function renderProgress() {
   const tl = logs.filter(l => l.tests);
   $('progBody').innerHTML = (logs.length ? `
     <h3 class="lib-cat">Minuty po týdnech</h3>${ws.map(([m, v]) => `<div class="pr"><span>${fmtD(m).slice(3)}</span><div><i style="width:${(v / mx * 100).toFixed(1)}%"></i></div><b>${Math.round(v)}</b></div>`).join('')}` : '<p class="mute">Zatím žádný trénink. Po prvním tréninku tady uvidíš objem po týdnech, výsledky testů a historii.</p>') + `
-    <h3 class="lib-cat">Testy</h3>${tl.length ? TEST_DEF.map(([k, n, u]) => { const v = tl.map(l => l.tests[k]).filter(Boolean); if (!v.length) return ''; const d = v.at(-1) - v[0]; return `<div class="ts"><span>${n}</span>${spark(v)}<b>${v.at(-1)} ${u}</b><small class="mute">${v.length > 1 ? (d >= 0 ? '+' : '−') + Math.abs(d) + ' od prvního testu' : 'první test'}</small></div>`; }).join('') : '<p class="mute">Testy jsou v plánu na začátku a pak v každém odlehčovacím týdnu. Výsledky se uloží po dokončení testovacího tréninku.</p>'}
+    <div id="dbProg"></div><h3 class="lib-cat">Testy</h3>${tl.length ? TEST_DEF.map(([k, n, u]) => { const v = tl.map(l => l.tests[k]).filter(Boolean); if (!v.length) return ''; const d = v.at(-1) - v[0]; return `<div class="ts"><span>${n}</span>${spark(v)}<b>${v.at(-1)} ${u}</b><small class="mute">${v.length > 1 ? (d >= 0 ? '+' : '−') + Math.abs(d) + ' od prvního testu' : 'první test'}</small></div>`; }).join('') : '<p class="mute">Testy jsou v plánu na začátku a pak v každém odlehčovacím týdnu. Výsledky se uloží po dokončení testovacího tréninku.</p>'}
     ${logs.length ? `<h3 class="lib-cat">Historie</h3>${[...logs].reverse().slice(0, 40).map(l => `<div class="hs"><b>${fmtD(l.date)}</b> ${mmss(l.sec || l.durationMin * 60)} · RPE ${+l.rpe}${l.pain ? ' · bolest' : ''}${l.tests ? ' · test' : ''}${l.note ? `<br><span class="mute">${esc(l.note)}</span>` : ''}</div>`).join('')}
     <div class="seg" style="margin-top:16px"><button id="csvCopy">Kopírovat CSV</button>${CAN_EMBED ? '<button id="csvSave">Stáhnout CSV</button>' : ''}</div><p class="mute" id="csvMsg"></p>` : ''}`;
+  const used = Object.keys(loads).filter(id => byId.get(id)?.dumbbell);
+  if (used.length) $('dbProg').innerHTML = '<h3 class="lib-cat">Činky</h3>' + used.map(id => {
+    const h = logs.flatMap(l => (l.db || []).filter(d => d.id === id).map(d => +d.kg)).slice(-20);
+    return `<div class="ts"><span>${esc(byId.get(id).name.cs)}</span>${h.length ? spark(h) : '<span></span>'}<b>${h.length ? kgTxt(h.at(-1)) : ''}</b><small class="mute">příště ${doseTxt(loads[id])}</small></div>`;
+  }).join('');
   $('csvCopy')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(csv()); $('csvMsg').textContent = 'Zkopírováno, vlož do Excelu.'; } catch { $('csvMsg').textContent = 'Kopírování prohlížeč nepovolil.'; } });
   $('csvSave')?.addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv()], { type: 'text/csv' })); a.download = 'ironman-core-historie.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
 }
@@ -670,6 +805,7 @@ $('skipBtn').addEventListener('click', () => { if (P.active) { P.paused = false;
 $('doneBtn').addEventListener('click', () => {
   if (!P.active) return;
   const st = P.wo.steps[P.i];
+  markDone(st);
   if (st.mode === 'max') P.tests[st.exerciseId + (st.side ? '_' + st.side : '')] = Math.max(1, Math.round(st.seconds - P.left));
   go(P.i + 1);
 });

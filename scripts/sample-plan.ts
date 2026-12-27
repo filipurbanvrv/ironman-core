@@ -23,16 +23,16 @@ const DOW = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'];
 const fmtDate = (s: string) => { const d = new Date(s + 'T00:00:00Z'); return `${DOW[d.getUTCDay()]} ${d.getUTCDate()}. ${d.getUTCMonth() + 1}.`; };
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-let avoid: string[] = [];
+let recent: string[][] = [];
 const detailed = plan.slice(0, 4).map(w => ({
   ...w,
   sessions: w.sessions.map(s => {
     const wo = generateWorkout(lib, {
       durationMin: s.durationMin, phase: s.phase, deload: s.deload, level: profile.level,
       equipment: profile.equipment, contraTags: profile.contraTags, progression: 0,
-      weekLoad: w.weekLoad, seed: seedOf(s.date), avoidIds: avoid, test: s.type === 'test',
+      weekLoad: w.weekLoad, seed: seedOf(s.date), recentIds: recent, test: s.type === 'test',
     });
-    avoid = wo.steps.filter(x => x.part === 'main' && x.exerciseId).map(x => x.exerciseId!);
+    recent = [[...new Set(wo.steps.filter(x => x.part === 'main' && x.exerciseId).map(x => x.exerciseId!))], ...recent].slice(0, 4);
     return { ...s, workout: wo };
   }),
 }));
@@ -43,7 +43,7 @@ writeFileSync('out/plan-4-tydny.json', JSON.stringify({ profile, weeks: detailed
 // ---- Markdown ----
 const md: string[] = [];
 md.push('# Ironman core & paže – ukázkový plán', '');
-md.push(`Závod: **13. 6. 2027** · úroveň: pokročilý · 3× týdně (Po/St/Pá) · vybavení: podložka, guma, jednoručky 1 kg, závaží 0,5 kg`, '');
+md.push(`Závod: **13. 6. 2027** · úroveň: pokročilý · 3× týdně (Po/St/Pá) · vybavení: podložka, guma, jednoručky 0,5–4 kg, závaží 0,5 kg`, '');
 md.push('## Celý plán (přehled)', '', '| Týden | Od | Fáze | Odlehčení | Délka tréninku | Pozn. |', '|---|---|---|---|---|---|');
 for (const w of plan) {
   const note = [w.sessions.some(s => s.type === 'test') ? 'test' : '', w.raceWeek ? '**závod**' : ''].filter(Boolean).join(', ');
