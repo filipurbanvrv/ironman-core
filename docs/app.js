@@ -25,7 +25,7 @@ let settings = Object.assign({
   equipment: ['band', 'db_light', 'wrist_weight'], contraTags: [], dbMax: 4,
   voice: true, beep: true, explain: true, video: true, music: true, musicVol: 0.6, planStart: localISO(), progression: 0,
 }, store.get('settings', {}));
-if (!store.get('settings', null)) store.set('settings', settings);   // pevný začátek plánu
+const firstRun = !store.get('settings', null);   // nastavení (a začátek plánu) uloží až úvodní obrazovka
 let logs = store.get('logs', []);           // {date, durationMin, rpe, pain, note, sec, db}
 let loads = store.get('loads', {});         // naučené váhy činek: {id cviku: {kg, reps, easy}}
 let lib = [], byId = new Map(), plan = [], dur = null;
@@ -64,6 +64,7 @@ function isTest(s) {
 function renderHome() {
   const days = Math.ceil((utc(settings.raceDate) - utc(today())) / 864e5);
   $('daysLeft').textContent = Math.max(0, days);
+  $('raceLabel').textContent = settings.noRace ? 'Do cíle plánu zbývá' : 'Do závodu Ironman zbývá';
   const w = currentWeek();
   if (w) {
     $('phaseTag').textContent = PHASE[w.phase] + (w.deload ? ' · odlehčení' : '');
@@ -564,7 +565,7 @@ function renderPlan() {
   $('planBody').innerHTML = `<div class="legend">${legend}</div>` + plan.map(w => {
     const act = w.sessions.filter(s => s.status !== 'skipped'), d = act.filter(s => done.has(s.date)).length;
     const pct = act.length ? d / act.length * 100 : 0;
-    return `<div class="wk${w === cw ? ' cur' : ''}"><span class="n">${w.index}</span><div><div>${fmtD(w.start)} · ${PHASE[w.phase]}${w.deload ? ' · odlehčení' : ''}${w.raceWeek ? ' · <b>ZÁVOD</b>' : ''}${w.sessions.some(s => s.type === 'test') ? ' · test' : ''}</div><div class="bar" style="background:linear-gradient(90deg,${PHASE_C[w.phase]} ${pct}%,rgba(255,255,255,.12) ${pct}%)"></div></div><span class="mute">${d}/${act.length} · ${w.sessions[0]?.durationMin ?? '–'}′</span></div>`;
+    return `<div class="wk${w === cw ? ' cur' : ''}"><span class="n">${w.index}</span><div><div>${fmtD(w.start)} · ${PHASE[w.phase]}${w.deload ? ' · odlehčení' : ''}${w.raceWeek ? settings.noRace ? ' · <b>CÍL PLÁNU</b>' : ' · <b>ZÁVOD</b>' : ''}${w.sessions.some(s => s.type === 'test') ? ' · test' : ''}</div><div class="bar" style="background:linear-gradient(90deg,${PHASE_C[w.phase]} ${pct}%,rgba(255,255,255,.12) ${pct}%)"></div></div><span class="mute">${d}/${act.length} · ${w.sessions[0]?.durationMin ?? '–'}′</span></div>`;
   }).join('') + `<p class="mute" style="font-size:14px">Silový trénink plánuj do dnů bez klíčového plaveckého tréninku, nebo až po lehkém tréninku.</p>`;
 }
 function renderPreview() {
@@ -630,10 +631,11 @@ $('previewBody').addEventListener('click', ev => { const b = ev.target.closest('
 $('toLib').addEventListener('click', () => { renderLib(); $('lib').classList.remove('hidden'); });
 
 // ---------- nastavení ----------
+const dbMaxOpts = () => Array.from({ length: 8 }, (_, i) => (i + 1) / 2).map(k => `<option value="${k}" ${k === settings.dbMax ? 'selected' : ''}>${kgTxt(k)}</option>`).join('');
 function fillSettings() {
   $('raceDate').value = settings.raceDate; $('level').value = settings.level; $('spw').value = String(settings.sessionsPerWeek);
   $('equipBox').innerHTML = Object.entries(EQUIP).map(([k, v]) => `<label style="font-weight:400;margin:6px 0"><input type="checkbox" id="eq_${k}" data-k="${k}" style="width:auto" ${settings.equipment.includes(k) ? 'checked' : ''}> ${v}</label>`).join('');
-  $('dbMax').innerHTML = Array.from({ length: 8 }, (_, i) => (i + 1) / 2).map(k => `<option value="${k}" ${k === settings.dbMax ? 'selected' : ''}>${kgTxt(k)}</option>`).join('');
+  $('dbMax').innerHTML = dbMaxOpts();
   $('c_shoulder').checked = settings.contraTags.includes('shoulder_overhead');
   $('c_lumbar').checked = settings.contraTags.includes('lumbar_flexion');
   $('c_impact').checked = settings.contraTags.includes('impact');
@@ -668,8 +670,8 @@ function parseBackup(text) {
   if (!isObj(o) || o.app !== 'ironman-core' || !isObj(o.data) || !isObj(o.data.settings) || !Array.isArray(o.data.logs)) throw new Error('format');
   const s = o.data.settings, kg = v => Math.round(num(v, 0, 4, 0) * 2) / 2, reps = v => (typeof v === 'number' ? Math.round(num(v, 1, 40, 10)) : undefined);
   const known = id => byId.has(id), dbEx = id => !!byId.get(id)?.dumbbell;
-  const set = { ...settings };
-  for (const k of ['voice', 'beep', 'explain', 'video', 'music']) if (typeof s[k] === 'boolean') set[k] = s[k];
+  const set = { ...settings, setup: true, noRace: false };
+  for (const k of ['voice', 'beep', 'explain', 'video', 'music', 'noRace']) if (typeof s[k] === 'boolean') set[k] = s[k];
   if (isDate(s.raceDate)) set.raceDate = s.raceDate;
   if (isDate(s.planStart)) set.planStart = s.planStart;
   set.easyDate = isDate(s.easyDate) ? s.easyDate : null;
@@ -735,7 +737,9 @@ $('voiceTest').addEventListener('click', () => {
 });
 $('setForm').addEventListener('submit', e => {
   e.preventDefault();
-  settings.raceDate = $('raceDate').value || settings.raceDate;
+  const rd = $('raceDate').value || settings.raceDate;
+  if (rd !== settings.raceDate) settings.noRace = false;    // zadaný termín = skutečný závod
+  settings.raceDate = rd;
   settings.level = $('level').value; settings.sessionsPerWeek = +$('spw').value;
   settings.equipment = [...$('equipBox').querySelectorAll('input:checked')].map(i => i.dataset.k);
   settings.dbMax = +$('dbMax').value || 4;
@@ -743,14 +747,14 @@ $('setForm').addEventListener('submit', e => {
   settings.music = $('musicOn').checked; settings.musicVol = (+$('musicVol').value || 60) / 100;
   settings.voiceMode = $('voiceMode').value;
   settings.voice = $('voiceOn').checked; settings.beep = $('beepOn').checked; settings.explain = $('explainOn').checked; settings.view = $('viewSel').value;
-  store.set('settings', settings); rebuildPlan(); dur = null; workoutCache = null;
+  settings.setup = true; store.set('settings', settings); rebuildPlan(); dur = null; workoutCache = null;
   closePages(); renderHome();
   const n = $('previewLine'); n.style.color = 'var(--activation)'; setTimeout(() => { n.style.color = ''; }, 2500);
 });
 
 // ---------- navigace a ovládání ----------
 const closePages = () => document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
-document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { closePages(); renderHome(); }));
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { closePages(); renderHome(); maybeSetup(); }));
 $('toPlan').addEventListener('click', () => { renderPlan(); $('plan').classList.remove('hidden'); });
 $('toPreview').addEventListener('click', () => { renderPreview(); $('preview').classList.remove('hidden'); });
 $('moveRow').addEventListener('click', e => {
@@ -825,7 +829,50 @@ $('endBtn').addEventListener('click', () => {
   setTimeout(() => { if (endArm && Date.now() - endArm >= 2900) { endArm = 0; $('endBtn').innerHTML = END_HTML; } }, 3000);
 });
 const END_HTML = $('endBtn').innerHTML;
-$('safetyOk').addEventListener('click', () => { store.set('safetyOk', true); $('safety').classList.add('hidden'); });
+$('safetyOk').addEventListener('click', () => { store.set('safetyOk', true); $('safety').classList.add('hidden'); maybeSetup(); });
+
+// ---------- první spuštění ----------
+// Ukáže se jen tomu, kdo ještě necvičil a úvodní nastavení nepotvrdil.
+const SU_CONTRA = [['su_shoulder', 'shoulder_overhead'], ['su_lumbar', 'lumbar_flexion'], ['su_impact', 'impact']];
+const addDays = (iso, n) => new Date(utc(iso).getTime() + n * 864e5).toISOString().slice(0, 10);
+function suSync() {
+  $('su_race').disabled = $('su_norace').checked; $('su_race').style.opacity = $('su_norace').checked ? .45 : 1;
+  $('su_dbBox').classList.toggle('hidden', !$('su_eq_db_light').checked);
+  $('su_err').textContent = '';
+}
+function maybeSetup() {
+  if (settings.setup || logs.length) return;
+  // úplně nový uživatel začíná s prázdným formulářem, jinak se předvyplní uložené volby
+  const s = firstRun ? { raceDate: '', level: 'beginner', sessionsPerWeek: 3, equipment: [], contraTags: [] } : settings;
+  $('su_race').min = addDays(today(), 1); $('su_race').value = s.raceDate; $('su_norace').checked = !!s.noRace;
+  $('su_level').value = s.level; $('su_spw').value = String(s.sessionsPerWeek);
+  $('su_equip').innerHTML = Object.entries(EQUIP).map(([k, v]) => `<label style="font-weight:400;margin:6px 0"><input type="checkbox" id="su_eq_${k}" data-k="${k}" style="width:auto" ${s.equipment.includes(k) ? 'checked' : ''}> ${v}</label>`).join('');
+  $('su_dbMax').innerHTML = dbMaxOpts();
+  for (const [id, t] of SU_CONTRA) $(id).checked = s.contraTags.includes(t);
+  suSync(); $('setup').classList.remove('hidden'); $('setupForm').scrollTop = 0;
+}
+$('setupForm').addEventListener('change', suSync);
+$('setupForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const noRace = $('su_norace').checked, race = noRace ? addDays(today(), 168) : $('su_race').value;
+  if (!race || race <= today()) {
+    $('su_err').textContent = race ? 'Datum závodu musí být v budoucnu.' : 'Zadej datum závodu, nebo zaškrtni, že termín zatím nemáš.';
+    $('su_race').focus(); return;
+  }
+  Object.assign(settings, {
+    setup: true, noRace, raceDate: race, planStart: today(), moves: [],
+    level: $('su_level').value, sessionsPerWeek: +$('su_spw').value, dbMax: +$('su_dbMax').value || 4,
+    equipment: [...$('su_equip').querySelectorAll('input:checked')].map(i => i.dataset.k),
+    contraTags: SU_CONTRA.filter(([id]) => $(id).checked).map(([, t]) => t),
+  });
+  store.set('settings', settings); dur = null; workoutCache = null; rebuildPlan(); renderHome();
+  $('setup').classList.add('hidden'); scrollTo(0, 0);
+});
+// Obnova ze zálohy: když ji uživatel nedokončí, úvodní obrazovka se příště ukáže znovu.
+$('su_backup').addEventListener('click', () => {
+  $('setup').classList.add('hidden'); fillSettings(); $('settings').classList.remove('hidden');
+  $('bkFile').scrollIntoView({ block: 'center' });
+});
 
 // ---------- offline (jen na GitHub Pages; náhled v Claude service worker neumožňuje) ----------
 if (CAN_EMBED && 'serviceWorker' in navigator) {
@@ -844,6 +891,6 @@ fetch('youtube.json').then(r => r.json()).then(o => { for (const [k, u] of Objec
 fetch('exercises.json').then(r => r.json()).then(data => {
   lib = data.exercises; byId = new Map(lib.map(e => [e.id, e]));
   rebuildPlan(); renderHome();
-  if (!store.get('safetyOk', false)) $('safety').classList.remove('hidden');
+  if (!store.get('safetyOk', false)) $('safety').classList.remove('hidden'); else maybeSetup();
 }).catch(err => { $('nextTitle').textContent = 'Knihovnu cviků se nepodařilo načíst'; console.error(err); });
 }

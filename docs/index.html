@@ -56,7 +56,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </style>
 <section id="home">
   <div class="hero"><div class="wrap">
-    <p class="mute" style="margin:0">Do závodu Ironman zbývá</p>
+    <p class="mute" style="margin:0" id="raceLabel">Do závodu Ironman zbývá</p>
     <h1 class="days num"><span id="daysLeft">–</span><small>dní</small></h1>
     <p style="margin:8px 0 0"><span class="phase-tag" id="phaseTag">–</span> <span class="mute" id="weekInfo"></span></p>
   </div></div>
@@ -168,7 +168,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <!-- ===== Hodnocení ===== -->
 <style>
 .sheet{position:fixed;inset:0;background:rgba(3,15,22,.92);display:flex;align-items:flex-end;justify-content:center;z-index:5}
-.sheet>div{background:var(--bg2);width:100%;max-width:720px;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.sheet>div,.sheet>form{background:var(--bg2);width:100%;max-width:720px;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
 .rpe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}
 .rpe button{background:var(--card);font-family:"Barlow Condensed";font-size:24px}
 .rpe button[aria-pressed=true],.yn button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -276,6 +276,27 @@ label{display:block;margin:14px 0 6px;font-weight:600}
     <p class="mute" style="font-size:14px">Změna data závodu nebo počtu tréninků přepočítá plán. Hotové tréninky zůstanou.</p>
   </form>
 </section>
+
+<!-- ===== První spuštění ===== -->
+<section id="setup" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="su_title"><form id="setupForm" novalidate>
+  <h2 style="font-size:32px" id="su_title">Nastav si trénink</h2>
+  <p class="mute" style="margin:4px 0 0">Podle toho ti appka sestaví plán. Všechno jde později změnit v Nastavení.</p>
+  <label for="su_race">Kdy máš závod?</label>
+  <input type="date" id="su_race" aria-describedby="su_err">
+  <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="su_norace" style="width:auto"> Zatím nemám termín (plán na 24 týdnů)</label>
+  <p id="su_err" role="alert" style="color:var(--activation);margin:4px 0 0"></p>
+  <label for="su_level">Zkušenosti s posilováním</label>
+  <select id="su_level"><option value="beginner">Začátečník: posiluju málo nebo vůbec</option><option value="advanced">Pokročilý: posiluju pravidelně</option><option value="expert">Zkušený: zvládnu těžké varianty</option></select>
+  <label for="su_spw">Tréninků týdně</label>
+  <select id="su_spw"><option>2</option><option>3</option><option>4</option></select>
+  <label>Co máš doma? <span class="mute" style="font-weight:400">Stačí i jen podložka.</span></label>
+  <div id="su_equip"></div>
+  <div id="su_dbBox"><label for="su_dbMax" style="font-weight:400;margin:6px 0">Nejtěžší jednoručka, kterou máš</label><select id="su_dbMax"></select></div>
+  <label>Omezení</label>
+  <div><label style="font-weight:400;margin:6px 0"><input type="checkbox" id="su_shoulder" style="width:auto"> Citlivé rameno (bez cviků nad hlavou)</label><label style="font-weight:400;margin:6px 0"><input type="checkbox" id="su_lumbar" style="width:auto"> Citlivá bedra (bez opakované flexe)</label><label style="font-weight:400;margin:6px 0"><input type="checkbox" id="su_impact" style="width:auto"> Bez doskoků</label></div>
+  <button class="go" type="submit" style="margin-top:16px">Sestavit plán</button>
+  <button type="button" id="su_backup" style="background:none;width:100%;text-decoration:underline">Mám zálohu z jiného zařízení</button>
+</form></section>
 
 <!-- ===== Upozornění ===== -->
 <section id="safety" class="sheet hidden"><div>

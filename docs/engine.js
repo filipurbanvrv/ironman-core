@@ -429,8 +429,8 @@ var Engine = (() => {
   var PHASE_MIN = { base: 25, build: 30, peak: 25, taper: 20, recovery: 15 };
   var DELOAD_MIN = { 60: 45, 45: 30, 30: 20, 25: 20, 20: 15, 15: 15 };
   function phaseLayout(totalWeeks) {
-    const taper = totalWeeks >= 16 ? 3 : 2;
-    const peak = Math.min(6, Math.max(2, Math.round(totalWeeks * 0.2)));
+    const taper = Math.max(0, Math.min(totalWeeks, totalWeeks >= 16 ? 3 : 2));
+    const peak = Math.min(6, Math.max(2, Math.round(totalWeeks * 0.2)), Math.max(0, totalWeeks - taper));
     const rest = Math.max(0, totalWeeks - taper - peak);
     const build = Math.round(rest * 0.5);
     const base = rest - build;

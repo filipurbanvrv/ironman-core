@@ -19,6 +19,7 @@ Doplňkový trénink core a paží (ramenní pletenec) pro přípravu na Ironman
 - Pokrok: minuty po týdnech, výsledky testů, historie, export CSV. Trénink jde přesunout nebo vynechat, zmeškaný test se přenese.
 - Offline režim a instalace na plochu (PWA) na GitHub Pages.
 - Jednoručky 0,5–4 kg po půl kile: appka navrhne váhu ke každému cviku s činkami, v přehrávači ji jde změnit (− / +) a ohodnotit (lehké / akorát / těžké). Nejdřív přibývají opakování, pak váha; při „těžké“ nebo bolesti se ubere, v odlehčení a ladění se nepřidává.
+- Úvodní obrazovka při prvním spuštění: závod (nebo plán na 24 týdnů bez termínu), úroveň, počet tréninků, vybavení a omezení.
 - Rotace cviků podle posledních 4 tréninků.
 - Záloha a obnova všech dat (Nastavení → Záloha dat).
 - Hodnocení po tréninku (RPE, bolest) – další trénink se podle něj zlehčí nebo ztíží.

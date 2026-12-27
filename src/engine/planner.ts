@@ -16,8 +16,8 @@ const DELOAD_MIN: Record<number, number> = { 60: 45, 45: 30, 30: 20, 25: 20, 20:
 
 export function phaseLayout(totalWeeks: number) {
   // totalWeeks = týdny od začátku do týdne závodu včetně
-  const taper = totalWeeks >= 16 ? 3 : 2;
-  const peak = Math.min(6, Math.max(2, Math.round(totalWeeks * 0.2)));
+  const taper = Math.max(0, Math.min(totalWeeks, totalWeeks >= 16 ? 3 : 2));
+  const peak = Math.min(6, Math.max(2, Math.round(totalWeeks * 0.2)), Math.max(0, totalWeeks - taper));
   const rest = Math.max(0, totalWeeks - taper - peak);
   const build = Math.round(rest * 0.5);
   const base = rest - build;
