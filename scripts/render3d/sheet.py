@@ -1,4 +1,4 @@
-import sys;sys.path.insert(0,'/home/claude/r3d')
+import sys,os
 from render import *
 from PIL import Image,ImageDraw
 ids=[i for i in (sys.argv[2].split(',') if len(sys.argv)>2 and sys.argv[2] else X)]
@@ -11,7 +11,7 @@ for id in ids:
         if len(Ps)==4 and x['mode']=='loop' and Ps[0]==Ps[2]: Ps=[Ps[0],Ps[1],Ps[3]]
         sol,VS,off,bad=prepare(o,x,Ps)
         ims=[]
-        for i,p in enumerate(Ps): frame(o,x,p,sol[i],VS[i],off,'/tmp/k.jpg');ims.append(Image.open('/tmp/k.jpg').convert('RGB'))
+        for i,p in enumerate(Ps): frame(o,x,p,sol[i],VS[i],off,rig.R3D+f'/k{os.getpid()}.jpg');ims.append(Image.open(rig.R3D+f'/k{os.getpid()}.jpg').convert('RGB'))
         rows.append((id,ims));print('OK',id,bad,flush=True)
     except Exception as ex_: import traceback;traceback.print_exc();print('ERR',id,ex_)
 cells=[]

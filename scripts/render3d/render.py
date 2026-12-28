@@ -1,6 +1,8 @@
-import sys,time;sys.path.insert(0,'/home/claude/r3d')
+import sys,time,os
 from scene import *
 from poses import X,E
+if os.environ.get('HUMAN')=='f':
+    from gym_poses import X
 from mathutils import Vector
 FPS=15
 ease=lambda u:u*u*(3-2*u)
@@ -37,7 +39,7 @@ def clear(o):
         (bpy.data.curves if isinstance(d,bpy.types.Curve) else bpy.data.meshes).remove(d)
     o.props=[]
 def tube(o,pts,r,mat,c=None):
-    cu=bpy.data.curves.new('t','CURVE');cu.dimensions='3D';cu.bevel_depth=r;cu.bevel_resolution=4;cu.use_fill_caps=True
+    cu=bpy.data.curves.new('t','CURVE');cu.dimensions='3D';cu.bevel_depth=r;cu.bevel_resolution=12 if r>.08 else 4;cu.use_fill_caps=True
     sp_=cu.splines.new('POLY');sp_.points.add(len(pts)-1)
     for q,p in zip(sp_.points,pts): q.co=(*p,1)
     ob=bpy.data.objects.new('t',cu);cu.materials.append(mat);o.sc.collection.objects.link(ob);o.props.append(ob);return ob
@@ -56,6 +58,9 @@ def dumb(o,c,ax):
     for s in(-1,1): tube(o,[c+ax*s*.05,c+ax*s*.095],.03,o.mats['iron'])
 def props(o,x,p,G,H,off):
     clear(o);M=o.mats
+    if SEX=='f':
+        h=BI['head'];k=V0[:,2][o.body_ids].max();ball(o,H[h]+G[h]@(np.array([-.088,0,k-.070])-HD[h]),.042,o.hairm)
+    if x.get('gym'): x['gym'](Kit(o,p,G,H,off))
     pts=lambda e:(palmpt(G,H,e[4]) if str(e).startswith('hand') else H[BI['foot.'+e[4]]]*np.array([1,1,0])+[.07,0,.012]) if isinstance(e,str) else np.array(e,float)+off
     for b in x.get('band',[]):
         if b=='hands':
@@ -79,6 +84,44 @@ def props(o,x,p,G,H,off):
         for s in(-1,1): box(o,np.array([d+.0,s*.45,1.05])+off,(.12,.10,2.1),M['wood'],.012)
         box(o,np.array([d,0,2.14])+off,(.12,1.0,.1),M['wood'],.012)
     if x.get('post'): q=x['post'];box(o,np.array([q[0]+.06,q[1],1.05])+off,(.12,.12,2.1),M['wood'],.012)
+class Kit:
+    """stavebnice strojů: souřadnice jsou v prostoru pózy, posun off se přičte sám"""
+    def __init__(s,o,p,G,H,off): s.o,s.p,s.G,s.H,s.off,s.M=o,p,G,H-off,off,o.mats
+    def j(s,b): return s.H[BI[b]]                                 # poloha kosti
+    def hand(s,q): return palmpt(s.G,s.H,q)
+    def tube(s,pts,r=.025,mat='frame'): return tube(s.o,[np.array(q,float)+s.off for q in pts],r,s.M[mat])
+    def box(s,c,sz,mat='frame',d=None,up=None,bev=.012):           # d = směr osy x kvádru, up = směr osy z
+        ob=box(s.o,(0,0,0),sz,s.M[mat],bev);ob.location=(np.array(c,float)+s.off).tolist()
+        if d is not None:
+            from mathutils import Matrix
+            a=n(np.array(d,float));u=np.array(up if up is not None else (0,0,1),float);u=n(u-a*(a@u));ob.rotation_euler=Matrix(np.stack([a,np.cross(u,a),u],1).tolist()).to_euler()
+        return ob
+    def disc(s,c,ax,r,w,mat='iron'): a=n(np.array(ax,float));c=np.array(c,float);return s.tube([c-a*w/2,c+a*w/2],r,mat)
+    def cable(s,*pts): s.tube(pts,.0045,'chrome')
+    def pulley(s,c,ax=(0,1,0)): s.disc(c,ax,.045,.03,'iron')
+    def post(s,x,y,h=2.1,w=.07): s.box((x,y,h/2),(w,w,h));s.box((x,y,.015),(w+.12,w+.12,.03),'iron')
+    def tower(s,x,y,lift=0,h=1.9,yaw=0):                           # věž se závažím; lift = zdvih zvednutých cihel
+        c,q=np.cos(yaw),np.sin(yaw);R=lambda a,b:(x+a*c-b*q,y+a*q+b*c)
+        d=(c,q,0)
+        for b in(-.17,.17): s.box((*R(0,b),h/2),(.07,.05,h),'frame',d)
+        s.box((*R(0,0),h),(.09,.40,.07),'frame',d);s.box((*R(0,0),.05),(.34,.40,.08),'frame',d)
+        for b in(-.09,.09): s.tube([(*R(0,b),.08),(*R(0,b),h)],.010,'chrome')
+        for i in range(12):
+            z=.13+i*.052+(lift if i>=7 else 0);s.box((*R(0,0),z),(.13,.27,.045),'iron',d,bev=.005)
+        s.box((*R(.075,0),.13+7*.052+lift),(.03,.03,.014),'pin',d,bev=.004)
+        s.cable((*R(0,0),.13+11*.052+lift),(*R(0,0),h-.03))
+    def bar(s,c,L=1.7,plates=((.62,.17),),ax=(0,1,0),r=.014):        # osa s kotouči
+        a=n(np.array(ax,float));c=np.array(c,float);s.tube([c-a*L/2,c+a*L/2],r,'chrome')
+        for d,rr in plates:
+            for g in(-1,1): s.disc(c+a*g*d,a,rr,.035,'plate');s.disc(c+a*g*(d+.03),a,.04,.03,'chrome')
+    def bench(s,c,L=1.15,h=.43,yaw=0,back=None):                     # rovná lavička, back = (úhel, délka) opěrky
+        d=(np.cos(yaw),np.sin(yaw),0);x,y=c;s.box((x,y,h-.035),(L,.28,.07),'pad',d,bev=.02)
+        s.box((x,y,h-.09),(L*.9,.07,.05),'frame',d)
+        for g in(-1,1): q=(x+d[0]*g*L*.38,y+d[1]*g*L*.38);s.box((*q,h/2-.05),(.06,.06,h-.1),'frame',d);s.box((*q,.02),(.07,.46,.04),'frame',d)
+    def kb(s,c,r=.10):
+        c=np.array(c,float);ball(s.o,c+s.off-np.array([0,0,r+.055]),r,s.M['iron']);t=np.linspace(-.35*pi,1.35*pi,14)
+        s.tube([c+np.array([0,.055*np.cos(a),.045*np.sin(a)-.045]) for a in t],.014,'iron')
+pi=np.pi
 def prepare(o,x,Ps):
     sol=[solve(p) for p in Ps];VS=[skin(G,H,None,p.get('br',0)) for p,(G,H) in zip(Ps,sol)]
     bid=o.body_ids;lo=np.min([v[bid].min(0) for v in VS],0);hi=np.max([v[bid].max(0) for v in VS],0)
@@ -86,6 +129,7 @@ def prepare(o,x,Ps):
     az,el=[rd_ for rd_ in np.radians(x['cam'])]
     fw=-np.array([np.cos(az)*np.cos(el),np.sin(az)*np.cos(el),np.sin(el)]);rt=n(np.cross(fw,Zv));up=np.cross(rt,fw)
     A=np.concatenate([v[bid][::7] for v in VS])+off
+    if x.get('fit'): A=np.concatenate([A,np.array(x['fit'],float)+off])      # body stroje, které mají být v záběru
     if x.get('ball'): A=np.concatenate([A]+[np.array([[p['ballx']+a,0,b]])+off for p in Ps for a in(-.29,.29) for b in(0,.58)])
     c=(A.min(0)+A.max(0))/2;asp=o.sc.render.resolution_x/o.sc.render.resolution_y;th=18/50*.90;tv=th/asp
     for _ in range(4):
@@ -101,6 +145,7 @@ def prepare(o,x,Ps):
     # podložka
     if getattr(o,'matob',None): bpy.data.objects.remove(o.matob,do_unlink=True);o.matob=None
     floorish=(hi[2]<1.25) or x['k'] and x['k'][0][0].get('ground')=='torso'
+    if x.get('gym') and not x.get('mat'): floorish=False
     if floorish and not x.get('towel') and not x.get('bar'):
         s=(max(hi[0]-lo[0]+.25,1.7),max(.75,min(hi[1]-lo[1]+.1,1.0)) if hi[1]-lo[1]<1.3 else .75,.014)
         cc=np.array([0,-(lo[1]+hi[1])/2*0,-.007]);k=len(o.props);o.matob=box(o,cc,s,o.mats['mat'],.006);o.props.pop();o.floor.location.z=-.0145
@@ -120,10 +165,10 @@ if __name__=='__main__':
     import json,subprocess,shutil
     part,tot=int(sys.argv[1]),int(sys.argv[2]);ids=sys.argv[3].split(',') if len(sys.argv)>3 else list(X)
     o=build((560,420),6);o.sc.cycles.denoising_quality='FAST';o.sc.render.threads_mode='FIXED';o.sc.render.threads=1 if tot>1 else 2
-    OUT='/home/claude/r3d/out';os.makedirs(OUT,exist_ok=True)
+    OUT=rig.R3D+'/out'+('_f' if SEX=='f' else '');os.makedirs(OUT,exist_ok=True)
     for i,id in enumerate(ids):
         if i%tot!=part or os.path.exists(f'{OUT}/{id}.mp4'): continue
-        t=time.time();x=X[id];Ps,seq=timeline(x);D=f'/tmp/fr/{id}';os.makedirs(D,exist_ok=True)
+        t=time.time();x=X[id];Ps,seq=timeline(x);D=f'{rig.R3D}/fr/{SEX}/{id}';os.makedirs(D,exist_ok=True)
         sol,VS,off,bad=prepare(o,x,Ps)
         for k,p in enumerate(Ps):
             f=f'{D}/{k:03d}.jpg'

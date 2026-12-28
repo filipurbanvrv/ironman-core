@@ -1,5 +1,7 @@
 import numpy as np
-Z=np.load('/home/claude/r3d/human.npz',allow_pickle=False)
+import os
+R3D=os.environ.get('R3D',os.path.dirname(os.path.abspath(__file__)));SEX=os.environ.get('HUMAN','m')   # pracovní složka, postava m/f
+Z=np.load(R3D+('/human_f.npz' if SEX=='f' else '/human.npz'),allow_pickle=False)
 V0=Z['V'];HD=Z['head'];TL=Z['tail'];PAR=Z['par'];BN=[str(b) for b in Z['bones']];BI={b:i for i,b in enumerate(BN)}
 W=Z['W']
 import scipy.sparse as sp
@@ -115,7 +117,7 @@ def solve(p):
                 el=sh+dv*a+pl*h;d1=n(el-sh);d2=n(sh+dv*L-el);bd=-pl
             else:
                 f=(lambda v:chest@np.array(v,float)) if get('aloc') else (lambda v:np.array(v,float))
-                d1,d2=n(f(get('ua'+s))),n(f(get('fa'+s)));bd=d2-d1*(d1@d2)
+                d1,d2=n(f(get('ua'+s,(0,.2*sg,-1)))),n(f(get('fa'+s,(.2,.1*sg,-1))));bd=d2-d1*(d1@d2)
                 q=np.array(pole if pole is not None else -(chest@X),float)
                 if np.linalg.norm(bd)<.06: bd=-(q-d1*(d1@q))
                 if np.linalg.norm(bd)<.02: bd=chest@Zv

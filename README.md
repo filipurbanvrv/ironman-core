@@ -1,10 +1,22 @@
 # Ironman core a paže
 
-Doplňkový trénink core a paží (ramenní pletenec) pro přípravu na Ironman, se zaměřením na přenos do plavání (kraul).
+Tréninková aplikace se dvěma programy, mezi kterými se přepíná nahoře na úvodní stránce:
+
+- **Core a paže** – doplňkový trénink core a paží (ramenní pletenec) pro přípravu na Ironman, se zaměřením na přenos do plavání (kraul).
+- **Síla pro ženy** – posilovna se všemi stroji, nebo doma s činkami 1–3 kg, gumami a posilovacím kolečkem. Přímý odkaz: přidej za adresu `#sila`.
 
 **Aplikace:** po zapnutí GitHub Pages běží na `https://<uživatel>.github.io/<repozitář>/` (otevři v Chrome na Androidu).
 
-## Co umí
+## Program Síla pro ženy
+- 86 cviků s 3D videem, nastavením stroje a technikou. Před každým tréninkem se volí Posilovna / Doma, plán je společný.
+- Trasa: cviky jsou seřazené po zónách (kardio → stojany → stroje → kladky → činky → podložka). Krok „Přesun“ řekne, kam jít a jak stroj nastavit, a jeho čas se počítá do délky.
+- Obsazený stroj: náhrada se stejným účinkem (přednostně ve stejné zóně), odložení na později, nebo trvalé vyřazení stroje, který v posilovně není. Volba „Je tu plno“ zkrátí přecházení.
+- Doporučené závaží: první odhad podle úrovně a tělesné hmotnosti (bez údaje 65 kg), u osy a kotoučů i rozpis na strany. Po každé sérii lehká / akorát / těžká; nejdřív přibývají opakování, pak váha. Odhady jsou orientační, stroje se liší.
+- Bloky po 6 týdnech, šestý lehčí; plán se posouvá odcvičenými tréninky, ne kalendářem. 2–5 dnů v týdnu, 15–75 min.
+- Cíl, zaměření, omezení (koleno, bedra, rameno, pánevní dno), bolest = 7 dní bez rizikových cviků.
+- Rozdělaný trénink přežije zavření aplikace (4 hodiny). Data programu jsou v `imc_gym_*` a jsou součástí společné zálohy.
+
+## Program Core a paže
 - Volba délky tréninku 15–60 min; struktura zahřátí 20 % / aktivace 10 % / hlavní blok 55 % / zklidnění 15 %.
 - Periodizovaný plán do závodu: Base → Build → Peak → Taper → Regenerace, odlehčovací týden každý 4. týden, testy každé 4 týdny.
 - Přehrávač: animace nebo vlastní video cviku, odpočet cviku i celého tréninku, posuvník celého tréninku (jako u hudby), české hlasové pokyny včetně popisu a techniky nového cviku, pípání 3-2-1, pauza / dál / znovu / +15 s.
@@ -36,6 +48,10 @@ Doplňkový trénink core a paží (ramenní pletenec) pro přípravu na Ironman
 |---|---|
 | `docs/` | Hotová webová aplikace (servíruje GitHub Pages) |
 | `src/data/exercises.json` | Knihovna cviků |
+| `src/data/gym.json` | Cviky programu Síla pro ženy |
+| `src/engine/gym.ts` | Trasa, závaží, progrese a náhrady programu Síla pro ženy |
+| `docs/gym.js` | Obrazovky programu Síla pro ženy |
+| `scripts/gym-test.ts` | Kontrola generátoru (`npx tsx scripts/gym-test.ts`) |
 | `src/engine/generator.ts` | Generátor tréninku |
 | `src/engine/loads.ts` | Váhy činek a jejich progrese |
 | `src/engine/planner.ts` | Periodizace plánu |
@@ -53,7 +69,7 @@ npx tsx scripts/equip-test.ts                        # kontrola tréninků pro v
 npx tsx scripts/load-test.ts                         # kontrola progrese činek a rotace
 npx tsx scripts/swap-test.ts                         # kontrola výměny cviků
 npx esbuild src/engine/index.ts --bundle --format=iife --global-name=Engine --outfile=docs/engine.js
-cp src/data/exercises.json docs/
+cp src/data/exercises.json src/data/gym.json docs/
 ```
 
 ## Upozornění

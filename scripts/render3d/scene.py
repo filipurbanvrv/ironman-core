@@ -1,6 +1,5 @@
 # Blender scéna: cvičenec, oblečení, osvětlení, pomůcky, render snímků
 import bpy, numpy as np, sys, os, math
-sys.path.insert(0,'/home/claude/r3d')
 import rig
 from rig import *
 F=[list(f) for f in Z['F']];FG=Z['FG']
@@ -78,7 +77,8 @@ def build(res=(640,480),samples=20):
         q=N(m,'ShaderNodeBump');q.inputs['Strength'].default_value=.25;q.inputs['Distance'].default_value=.001;t.links.new(x.outputs['Fac'],q.inputs['Height'])
         q2=N(m,'ShaderNodeBump');q2.inputs['Strength'].default_value=.35;q2.inputs['Distance'].default_value=.012;t.links.new(w.outputs['Fac'],q2.inputs['Height']);t.links.new(q.outputs['Normal'],q2.inputs['Normal'])
         t.links.new(q2.outputs['Normal'],m.node_tree.nodes['Principled BSDF'].inputs['Normal']);musmix(m,None,g);return m
-    shirt=cloth('shirt','#b4bfc7',.9);shorts=cloth('shorts','#20262e',.6)
+    FEM=rig.SEX=='f'
+    shirt=cloth('shirt','#cfd3dc' if FEM else '#b4bfc7',.9);shorts=cloth('shorts','#2d2a45' if FEM else '#20262e',.75 if FEM else .6)
     o=S();o.sc=sc
     zc=V0[:,2];yc=np.abs(V0[:,1])
     o.body_ids,bf=region(lambda f,g:g=='body')
@@ -90,8 +90,8 @@ def build(res=(640,480),samples=20):
     dn=zneck+.012-.05*np.clip((xf-.0)/.09,0,1)*np.clip(1-yc/.1,0,1)-zc
     o.zw=zw
     shoulderish=(rad<.125)&(yc>sh[1]+.0)
-    f_sleeve=np.where(shoulderish,.60-ua,1.);f_sleeve[(wArm>.5)&(ua>.75)]=-1.
-    zhem=zcro-(zcro-zkn)*.55;zan=J('foot.L')[2]
+    f_sleeve=np.where(shoulderish,(.36 if FEM else .60)-ua,1.);f_sleeve[(wArm>.5)&(ua>.75)]=-1.
+    zan=J('foot.L')[2];zhem=zan+.05 if FEM else zcro-(zcro-zkn)*.55
     zmin=V0[np.unique([i for f,g in zip(F,FG) if g=='helper-tights' for i in f])][:,2].min();o.zmin=zmin
     tights=[f for f,g in zip(F,FG) if g=='helper-tights']
     def clip(faces,fields):
@@ -137,7 +137,7 @@ def build(res=(640,480),samples=20):
         sd=ob.modifiers.new('t','SOLIDIFY');sd.thickness=thick;sd.offset=1;ob.modifiers.move(len(ob.modifiers)-1,0);return ob
     noarm=[f for f in tights if wArm[f].mean()<.3]
     garment('shirt',tights,[dn,zc-zw+.06,f_sleeve],shirt,.005,.0035)
-    garment('shorts',noarm,[zw-zc,zc-zhem],shorts,.009,.004)
+    garment('shorts',noarm,[zw-zc,zc-zhem],shorts,.0035 if FEM else .009,.0025 if FEM else .004)
     low=[f for f in noarm if zc[f].mean()<zkn]
     garment('sock',low,[zc-zan-.0,zan+.075-zc],mat('sock','#e9ecee',.9),.0025,.002)
     sm=mat('shoe','#e8edf0',.5);t=sm.node_tree;sx=N(sm,'ShaderNodeSeparateXYZ');t.links.new(rest(sm),sx.inputs[0])
@@ -161,28 +161,36 @@ def build(res=(640,480),samples=20):
     hair=np.clip((P[:,2]-lineh)/.012+.35,0,1)*(P[:,2]>J('neck03')[2]-.0)
     ear=(ay>.071)&(P[:,2]<eyc[2]+.03)&(P[:,2]>eyc[2]-.055)&(P[:,0]<eyc[0]-.045);hair[ear]=0
     brow=np.exp(-(((P[:,2]-(eyc[2]+.021-np.abs(ay-eyc[1]-.002)*.12))/.0048)**2)-(np.clip(np.abs(ay-eyc[1])-.015,0,1)/.006)**2)*(P[:,0]>eyc[0]-.012)
+    if FEM:                                                        # sčesané vlasy: plocha nad pokožkou, drdol kreslí render.py
+        dx=P[:,0]-eyc[0];line=np.interp(dx,[-.24,-.165,-.13,-.105,-.082,-.062,-.04,-.015,.03],[-.085,-.085,-.06,-.022,.012,.022,.040,.060,.066])
+        fld=P[:,2]-eyc[2]-line;dear=np.sqrt(((dx+.098)/.030)**2+((P[:,2]-eyc[2]+.012)/.036)**2)-1
+        fld=np.where(ay>.055,np.minimum(fld,dear*.03),fld);fld[P[:,2]<J('neck03')[2]]=-1
+        full=np.full(len(V0),-1.);full[o.body_ids]=fld;hair=np.clip(fld/.006+.6,0,1)
+        hm=mat('hairm','#3b2216',.55);t=hm.node_tree;w=N(hm,'ShaderNodeTexWave');w.inputs['Scale'].default_value=55;w.inputs['Distortion'].default_value=3;w.bands_direction='Y';t.links.new(rest(hm),w.inputs['Vector'])
+        q=N(hm,'ShaderNodeBump');q.inputs['Strength'].default_value=.5;q.inputs['Distance'].default_value=.003;t.links.new(w.outputs['Fac'],q.inputs['Height']);t.links.new(q.outputs['Normal'],t.nodes['Principled BSDF'].inputs['Normal'])
+        o.hairm=hm;garment('hair',[f for f,g in zip(F,FG) if g=='body'],[full],hm,.006,.004);brow=np.exp(-(((P[:,2]-(eyc[2]+.023-np.abs(ay-eyc[1]-.002)*.10))/.0030)**2)-(np.clip(np.abs(ay-eyc[1])-.013,0,1)/.006)**2)*(P[:,0]>eyc[0]-.012)*.9
     hair=np.maximum(hair,brow*.85)
-    stub=np.exp(-((np.clip(P[:,2]-(eyc[2]-.052),0,1)/.012)**2))*np.clip((P[:,0]-(eyc[0]-.065))/.02,0,1)*(P[:,2]>eyc[2]-.125)*.22
+    stub=np.exp(-((np.clip(P[:,2]-(eyc[2]-.052),0,1)/.012)**2))*np.clip((P[:,0]-(eyc[0]-.065))/.02,0,1)*(P[:,2]>eyc[2]-.125)*(0 if FEM else .22)
     hair=np.maximum(hair,stub)
     a=o.body.data.attributes.new('hair','FLOAT','POINT');a.data.foreach_set('value',hair.astype(np.float32))
-    lz=eyc[2]-.069;lip=np.exp(-((P[:,2]-lz)/.0085)**2-(ay/.021)**4)*(P[:,0]>eyc[0]-.0)*.65
+    lz=eyc[2]-.069;lip=np.exp(-((P[:,2]-lz)/.0085)**2-(ay/.021)**4)*(P[:,0]>eyc[0]-.0)*(.95 if FEM else .65)
     a=o.body.data.attributes.new('lip','FLOAT','POINT');a.data.foreach_set('value',lip.astype(np.float32))
     # --- prostředí ---
-    BG='#1d5268'
-    fl=mat('floor','#2b6b84',.6);t=fl.node_tree;b=t.nodes['Principled BSDF']
+    BG='#3b3658' if FEM else '#1d5268'
+    fl=mat('floor','#57517a' if FEM else '#2b6b84',.6);t=fl.node_tree;b=t.nodes['Principled BSDF']
     geo=N(fl,'ShaderNodeNewGeometry');ln=N(fl,'ShaderNodeVectorMath',operation='LENGTH');t.links.new(geo.outputs['Position'],ln.inputs[0])
     mr=N(fl,'ShaderNodeMapRange',interpolation_type='SMOOTHSTEP');mr.inputs['From Min'].default_value=1.3;mr.inputs['From Max'].default_value=4.2;t.links.new(ln.outputs['Value'],mr.inputs['Value'])
     em=N(fl,'ShaderNodeEmission');em.inputs[0].default_value=lin(BG);ms=N(fl,'ShaderNodeMixShader');t.links.new(mr.outputs['Result'],ms.inputs[0]);t.links.new(b.outputs[0],ms.inputs[1]);t.links.new(em.outputs[0],ms.inputs[2]);t.links.new(ms.outputs[0],t.nodes['Material Output'].inputs[0])
     bpy.ops.mesh.primitive_plane_add(size=80);bpy.context.object.data.materials.append(fl);o.floor=bpy.context.object
     o.wmat=mat('wall','#2a5468',.9)
-    w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;t=w.node_tree;bgn=t.nodes['Background'];bgn.inputs[0].default_value=lin('#8fb9cc');bgn.inputs[1].default_value=.55
+    w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;t=w.node_tree;bgn=t.nodes['Background'];bgn.inputs[0].default_value=lin('#b0a8d4' if FEM else '#8fb9cc');bgn.inputs[1].default_value=.55
     b2=t.nodes.new('ShaderNodeBackground');b2.inputs[0].default_value=lin(BG);lp=t.nodes.new('ShaderNodeLightPath');mx=t.nodes.new('ShaderNodeMixShader')
     t.links.new(lp.outputs['Is Camera Ray'],mx.inputs[0]);t.links.new(bgn.outputs[0],mx.inputs[1]);t.links.new(b2.outputs[0],mx.inputs[2]);t.links.new(mx.outputs[0],t.nodes['World Output'].inputs[0])
     o.lights=[]
     for nm,loc,sz,en,c in(('key',(2.2,-3.0,3.4),1.6,210,'#fff1e0'),('fill',(-3,-2.5,1.8),2.5,55,'#bfe3ff'),('rim',(-1.2,3,2.8),1.6,190,'#dff3ff')):
         l=bpy.data.lights.new(nm,'AREA');l.size=sz;l.energy=en;l.color=lin(c)[:3];ob=bpy.data.objects.new(nm,l);sc.collection.objects.link(ob);ob.location=loc;o.lights.append((ob,np.array(loc)))
     cam=bpy.data.cameras.new('c');cam.lens=50;o.cam=bpy.data.objects.new('c',cam);sc.collection.objects.link(o.cam);sc.camera=o.cam
-    o.mats=dict(band=mat('band','#ffb31f',.5),iron=mat('iron','#2b3136',.35,Metallic=.6),chrome=mat('chrome','#b9c2c8',.25,Metallic=1.),ball=mat('ball','#d8452e',.45),mat=mat('mat','#2f7f93',.95),towel=mat('towel','#efe8da',1),wood=mat('wood','#a9835c',.6),wall=o.wmat,weight=mat('weight','#ff7a1a',.6))
+    o.mats=dict(frame=mat('frame','#c9ccd6',.35,Metallic=.25),pad=mat('pad','#3a3560',.55),plate=mat('plate','#24222f',.5),pin=mat('pin','#ffc145',.4),glass=mat('glass','#10131c',.2),band=mat('band','#ffb31f',.5),iron=mat('iron','#2b3136',.35,Metallic=.6),chrome=mat('chrome','#b9c2c8',.25,Metallic=1.),ball=mat('ball','#d8452e',.45),mat=mat('mat','#2f7f93',.95),towel=mat('towel','#efe8da',1),wood=mat('wood','#a9835c',.6),wall=o.wmat,weight=mat('weight','#ff7a1a',.6))
     o.props=[]
     return o
 def setverts(o,Vp):
