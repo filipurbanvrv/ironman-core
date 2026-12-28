@@ -12,6 +12,7 @@ Tréninková aplikace se dvěma programy, mezi kterými se přepíná nahoře na
 - Trasa: cviky jsou seřazené po zónách (kardio → stojany → stroje → kladky → činky → podložka). Krok „Přesun“ řekne, kam jít a jak stroj nastavit, a jeho čas se počítá do délky.
 - Obsazený stroj: náhrada se stejným účinkem (přednostně ve stejné zóně), odložení na později, nebo trvalé vyřazení stroje, který v posilovně není. Volba „Je tu plno“ zkrátí přecházení.
 - Doporučené závaží: první odhad podle úrovně a tělesné hmotnosti (bez údaje 65 kg), u osy a kotoučů i rozpis na strany. Po každé sérii lehká / akorát / těžká; nejdřív přibývají opakování, pak váha. Odhady jsou orientační, stroje se liší.
+- Hlas: hluboký klidný mužský (výchozí), jemný ženský, nebo hlas telefonu. Syntetické hlasy z modelu Supertonic 3 (OpenRAIL-M), `scripts/tts/build_gym.py`.
 - Bloky po 6 týdnech, šestý lehčí; plán se posouvá odcvičenými tréninky, ne kalendářem. 2–5 dnů v týdnu, 15–75 min.
 - Cíl, zaměření, omezení (koleno, bedra, rameno, pánevní dno), bolest = 7 dní bez rizikových cviků.
 - Rozdělaný trénink přežije zavření aplikace (4 hodiny). Data programu jsou v `imc_gym_*` a jsou součástí společné zálohy.

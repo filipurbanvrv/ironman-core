@@ -1,8 +1,8 @@
 // Program Síla pro ženy: posilovna i doma. Vlastní data (imc_gym_*), pomocné funkce sdílí s app.js přes window.App.
 {
 'use strict';
-const A = window.App, { $, esc, store, utc, fmtD, mmss, addDays, today, DAYN, T, say, beep, buzz } = A, G = Engine.Gym;
-const DEF = { loc: 'gym', goal: 'shape', focus: 'balanced', level: 0, days: [0, 2, 4], bodyKg: null, contra: [], missing: [], homeKit: ['loop', 'band', 'wheel'], homeDb: [1, 2, 3], walk: 'medium', supersets: false, music: false, durGym: 60, durHome: 30, painUntil: {} };
+const A = window.App, { $, esc, store, utc, fmtD, mmss, addDays, today, DAYN, say, beep, buzz } = A, G = Engine.Gym;
+const DEF = { loc: 'gym', goal: 'shape', focus: 'balanced', level: 0, days: [0, 2, 4], bodyKg: null, contra: [], missing: [], homeKit: ['loop', 'band', 'wheel'], homeDb: [1, 2, 3], walk: 'medium', supersets: false, music: false, voiceWho: 'm', durGym: 60, durHome: 30, painUntil: {} };
 const DURG = { gym: [30, 45, 60, 75], home: [15, 20, 30, 45] };
 const LIM = { knee: 'Koleno', lumbar: 'Bedra', shoulder: 'Rameno', pf: 'Pánevní dno' };
 const ACC = { knee: 'koleno', lumbar: 'bedra', shoulder: 'rameno', pf: 'pánevní dno' };
@@ -108,7 +108,7 @@ $('gDays').addEventListener('click', e => { const b = e.target.closest('button')
 
 // ---------- hlas ----------
 const plural = n => (n === 1 ? 'kilogram' : n >= 2 && n <= 4 && Number.isInteger(n) ? 'kilogramy' : Number.isInteger(n) ? 'kilogramů' : 'kilogramu');
-const gT = (k, t) => T('g/' + k, t);
+const gT = (k, t) => A.T(`g${gs.voiceWho === 'f' ? 'f' : 'm'}/${k}`, t), T = gT;
 const nameT = id => gT('n_' + id, nm(id) + '.');
 const infoT = id => { const e = ex(id); return gT('i_' + id, `${e.why} ${e.technique.join('. ')}.`); };
 const goT = z => gT('go_' + z, G.ZONES[z][1] + '.');
@@ -129,7 +129,7 @@ function resume() {
   Object.assign(P, { active: true, wo: a.wo, input: a.input, res: a.res, timed: a.timed, base: a.base, started: Date.now(), paused: false, seen: new Set(a.seen), tried: new Set(), last: a.last, early: false });
   gs.loc = a.input.loc; open(); go(Math.min(a.i, a.wo.steps.length - 1));
 }
-function open() { $('gplayer').classList.remove('hidden'); A.lockScreen(); A.getCtx(); bar(); musicBtn(); clearInterval(P.timer); P.timer = setInterval(tick, 200); if (A.useClips()) A.preloadClips([...new Set(P.wo.items.flatMap(x => ['g/n_' + x.ex, ...kgT(x.ex, x.kg).map(t => t[0])]))]); }
+function open() { $('gplayer').classList.remove('hidden'); A.lockScreen(); A.getCtx(); bar(); musicBtn(); clearInterval(P.timer); P.timer = setInterval(tick, 200); if (A.useClips()) A.preloadClips([...new Set(P.wo.items.flatMap(x => [nameT(x.ex)[0], ...kgT(x.ex, x.kg).map(t => t[0])]))]); }
 const persist = () => store.set('gym_active', { at: Date.now(), wo: P.wo, input: P.input, i: P.i, res: P.res, timed: P.timed, base: elapsed(), seen: [...P.seen], last: P.last });
 const elapsed = () => P.base + Math.round((Date.now() - P.started) / 1000);
 // pruh průběhu: díl za zahřátí, každý cvik a protažení
@@ -300,7 +300,7 @@ function sheet(s, alts, homeW, cardio) {
     // hotové série vyměněného cviku zůstanou v záznamu; pokračuje se přesunem k novému cviku
     P.wo = r.wo; let j = r.index; const mate = P.wo.items.findIndex(x => x.ex === P.wo.steps[j].ex);
     if (P.res[P.wo.steps[j].ex]?.length >= P.wo.items[mate]?.sets) j = nextOpen(j);
-    bar(); if (A.useClips()) A.preloadClips(['g/n_' + P.wo.steps[j].ex]); go(j);
+    bar(); if (A.useClips()) A.preloadClips([nameT(P.wo.steps[j].ex)[0]]); go(j);
   };
 }
 // první cvik, který ještě není hotový
@@ -420,7 +420,7 @@ function openSettings(first = false) {
   $('gsDb').innerHTML = DBO.map(k => `<button type="button" data-k="${k}" aria-pressed="${s.homeDb.includes(k)}">${kgN(k)}</button>`).join('');
   $('gsKit').innerHTML = Object.entries(KIT).map(([k, t]) => chk('', k, t, s.homeKit.includes(k))).join('');
   $('gsContra').innerHTML = [['knee', 'Citlivé koleno (bez dřepů a výpadů)'], ['lumbar', 'Citlivá bedra (bez předklonů s váhou)'], ['shoulder', 'Citlivé rameno (bez tlaků a upažování)'], ['pf', 'Oslabené pánevní dno nebo po porodu (bez skoků a velkého tlaku v břiše)']].map(([k, t]) => chk('', k, t, s.contra.includes(k))).join('');
-  const a = A.audio(); $('gsSuper').checked = s.supersets; $('gsVoice').checked = a.voice; $('gsBeep').checked = a.beep; $('gsMusic').checked = s.music;
+  const a = A.audio(); $('gsSuper').checked = s.supersets; $('gsVoice').checked = a.voice; $('gsWho').value = s.voiceWho; $('gsBeep').checked = a.beep; $('gsMusic').checked = s.music;
   $('gset').classList.remove('hidden'); $('gset').scrollTop = 0;
 }
 const toggle = e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); $('gsErr').textContent = ''; };
@@ -435,24 +435,29 @@ $('gForm').addEventListener('submit', e => {
   if (err) { $('gsErr').textContent = err; return; }
   const on = id => [...$(id).querySelectorAll('input:checked')].map(i => i.dataset.k);
   if (days.length !== gs.days.length) pick = null;
-  Object.assign(gs, { setup: true, loc: pressed($('gsLoc'))[0]?.dataset.v || 'gym', goal: $('gsGoal').value, focus: $('gsFocus').value, level: +$('gsLevel').value, bodyKg: kg || null, days, walk: $('gsWalk').value, missing: on('gsMiss'), homeDb: pressed($('gsDb')).map(b => +b.dataset.k), homeKit: on('gsKit'), contra: on('gsContra'), supersets: $('gsSuper').checked, music: $('gsMusic').checked });
+  Object.assign(gs, { setup: true, loc: pressed($('gsLoc'))[0]?.dataset.v || 'gym', goal: $('gsGoal').value, focus: $('gsFocus').value, level: +$('gsLevel').value, bodyKg: kg || null, days, walk: $('gsWalk').value, missing: on('gsMiss'), homeDb: pressed($('gsDb')).map(b => +b.dataset.k), homeKit: on('gsKit'), contra: on('gsContra'), supersets: $('gsSuper').checked, voiceWho: $('gsWho').value, music: $('gsMusic').checked });
   A.saveAudio({ voice: $('gsVoice').checked, beep: $('gsBeep').checked }); dur = null; saveS(); $('gset').classList.add('hidden'); home(); scrollTo(0, 0);
 });
 
 // ---------- napojení na zbytek aplikace ----------
 A.gymActive = () => P.active;
+A.gymVoice = () => gs.voiceWho;
+$('gsTry').addEventListener('click', () => {               // ukázka vybraného hlasu, volba se uloží až tlačítkem Uložit
+  const who = gs.voiceWho, on = A.audio().voice; gs.voiceWho = $('gsWho').value; A.audio().voice = true; A.getCtx();
+  say([gT('voicetest', 'Ahoj, tady je tvůj trenérský hlas. Nadechni se, uvolni ramena a jdeme na to.')]); gs.voiceWho = who; A.audio().voice = on;
+});
 A.gymHome = home;
 A.gymStart = () => { if (!all.length) { A.gymPending = true; return; } home(); if (!gs.setup && !logs.length) openSettings(true); };
 A.gymReload = () => { gs = { ...DEF, ...store.get('gym_settings', {}) }; logs = store.get('gym_logs', []); loads = store.get('gym_loads', {}); cache = null; dur = null; pick = null; if (all.length) home(); if (!$('gset').classList.contains('hidden')) openSettings(!gs.setup); };
 A.gymBackedUp = () => { if (!store.get('gym_settings', null)) return; gs.backupN = logs.length; gs.backupSnooze = 0; store.set('gym_settings', gs); };
-A.gymUrls = () => [...all.flatMap(e => [`videos/g/${e.id}.mp4`, poster(e.id)]), ...A.voicePacks(() => true)];
+A.gymUrls = () => [...all.flatMap(e => [`videos/g/${e.id}.mp4`, poster(e.id)]), ...A.voicePacks(p => p.startsWith(gs.voiceWho === 'f' ? 'gf' : 'gm'))];
 // Ze zálohy převezme jen známé položky ve správném tvaru.
 A.gymParse = o => {
   const { isObj, num, oneOf, arr, isDate } = A, s = o.settings, set = { ...DEF }, keys = (v, ok) => arr(v).filter(k => Object.hasOwn(ok, k)), kg = v => num(v, 0, 300, 0), idOf = k => String(k).replace('@home', '');
   set.setup = !!s.setup; set.loc = oneOf(s.loc, ['gym', 'home'], 'gym'); set.goal = oneOf(s.goal, ['shape', 'strength', 'fit'], 'shape'); set.focus = oneOf(s.focus, ['balanced', 'glutes', 'back', 'arms', 'core'], 'balanced'); set.level = oneOf(s.level, [0, 1, 2], 0); set.walk = oneOf(s.walk, ['small', 'medium', 'large'], 'medium');
   const d = [...new Set(arr(s.days).filter(x => Number.isInteger(x) && x >= 0 && x <= 6))].sort(); if (d.length >= 2 && d.length <= 5) set.days = d;
   set.bodyKg = num(s.bodyKg, 35, 180, null); set.contra = keys(s.contra, LIM); set.missing = keys(s.missing, { ...G.STATIONS, wheel: 1 }); set.homeKit = keys(s.homeKit, KIT); set.homeDb = DBO.filter(k => arr(s.homeDb).includes(k));
-  set.supersets = !!s.supersets; set.music = !!s.music; set.durGym = oneOf(s.durGym, DURG.gym, 60); set.durHome = oneOf(s.durHome, DURG.home, 30); set.painUntil = Object.fromEntries(Object.keys(LIM).filter(k => isDate(s.painUntil?.[k])).map(k => [k, s.painUntil[k]]));
+  set.supersets = !!s.supersets; set.music = !!s.music; set.voiceWho = oneOf(s.voiceWho, ['m', 'f', 'device'], 'm'); set.durGym = oneOf(s.durGym, DURG.gym, 60); set.durHome = oneOf(s.durHome, DURG.home, 30); set.painUntil = Object.fromEntries(Object.keys(LIM).filter(k => isDate(s.painUntil?.[k])).map(k => [k, s.painUntil[k]]));
   const lg = arr(o.logs).filter(l => isObj(l) && isDate(l.date)).map(l => ({ date: l.date, savedAt: String(l.savedAt || ''), loc: oneOf(l.loc, ['gym', 'home'], 'gym'), key: oneOf(l.key, ['A', 'B', 'C', 'D', 'E'], 'A'), name: String(l.name || ''), week: num(l.week, 1, 6, 1), block: num(l.block, 1, 999, 1), rpe: num(l.rpe, 1, 10, 7), pain: arr(l.pain).filter(k => k === 'other' || Object.hasOwn(LIM, k)), note: String(l.note || ''), easy: !!l.easy, sec: num(l.sec, 0, 86400, 0), done: num(l.done, 0, 200, 0), total: num(l.total, 1, 200, 1), vol: num(l.vol, 0, 1e6, 0), skipped: arr(l.skipped).filter(k => byId.has(k)), ex: arr(l.ex).filter(x => byId.has(x?.id)).map(x => ({ id: x.id, sets: arr(x.sets).filter(Array.isArray).map(v => [kg(v[0]), num(v[1], 0, 600, 0)]) })).filter(x => x.sets.length) }));
   const ld = Object.fromEntries(Object.entries(isObj(o.loads) ? o.loads : {}).filter(([k, v]) => byId.has(idOf(k)) && isObj(v)).map(([k, v]) => [k, { kg: kg(v.kg), reps: Math.round(num(v.reps, 0, 60, 10)) }]));
   set.backupN = lg.length; return { settings: set, logs: lg, loads: ld };

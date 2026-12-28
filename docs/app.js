@@ -220,6 +220,8 @@ const kgTok = st => (st.kg === undefined ? [] : [T(st.kg > 0 ? `db${byId.get(st.
 const DB_CLIPS = ['db_0', ...[1, 2].flatMap(h => Array.from({ length: 8 }, (_, i) => `db${h}_${(i + 1) * 5}`))];
 const TEST_KEYS = ['plank', 'pushup', 'side_plank:L', 'side_plank:P', 'hollow_hold'];
 function useClips() {
+  const gv = document.body.classList.contains('gym') && window.App?.gymVoice?.();     // program Síla pro ženy má vlastní volbu hlasu
+  if (gv) return gv !== 'device' || !('speechSynthesis' in window);
   const m = settings.voiceMode || 'auto';
   if (m === 'clips') return true;
   if (m === 'device') return !('speechSynthesis' in window);

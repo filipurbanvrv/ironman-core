@@ -434,7 +434,7 @@ label{display:block;margin:14px 0 6px;font-weight:600}
     <label>Šetřit trvale</label><div id="gsContra"></div>
     <label>Průběh a zvuk</label>
     <label class="chk"><input type="checkbox" id="gsSuper"> Spojovat cviky do dvojic, když jsou na jednom místě (ušetří čas)</label>
-    <label class="chk"><input type="checkbox" id="gsVoice"> Hlasové pokyny (čeština)</label><label class="chk"><input type="checkbox" id="gsBeep"> Pípnutí na konci pauzy</label><label class="chk"><input type="checkbox" id="gsMusic"> Hudba z aplikace</label>
+    <label class="chk"><input type="checkbox" id="gsVoice"> Hlasové pokyny (čeština)</label><div class="seg" style="margin:4px 0 8px"><select id="gsWho" aria-label="Hlas" style="flex:2"><option value="m">Mužský, hluboký</option><option value="f">Ženský, jemný</option><option value="device">Hlas telefonu</option></select><button type="button" id="gsTry" style="background:var(--card)">▶ Ukázka</button></div><label class="chk"><input type="checkbox" id="gsBeep"> Pípnutí na konci pauzy</label><label class="chk"><input type="checkbox" id="gsMusic"> Hudba z aplikace</label>
     <div id="gsMore"><div id="gOffBox" class="hidden"><label>Offline</label><button type="button" id="gOffBtn" style="background:var(--card);padding:0 16px">Stáhnout videa a hlas do telefonu</button><p class="mute" id="gOffMsg" style="font-size:14px;margin:6px 0 0">V posilovně bývá slabý signál. Stačí stáhnout jednou přes Wi-Fi.</p></div><div id="gBkSlot"></div></div>
     <p id="gsErr" role="alert" style="color:var(--activation);margin:14px 0 0"></p>
     <button class="go" type="submit" id="gsSave" style="margin-top:6px">Uložit</button>
