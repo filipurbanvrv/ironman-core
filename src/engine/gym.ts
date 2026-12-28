@@ -22,7 +22,7 @@ export type GymStep =
   | { kind: 'set'; part: string; ex: string; seconds: number; set: number; sets: number; reps?: number; hold?: number; kg: number; ramp?: boolean; pair?: string }
   | { kind: 'rest'; part: string; ex: string; seconds: number; swap?: boolean };
 export interface GymWorkout { name: string; key: string; week: number; block: number; deload: boolean; steps: GymStep[]; items: GymItem[]; totalSec: number; moveSec: number; route: string[]; firstTime: string[] }
-export interface GymItem { ex: string; pat: string; sets: number; reps?: number; hold?: number; kg: number; rest: number; lo: number; hi: number; pairWith?: string; isNew: boolean }
+export interface GymItem { ex: string; pat: string; sets: number; reps?: number; hold?: number; kg: number; rest: number; lo: number; hi: number; pairWith?: string; from?: number; isNew: boolean }
 
 // ---------- mapa posilovny ----------
 // zóna: [název, „kam jdeš“]; stanice: [zóna, název, čas na přípravu v sekundách]
@@ -312,17 +312,25 @@ export function gymAlternatives(all: GymExercise[], i: GymInput, id: string, use
     .sort((a, b) => a.s - b.s || (a.ex.id < b.ex.id ? -1 : 1)).slice(0, 4).map(({ ex, near, kg }) => ({ ex, near, kg }));
 }
 /** Přestaví zbytek tréninku od cviku `id`: vyměněný cvik nebo odložení na později. doneSets = kolik sérií je hotovo. */
-export function regym(all: GymExercise[], i: GymInput, wo: GymWorkout, id: string, act: { swap?: string; later?: boolean }, doneSets = 0): { wo: GymWorkout; index: number } | null {
+export function regym(all: GymExercise[], i: GymInput, wo: GymWorkout, id: string, act: { swap?: string; later?: boolean; now?: string }, doneSets = 0): { wo: GymWorkout; index: number } | null {
   const lib = new Map(all.map(e => [e.id, e])), at = wo.items.findIndex(x => x.ex === id); if (at < 0) return null;
   const items = wo.items.map(x => ({ ...x })), wk = blockOf(i.perWeek, i.done);
   // dvojice (supersérie) se při změně rozpojí
   const p = items.findIndex(x => x.pairWith === id); if (p >= 0) delete items[p].pairWith;
   delete items[at].pairWith;
-  const from = Math.min(at, p >= 0 ? p : at);
+  let from = Math.min(at, p >= 0 ? p : at);
   if (act.swap) { const it = makeItem(lib.get(act.swap)!, i, wk); it.sets = Math.max(1, items[at].sets - doneSets); items[at] = it; }
-  else if (act.later) { if (at >= items.length - 1) return null; const [x] = items.splice(at, 1); x.sets = Math.max(1, x.sets - doneSets); items.splice(at + 1, 0, x); if (items[at].pairWith === x.ex) delete items[at].pairWith; if (at + 2 < items.length && items[at].pairWith === items[at + 2]?.ex) delete items[at].pairWith; }
+  else if (act.later) { if (at >= items.length - 1) return null; const [x] = items.splice(at, 1); if (doneSets) { x.from = (x.from || 0) + doneSets; x.sets = Math.max(1, x.sets - doneSets); } items.splice(at + 1, 0, x); if (items[at].pairWith === x.ex) delete items[at].pairWith; if (at + 2 < items.length && items[at].pairWith === items[at + 2]?.ex) delete items[at].pairWith; }
+  else if (act.now) {                                             // přednost dostane jiný cvik ze zbytku (jeho stroj je volný)
+    const q = items.findIndex(x => x.ex === act.now); if (q < 0 || q === at) return null;
+    for (const x of items) if (x.pairWith === act.now) delete x.pairWith;
+    const cur = items[at], [x] = items.splice(q, 1), pos = items.indexOf(cur); delete x.pairWith;   // q < at: dřív přeskočený cvik
+    if (q < from) from--;
+    if (doneSets) { cur.from = (cur.from || 0) + doneSets; cur.sets = Math.max(1, cur.sets - doneSets); }
+    items.splice(Math.min(from, pos), 0, x);
+  }
   // kroky před měněným cvikem zůstanou, zbytek se sestaví znovu
-  const first = wo.steps.findIndex(s => s.kind === 'move' && s.part === 'main' && s.ex === (p >= 0 ? wo.items[p].ex : id));
+  const first = wo.steps.findLastIndex(s => s.kind === 'move' && s.part === 'main' && s.ex === (p >= 0 ? wo.items[p].ex : id));
   const tail = wo.steps.findIndex((s, k) => k > first && s.part !== 'main'), prevStep = wo.steps[first - 1];
   const head = wo.steps.slice(0, first), rest = tail < 0 ? [] : wo.steps.slice(tail);
   const steps = [...head, ...stepsFor(items.slice(from), lib, i, prevStep ? lib.get(prevStep.ex)! : null), ...rest];

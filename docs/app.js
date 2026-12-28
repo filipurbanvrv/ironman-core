@@ -377,7 +377,7 @@ const P = { active: false, wo: null, i: 0, endsAt: 0, left: 0, paused: false, ti
 
 function startWorkout() {
   P.wo = structuredClone(makeWorkout()); P.input = workoutCache.input; P.i = -1; P.doneSteps = new Set(); P.swapSeen = new Set(); P.swapped = false; P.active = true; P.paused = false; P.halfSaid = false; P.startedAt = Date.now(); P.seen = new Set(); P.tests = {}; P.did = new Set(); P.rates = {};
-  $('player').classList.remove('hidden');
+  $('player').classList.remove('hidden'); $('player').scrollTop = 0;
   const parts = ['warmup', 'activation', 'main', 'test', 'cooldown'].filter(p => P.wo.parts[p] > 0);
   $('pbar').innerHTML = parts.map(p => `<span style="flex:${P.wo.parts[p]};color:var(--${p})" data-p="${p}"><i></i></span>`).join('');
   lockScreen(); beep(660, 80); updateMusicBtn(); musicOn(); Music.setPart('warmup');

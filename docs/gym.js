@@ -118,6 +118,8 @@ const repT = n => T('reps_' + Math.min(40, n), `${n} opakování.`);
 // ---------- přehrávač ----------
 const P = { active: false };
 const step = () => P.wo.steps[P.i];
+// série odcvičené před odložením cviku se počítají dál (from), aby je nové série nepřepsaly
+const itOf = id => P.wo.items.find(x => x.ex === id), setNo = s => s.set + (itOf(s.ex)?.from || 0), allSets = x => x.sets + (x.from || 0), isDone = x => (P.res[x.ex]?.length || 0) >= allSets(x);
 const nextSet = (from = P.i + 1) => { for (let k = from; k < P.wo.steps.length; k++) if (P.wo.steps[k].kind === 'set') return P.wo.steps[k]; };
 function start() {
   const { wo, input: inp } = workout();
@@ -129,7 +131,7 @@ function resume() {
   Object.assign(P, { active: true, wo: a.wo, input: a.input, res: a.res, timed: a.timed, base: a.base, started: Date.now(), paused: false, seen: new Set(a.seen), tried: new Set(), last: a.last, early: false });
   gs.loc = a.input.loc; open(); go(Math.min(a.i, a.wo.steps.length - 1));
 }
-function open() { $('gplayer').classList.remove('hidden'); A.lockScreen(); A.getCtx(); bar(); musicBtn(); clearInterval(P.timer); P.timer = setInterval(tick, 200); if (A.useClips()) A.preloadClips([...new Set(P.wo.items.flatMap(x => [nameT(x.ex)[0], ...kgT(x.ex, x.kg).map(t => t[0])]))]); }
+function open() { $('gplayer').classList.remove('hidden'); A.lockScreen(); A.getCtx(); bar(); musicBtn(); moreSet(); toTop(); clearInterval(P.timer); P.timer = setInterval(tick, 200); if (A.useClips()) A.preloadClips([...new Set(P.wo.items.flatMap(x => [nameT(x.ex)[0], ...kgT(x.ex, x.kg).map(t => t[0])]))]); }
 const persist = () => store.set('gym_active', { at: Date.now(), wo: P.wo, input: P.input, i: P.i, res: P.res, timed: P.timed, base: elapsed(), seen: [...P.seen], last: P.last });
 const elapsed = () => P.base + Math.round((Date.now() - P.started) / 1000);
 // pruh průběhu: díl za zahřátí, každý cvik a protažení
@@ -146,6 +148,7 @@ function media(id) {
 }
 function go(i) {
   if (i >= P.wo.steps.length) return finish(false);
+  if (i > 0 && P.wo.steps[i].kind === 'move' && P.wo.steps[i].part === 'main' && !open1(P.wo.steps[i])) i = nextOpen(i);   // hotové cviky přejdi
   P.i = Math.max(0, i); P.spoken = {}; P.run = false; P.over = false;
   const s = step(), e = ex(s.ex);
   P.left = s.kind === 'set' && s.hold ? s.hold : s.seconds; P.ends = Date.now() + P.left * 1000;
@@ -217,15 +220,15 @@ function render() {
     go_.textContent = homeW ? 'Mám připraveno' : 'Jsem na místě';
   } else if (s.kind === 'set') {
     $('gname').textContent = e.name.cs;
-    $('gmeta').textContent = (s.ramp ? 'Rozcvičovací série' : `Série ${s.set} z ${s.sets}`) + (e.perSide ? ' · na každou stranu' : '') + (s.pair ? ' · dvojice' : '');
+    $('gmeta').textContent = (s.ramp ? 'Rozcvičovací série' : `Série ${setNo(s)} z ${allSets(itOf(s.ex))}`) + (e.perSide ? ' · na každou stranu' : '') + (s.pair ? ' · dvojice' : '');
     go_.textContent = s.hold ? (P.run ? 'Hotovo dřív' : 'Spustit odpočet') : 'Série hotová';
   } else if (s.kind === 'rest') {
-    const n = nextSet(); $('gname').textContent = s.swap ? nm(s.ex) : 'Pauza'; $('gmeta').textContent = n ? `Pak: ${n.ex !== s.ex || s.swap ? nm(n.ex) + ', ' : ''}${s.swap ? '' : (n.ramp ? 'rozcvičení, ' : `${n.set}. série, `)}${n.hold ? n.hold + ' s' : n.reps + '×'}` : ''; go_.textContent = 'Začít hned';
+    const n = nextSet(); $('gname').textContent = s.swap ? nm(s.ex) : 'Pauza'; $('gmeta').textContent = n ? `Pak: ${n.ex !== s.ex || s.swap ? nm(n.ex) + ', ' : ''}${s.swap ? '' : (n.ramp ? 'rozcvičení, ' : `${setNo(n)}. série, `)}${n.hold ? n.hold + ' s' : n.reps + '×'}` : ''; go_.textContent = 'Začít hned';
   } else {
     $('gname').textContent = e.name.cs; $('gmeta').textContent = s.note || e.technique[0]; go_.textContent = 'Další';
   }
   go_.style.background = s.kind === 'rest' || s.kind === 'timed' ? 'var(--card)' : '';
-  clock();
+  clock(); more();
 }
 $('gGo').addEventListener('click', () => {
   if (!P.active) return; const s = step(); if (P.paused) pause();
@@ -236,9 +239,9 @@ $('gGo').addEventListener('click', () => {
 function doneSet() {
   const s = step();
   if (!s.ramp) {
-    const r = (P.res[s.ex] ||= []).filter(x => x.set !== s.set), it = P.wo.items.find(x => x.ex === s.ex);
-    r.push({ set: s.set, kg: s.kg, reps: s.hold ? (P.input.loads[G.loadKey(s.ex, P.input.loc)]?.reps ?? it.lo) : s.reps, ...(s.hold ? { hold: s.hold } : {}) });
-    P.res[s.ex] = r.sort((a, b) => a.set - b.set); P.last = { ex: s.ex, set: s.set }; P.msg = '';
+    const r = (P.res[s.ex] ||= []).filter(x => x.set !== setNo(s)), it = itOf(s.ex);
+    r.push({ set: setNo(s), kg: s.kg, reps: s.hold ? (P.input.loads[G.loadKey(s.ex, P.input.loc)]?.reps ?? it.lo) : s.reps, ...(s.hold ? { hold: s.hold } : {}) });
+    P.res[s.ex] = r.sort((a, b) => a.set - b.set); P.last = { ex: s.ex, set: setNo(s) }; P.msg = '';
   }
   go(P.i + 1);
 }
@@ -264,13 +267,38 @@ $('gPause').addEventListener('click', () => { if (P.active) pause(); });
 $('gSkip').addEventListener('click', () => { if (!P.active) return; if (P.paused) pause(); const s = step(); if (s.kind === 'timed' && P.left <= s.seconds / 2) P.timed++; go(P.i + 1); });
 $('gPrevBtn').addEventListener('click', () => {
   if (!P.active) return; if (P.paused) pause(); let j = P.i - 1; while (j > 0 && P.wo.steps[j].kind === 'rest') j--; j = Math.max(0, j);
-  const s = P.wo.steps[j]; if (s.kind === 'set' && P.res[s.ex]) { P.res[s.ex] = P.res[s.ex].filter(r => r.set !== s.set); P.last = null; } go(j);
+  const s = P.wo.steps[j]; if (s.kind === 'set' && P.res[s.ex]) { P.res[s.ex] = P.res[s.ex].filter(r => r.set !== setNo(s)); P.last = null; } go(j);
 });
 let endArm = 0; const END = $('gEnd').innerHTML;
 $('gEnd').addEventListener('click', () => { if (!P.active) return; if (Date.now() - endArm < 3000) { endArm = 0; $('gEnd').innerHTML = END; return finish(true); } endArm = Date.now(); $('gEnd').innerHTML = 'Opravdu<br><small>ukončit?</small>'; setTimeout(() => { if (endArm && Date.now() - endArm >= 2900) { endArm = 0; $('gEnd').innerHTML = END; } }, 3000); });
 const music = () => { if (gs.music && P.active && !P.paused) { Music.setVolume(A.audio().musicVol ?? .6); Music.start(A.getCtx(), A.isSpeaking); } };
 function musicBtn() { $('gMusic').textContent = gs.music ? '♪ zap.' : '♪ vyp.'; $('gMusic').style.opacity = gs.music ? 1 : .55; music(); }
 $('gMusic').addEventListener('click', () => { gs.music = !gs.music; store.set('gym_settings', gs); if (!gs.music) Music.stop(); musicBtn(); });
+
+// ---------- nabídka pod přehrávačem (stačí sjet níž nebo ☰ nahoře) ----------
+function more() {
+  const s = step(), homeW = isHomeWo(P.wo), cur = itOf(s.ex), rest = P.wo.items.filter(x => !isDone(x) && x !== cur);
+  const html = (cur && !isDone(cur) && s.part === 'main' ? `<button class="go" data-m="busy" style="font-size:19px;min-height:52px">⇄ ${homeW ? 'Vyměnit' : 'Stroj je obsazený'}: ${esc(nm(cur.ex))}</button>` : '')
+    + (rest.length ? `<h3>${homeW ? 'Zbývající cviky' : 'Je tu plno? Vezmi, co je volné'}</h3>` + rest.map(x => `<button class="alt" data-now="${x.ex}"><img src="${poster(x.ex)}" alt="" loading="lazy"><span><b>${esc(nm(x.ex))}</b><small>${[homeW ? '' : G.STATIONS[ex(x.ex).st][1], doseTxt(x), loadTxt(x.ex, x.kg)].filter(Boolean).map(esc).join(' · ')}</small><small style="color:var(--activation);font-weight:600">${s.part === 'warm' ? 'Dát jako první' : 'Cvičit teď'}</small></span></button>`).join('') : '');
+  if ($('gMoreList').dataset.h !== html) { $('gMoreList').dataset.h = html; $('gMoreList').innerHTML = html; }
+}
+const toTop = () => $('gplayer').scrollTo({ top: 0, behavior: 'instant' });
+$('gMoreBtn').addEventListener('click', () => { const g = $('gplayer'); if (g.scrollTop > 40) toTop(); else g.scrollTo({ top: $('gMore').offsetTop - 8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); });
+$('gMoreList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !P.active) return; if (P.paused) pause();
+  if (b.dataset.m === 'busy') { const s = step(); if (s.kind === 'rest') { const k = P.wo.steps.findIndex((x, j) => j > P.i && x.kind === 'set' && x.ex === s.ex); if (k < 0) return; } return openAlt(); }
+  if (!b.dataset.now) return;
+  const s = step(), main = s.part === 'main', cur = itOf(s.ex), at = main && cur && !isDone(cur) ? cur : P.wo.items.find((x, k) => k > P.wo.items.indexOf(cur) && s.part !== 'cool' && s.part !== 'finish' && !isDone(x)) || P.wo.items.find(x => !isDone(x)); if (!at) return;
+  if (at.ex !== b.dataset.now) { const r = G.regym(all, P.input, P.wo, at.ex, { now: b.dataset.now }, (P.res[at.ex]?.length || 0) - (at.from || 0)); if (!r) return; P.wo = r.wo; bar(); toTop(); if (s.part === 'warm') { persist(); return render(); } return go(r.index); }
+  toTop(); if (s.part === 'warm') return; const j = P.wo.steps.findLastIndex(x => x.kind === 'move' && x.part === 'main' && [x.ex, itOf(x.ex)?.pairWith].includes(at.ex)); if (j >= 0) go(j);
+});
+function moreSet() { const a = A.audio(); $('gmVoice').checked = a.voice; $('gmWho').value = gs.voiceWho; $('gmExplain').checked = a.explain; $('gmBeep').checked = a.beep; $('gmMusic').checked = gs.music; }
+$('gMoreSet').addEventListener('change', () => {
+  A.saveAudio({ voice: $('gmVoice').checked, explain: $('gmExplain').checked, beep: $('gmBeep').checked });
+  gs.voiceWho = $('gmWho').value; gs.music = $('gmMusic').checked; store.set('gym_settings', gs); hush(); if (!gs.music) Music.stop(); musicBtn();
+});
+const hush = () => { A.SP.token++; A.SP.busyUntil = 0; A.stopSpeech(); A.showSub(''); };
+$('gSub').addEventListener('click', hush);                    // klepnutí na titulek ztlumí právě čtený popis
 
 // ---------- obsazený stroj / výměna ----------
 $('gBusy').addEventListener('click', () => {
@@ -281,37 +309,38 @@ $('gBusy').addEventListener('click', () => {
     if (ex(s.ex).pat !== 'cardio') return go(P.i + 1);
     const c = all.filter(e => e.pat === 'cardio' && e.id !== s.ex && G.available(e, P.input)); return sheet(s, c.map(e => ({ ex: e, near: true, kg: 0 })), homeW, true);
   }
-  sheet(s, G.gymAlternatives(all, P.input, s.ex, [...P.wo.items.map(x => x.ex), ...P.tried]), homeW, false);
+  openAlt();
 });
+function openAlt() { const s = step(); sheet(s, G.gymAlternatives(all, P.input, s.ex, [...P.wo.items.map(x => x.ex), ...P.tried]), isHomeWo(P.wo), false); }
 function sheet(s, alts, homeW, cardio) {
-  const id = s.ex, k = P.wo.items.findIndex(x => x.ex === id), left = P.wo.items.slice(k + 1).some(x => x.ex !== P.wo.items[k]?.pairWith), started = (P.res[id] || []).length;
+  const id = s.ex, k = P.wo.items.findIndex(x => x.ex === id), left = P.wo.items.slice(k + 1).some(x => x.ex !== P.wo.items[k]?.pairWith), started = (P.res[id] || []).length - (P.wo.items[k]?.from || 0);
   $('gAltBody').innerHTML = `<h2 style="font-size:28px">${homeW ? 'Vyměnit cvik' : 'Stroj je obsazený?'}</h2><p class="mute" style="margin:4px 0 0">${esc(nm(id))}${started ? ` · hotové série: ${started}` : ''}</p>`
     + (alts.length ? alts.map(a => `<button class="alt" data-s="${a.ex.id}"><img src="${poster(a.ex.id)}" alt=""><span><b>${esc(a.ex.name.cs)}</b><small>${[!homeW && !cardio ? (a.near ? 'stejná zóna' : zn(G.zoneOf(a.ex, 'gym'))) : '', a.ex.muscles.slice(0, 2).join(', '), a.kg ? loadTxt(a.ex.id, a.kg) : ''].filter(Boolean).map(esc).join(' · ')}</small></span></button>`).join('') : '<p>Podobný cvik pro tvoje možnosti už není.</p>')
     + `<div class="seg" style="flex-wrap:wrap">${!cardio && left ? '<button data-a="later" style="background:var(--card)">Udělat později</button>' : ''}${homeW ? '' : '<button data-a="missing" style="background:var(--card)">Tenhle stroj tu nemají</button>'}</div><button class="go" data-a="close" style="margin-top:12px">${homeW ? 'Nechat, jak je' : 'Počkám'}</button>`;
   $('gAlt').classList.remove('hidden');
   $('gAltBody').onclick = e => {
     const b = e.target.closest('button'); if (!b) return; const act = b.dataset.a, to = b.dataset.s || (act === 'missing' ? alts.find(a => a.ex.st !== ex(id).st)?.ex.id : null);
-    $('gAlt').classList.add('hidden'); if (act === 'close') return;
+    $('gAlt').classList.add('hidden'); toTop(); if (act === 'close') return;
     if (act === 'missing') { const st = ex(id).st; gs.missing = [...new Set([...gs.missing, st])]; P.input.missing = [...new Set([...P.input.missing, st])]; saveS(); }
     if (act !== 'later' && !to) return go(P.i + 1);
     if (cardio) { P.wo.steps.forEach((x, j) => { if (j >= P.i && x.part === s.part && x.ex === id) x.ex = to; }); P.fig = null; return go(P.i); }
     if (to) P.tried.add(id);
     const r = G.regym(all, P.input, P.wo, id, act === 'later' ? { later: true } : { swap: to }, started); if (!r) return go(P.i + 1);
     // hotové série vyměněného cviku zůstanou v záznamu; pokračuje se přesunem k novému cviku
-    P.wo = r.wo; let j = r.index; const mate = P.wo.items.findIndex(x => x.ex === P.wo.steps[j].ex);
-    if (P.res[P.wo.steps[j].ex]?.length >= P.wo.items[mate]?.sets) j = nextOpen(j);
+    P.wo = r.wo; let j = r.index; if (isDone(itOf(P.wo.steps[j].ex))) j = nextOpen(j);
     bar(); if (A.useClips()) A.preloadClips([nameT(P.wo.steps[j].ex)[0]]); go(j);
   };
 }
 // první cvik, který ještě není hotový
-function nextOpen(j) { for (let k = j; k < P.wo.steps.length; k++) { const s = P.wo.steps[k]; if (s.kind === 'move' && (s.part !== 'main' || (P.res[s.ex]?.length || 0) < P.wo.items.find(x => x.ex === s.ex).sets)) return k; } return P.wo.steps.length - 1; }
+const open1 = s => { const a = itOf(s.ex), b = a?.pairWith && itOf(a.pairWith); return !a || !isDone(a) || (b && !isDone(b)); };
+function nextOpen(j) { for (let k = j; k < P.wo.steps.length; k++) { const s = P.wo.steps[k]; if (s.part !== 'main' || (s.kind === 'move' && open1(s))) return k; } return P.wo.steps.length - 1; }
 
 // ---------- konec a hodnocení ----------
 const R = { rpe: 7, pain: [] };
 function finish(early) {
   P.active = false; clearInterval(P.timer); Music.stop(); P.fig = null; $('gMedia').replaceChildren(); $('gPause').textContent = '❚❚'; A.unlockScreen(); $('gplayer').classList.add('hidden');
   if (early) { A.SP.token++; A.stopSpeech(); A.showSub(''); } else { say([T('hotovo', 'Hotovo. Skvělá práce!')]); beep(1318, 300); }
-  const items = P.wo.items, planned = items.reduce((a, x) => a + x.sets, 0), sets = Object.values(P.res).flat(), done = Math.min(planned, sets.length);
+  const items = P.wo.items, planned = items.reduce((a, x) => a + allSets(x), 0), sets = Object.values(P.res).flat(), done = Math.min(planned, sets.length);
   const vol = Object.entries(P.res).reduce((a, [id, r]) => { const e = ex(id), k = !G.hasKg(e.load) || e.load === 'assist' ? 0 : (e.load === 'db2' ? 2 : 1) * (e.perSide ? 2 : 1); return a + r.reduce((b, s) => b + k * s.kg * s.reps, 0); }, 0);
   P.out = { sec: elapsed(), done, total: planned, vol: Math.round(vol), skipped: items.filter(x => !P.res[x.ex]?.length).map(x => x.ex) };
   R.rpe = 7; R.pain = []; $('gNote').value = ''; const ok = done / planned >= .5;
@@ -328,7 +357,7 @@ function nextKg() {
 }
 function nextLoads() {
   const out = {}, light = P.wo.deload || P.input.easy;
-  for (const x of P.wo.items) { const r = P.res[x.ex]; if (!r?.length) continue; const k = G.loadKey(x.ex, P.input.loc), v = G.progress(ex(x.ex), x, r, P.input.loc, P.input.homeDb, { hold: light ? loads[k] || null : null }); out[k] = v; }
+  for (const x of P.wo.items) { const r = P.res[x.ex]; if (!r?.length) continue; const k = G.loadKey(x.ex, P.input.loc), v = G.progress(ex(x.ex), { ...x, sets: allSets(x) }, r, P.input.loc, P.input.homeDb, { hold: light ? loads[k] || null : null }); out[k] = v; }
   // cvik vyměněný uprostřed: i jeho hotové série se počítají
   for (const [id, r] of Object.entries(P.res)) { const k = G.loadKey(id, P.input.loc); if (!r.length || out[k] || light) continue; const kg = r.at(-1).kg; out[k] = loads[k] || { kg, reps: r.at(-1).reps }; }
   return out;

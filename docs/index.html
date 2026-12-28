@@ -100,7 +100,7 @@ body.gym{--bg:#1a1730;--bg2:#272244;--card:#322c56;--mute:#b9b3d6;--main:#a78bff
 
 <!-- ===== Přehrávač ===== -->
 <style>
-#player{position:fixed;inset:0;height:100vh;height:100dvh;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;padding-top:env(safe-area-inset-top)}
+#player{position:fixed;inset:0;height:100vh;height:100dvh;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding-top:env(safe-area-inset-top)}
 .ptop{flex:none;display:flex;justify-content:space-between;align-items:center;padding:8px 16px}
 .ptop .num{font-size:28px}
 .stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 16px;text-align:center;gap:6px;overflow:hidden}
@@ -145,7 +145,7 @@ body.gym{--bg:#1a1730;--bg2:#272244;--card:#322c56;--mute:#b9b3d6;--main:#a78bff
 .ctrl #pauseBtn{background:var(--ink);color:var(--bg)}
 .partlabel{white-space:nowrap;font-weight:600;letter-spacing:.02em}
 </style>
-<section id="player" class="hidden" aria-live="polite">
+<section id="player" class="hidden" aria-live="polite"><div class="pcol">
   <div class="ptop">
     <span class="partlabel" id="partLabel">Zahřátí</span>
     <span style="display:flex;align-items:center;gap:6px;flex:none"><button id="musicBtn" aria-pressed="true" aria-label="Zapnout nebo vypnout hudbu" style="background:var(--card);min-height:40px;padding:0 10px;font-size:14px;white-space:nowrap">♪</button><button id="viewBtn" style="background:var(--card);min-height:40px;padding:0 10px;font-size:14px;white-space:nowrap">Schéma</button><span style="white-space:nowrap;margin-left:4px"><span class="mute" style="font-size:13px">zbývá </span><span class="num" id="totalLeft">0:00</span></span></span>
@@ -177,6 +177,7 @@ body.gym{--bg:#1a1730;--bg2:#272244;--card:#322c56;--mute:#b9b3d6;--main:#a78bff
     <button id="skipBtn" aria-label="Přeskočit">⏭<br><small>dál</small></button>
     <button id="endBtn" aria-label="Ukončit">✕<br><small>konec</small></button>
   </div>
+  </div><div class="pend"></div>
 </section>
 
 <!-- ===== Hodnocení ===== -->
@@ -340,6 +341,9 @@ label{display:block;margin:14px 0 6px;font-weight:600}
 .feel>span{grid-column:1/-1;font-size:15px;color:var(--mute)}
 #gname{flex:none;font-size:clamp(24px,6.5vw,40px)}
 #gmeta{flex:none;color:var(--mute);font-size:17px}
+.pcol{height:calc(100vh - env(safe-area-inset-top));height:calc(100dvh - env(safe-area-inset-top));display:flex;flex-direction:column}#gplayer .pcol{height:calc(100vh - 34px - env(safe-area-inset-top));height:calc(100dvh - 34px - env(safe-area-inset-top))}
+.pend{height:130px}#gMore{padding-top:0;padding-bottom:150px}#gMore .mhead{margin:0;height:34px;line-height:30px;text-align:center;color:var(--mute);font-size:14px;font-weight:600}#gMore h3{margin:20px 0 4px;font-size:22px}#gMore .chk{min-height:44px;display:flex;align-items:center;gap:8px}
+#gSub{max-height:76px;overflow-y:auto;cursor:pointer}
 #gplayer .stage{gap:8px;overflow:auto;justify-content:safe center}
 #gplayer .media{min-height:110px}
 @media (max-height:680px){#gplayer .media{min-height:90px}#gplayer .stage{gap:5px}.gset{padding:8px 12px;font-size:15px}.kgrow button{min-height:46px}#gGo{min-height:50px;padding:10px}#gBig{font-size:44px}.feel button{min-height:44px}}
@@ -384,8 +388,8 @@ label{display:block;margin:14px 0 6px;font-weight:600}
   </div>
 </section>
 
-<section id="gplayer" class="hidden" aria-live="polite" style="position:fixed;inset:0;height:100dvh;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;padding-top:env(safe-area-inset-top)">
-  <div class="ptop"><span class="partlabel" id="gPart"></span><span style="display:flex;align-items:center;gap:6px;flex:none"><button id="gMusic" style="background:var(--card);min-height:40px;padding:0 10px;font-size:14px;white-space:nowrap">♪</button><span style="white-space:nowrap;margin-left:4px"><span class="mute" style="font-size:13px">zbývá asi </span><span class="num" id="gLeft"></span></span></span></div>
+<section id="gplayer" class="hidden" style="position:fixed;inset:0;height:100dvh;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding-top:env(safe-area-inset-top)"><div class="pcol">
+  <div class="ptop"><span class="partlabel" id="gPart"></span><span style="display:flex;align-items:center;gap:6px;flex:none"><button id="gMoreBtn" aria-label="Možnosti tréninku" style="background:var(--card);min-height:40px;min-width:44px;font-size:18px">☰</button><button id="gMusic" style="background:var(--card);min-height:40px;padding:0 10px;font-size:14px;white-space:nowrap">♪</button><span style="white-space:nowrap;margin-left:4px"><span class="mute" style="font-size:13px">zbývá asi </span><span class="num" id="gLeft"></span></span></span></div>
   <div class="gprog" id="gBar" aria-hidden="true"></div>
   <div class="stage">
     <div class="media" id="gMedia"></div>
@@ -400,6 +404,16 @@ label{display:block;margin:14px 0 6px;font-weight:600}
   </div>
   <div style="padding:8px 16px 0;flex:none;display:flex;justify-content:center"><button id="gGo" class="go"></button></div>
   <div class="ctrl"><button id="gPrevBtn" aria-label="Zpět">↺<br><small>zpět</small></button><button id="gBusy">⇄<br><small>obsazeno</small></button><button id="gPause" aria-label="Pauza" style="background:var(--ink);color:var(--bg)">❚❚</button><button id="gSkip" aria-label="Přeskočit">⏭<br><small>dál</small></button><button id="gEnd" aria-label="Ukončit">✕<br><small>konec</small></button></div>
+  </div>
+  <div id="gMore" class="wrap"><p class="mhead">Možnosti tréninku ▾</p>
+    <div id="gMoreList"></div>
+    <div id="gMoreSet"><h3>Zvuk a pokyny</h3>
+      <label class="chk"><input type="checkbox" id="gmVoice"> Hlasové pokyny</label>
+      <select id="gmWho" aria-label="Hlas"><option value="m">Mužský, hluboký</option><option value="f">Ženský, jemný</option><option value="device">Hlas telefonu</option></select>
+      <label class="chk"><input type="checkbox" id="gmExplain"> Číst popis techniky u nového cviku</label>
+      <label class="chk"><input type="checkbox" id="gmBeep"> Pípnutí na konci pauzy</label>
+      <label class="chk"><input type="checkbox" id="gmMusic"> Hudba z aplikace</label></div>
+  </div>
 </section>
 <section id="gAlt" class="sheet hidden" role="dialog" aria-modal="true"><div id="gAltBody"></div></section>
 

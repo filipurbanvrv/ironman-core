@@ -970,7 +970,7 @@ var Engine = (() => {
     const p = items.findIndex((x) => x.pairWith === id);
     if (p >= 0) delete items[p].pairWith;
     delete items[at].pairWith;
-    const from = Math.min(at, p >= 0 ? p : at);
+    let from = Math.min(at, p >= 0 ? p : at);
     if (act.swap) {
       const it = makeItem(lib.get(act.swap), i, wk);
       it.sets = Math.max(1, items[at].sets - doneSets);
@@ -978,12 +978,27 @@ var Engine = (() => {
     } else if (act.later) {
       if (at >= items.length - 1) return null;
       const [x] = items.splice(at, 1);
-      x.sets = Math.max(1, x.sets - doneSets);
+      if (doneSets) {
+        x.from = (x.from || 0) + doneSets;
+        x.sets = Math.max(1, x.sets - doneSets);
+      }
       items.splice(at + 1, 0, x);
       if (items[at].pairWith === x.ex) delete items[at].pairWith;
       if (at + 2 < items.length && items[at].pairWith === items[at + 2]?.ex) delete items[at].pairWith;
+    } else if (act.now) {
+      const q = items.findIndex((x2) => x2.ex === act.now);
+      if (q < 0 || q === at) return null;
+      for (const x2 of items) if (x2.pairWith === act.now) delete x2.pairWith;
+      const cur = items[at], [x] = items.splice(q, 1), pos = items.indexOf(cur);
+      delete x.pairWith;
+      if (q < from) from--;
+      if (doneSets) {
+        cur.from = (cur.from || 0) + doneSets;
+        cur.sets = Math.max(1, cur.sets - doneSets);
+      }
+      items.splice(Math.min(from, pos), 0, x);
     }
-    const first = wo.steps.findIndex((s) => s.kind === "move" && s.part === "main" && s.ex === (p >= 0 ? wo.items[p].ex : id));
+    const first = wo.steps.findLastIndex((s) => s.kind === "move" && s.part === "main" && s.ex === (p >= 0 ? wo.items[p].ex : id));
     const tail = wo.steps.findIndex((s, k) => k > first && s.part !== "main"), prevStep = wo.steps[first - 1];
     const head = wo.steps.slice(0, first), rest = tail < 0 ? [] : wo.steps.slice(tail);
     const steps = [...head, ...stepsFor(items.slice(from), lib, i, prevStep ? lib.get(prevStep.ex) : null), ...rest];
