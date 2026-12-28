@@ -225,12 +225,25 @@ function useClips() {
   if (m === 'device') return !('speechSynthesis' in window);
   return !csVoice;                                         // automaticky: hlas zařízení jen když má češtinu
 }
+// Krátké nahrávky jsou v balíčcích (voice/p_*.mp3), rejstřík ve voice-pack.json říká, kde která leží.
+const getAB = url => fetch(url).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); });
+const PACK = { ab: new Map(), idx: null };
+const packIdx = () => (PACK.idx ||= fetch('voice-pack.json').then(r => { if (!r.ok) throw 0; return r.json(); }).catch(e => { PACK.idx = null; throw e; }));
+const packUrl = (p, v) => `voice/p_${p}.mp3?v=${v}`;
+let packVer = {}; const voicePacks = f => Object.keys(packVer).filter(f).map(p => packUrl(p, packVer[p]));
+packIdx().then(x => { packVer = x.packs; }).catch(() => {});
+async function clipData(key) {
+  if (/^[ni]_/.test(key)) return getAB('voice/' + key + '.mp3?v=2');
+  const x = await packIdx(), [p, a, n] = x.clips[key];
+  if (!PACK.ab.has(p)) PACK.ab.set(p, getAB(packUrl(p, x.packs[p])).catch(e => { PACK.ab.delete(p); throw e; }));
+  return (await PACK.ab.get(p)).slice(a, a + n);
+}
 function loadClip(key) {
   if (VOICE.buf.has(key)) return Promise.resolve(VOICE.buf.get(key));
   if (VOICE.loading.has(key)) return VOICE.loading.get(key);
-  const pr = fetch('voice/' + key + '.mp3?v=2').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+  const pr = clipData(key)
     .then(ab => new Promise((res, rej) => getCtx().decodeAudioData(ab, res, rej)))
-    .then(b => { VOICE.buf.set(key, b); return b; }).catch(() => null);
+    .then(b => { VOICE.buf.set(key, b); return b; }).catch(() => { VOICE.loading.delete(key); return null; });
   VOICE.loading.set(key, pr); return pr;
 }
 function preloadClips(keys) { keys.forEach(k => loadClip(k)); }
@@ -1001,7 +1014,7 @@ $('su_backup').addEventListener('click', () => {
 // ---------- offline (jen na GitHub Pages; náhled v Claude service worker neumožňuje) ----------
 if (CAN_EMBED && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(() => { $('offBox').classList.remove('hidden'); $('gOffBox').classList.remove('hidden'); }).catch(() => {});
-  const coreUrls = () => [...lib.flatMap(e => ['videos/' + e.id + '.mp4', poster(e.id), 'voice/n_' + e.id + '.mp3?v=2', 'voice/i_' + e.id + '.mp3?v=2']), ...['zaciname', 'pauza', 'dalsi_cvik', 'dalsi', 'druha_strana', 'deset', 'polovina', 'hotovo', 'plus15', 'side_L', 'side_P', 'test_0', 'test_1', 'test_2', 'test_3', 'test_4', ...DB_CLIPS, ...Array.from({ length: 40 }, (_, i) => 'reps_' + (i + 1))].map(k => 'voice/' + k + '.mp3?v=2')];
+  const coreUrls = () => [...lib.flatMap(e => ['videos/' + e.id + '.mp4', poster(e.id), 'voice/n_' + e.id + '.mp3?v=2', 'voice/i_' + e.id + '.mp3?v=2']), ...voicePacks(p => p === 'core' || p === 'num')];
   const download = async (urls, btn, msg) => {
     let n = 0, bad = 0; const all = urls.length; btn.disabled = true;
     const work = async () => { while (urls.length) { const u = urls.pop(); try { if (!(await fetch(u)).ok) bad++; } catch { bad++; } msg.textContent = `Stahuji… ${++n} z ${all} souborů`; } };
@@ -1033,7 +1046,7 @@ function begin() {
 }
 document.querySelectorAll('[data-prog]').forEach(b => b.addEventListener('click', () => { $('choose').classList.add('hidden'); setProgram(b.dataset.prog); }));
 window.App = {
-  $, esc, store, utc, fmtD, mmss, addDays, today, DAYN, DOW, CAN_EMBED, SP, T, say, beep, buzz, loadClip, preloadClips, stopSpeech, showSub, getCtx, lockScreen, useClips, isSpeaking, dayChips, chipDays, csvCell, spark, isDate, num, isObj, oneOf, arr, backupText, copyBackup, downloadBackup, ytSearch: ytLink, closePages,
+  $, esc, store, utc, fmtD, mmss, addDays, today, DAYN, DOW, CAN_EMBED, SP, T, say, beep, buzz, loadClip, preloadClips, voicePacks, stopSpeech, showSub, getCtx, lockScreen, useClips, isSpeaking, dayChips, chipDays, csvCell, spark, isDate, num, isObj, oneOf, arr, backupText, copyBackup, downloadBackup, ytSearch: ytLink, closePages,
   unlockScreen: () => { try { wakeLock?.release(); } catch {} wakeLock = null; },
   audio: () => settings, saveAudio: o => { Object.assign(settings, o); store.set('settings', { ...settings, setup: settings.setup || false }); },
 };

@@ -580,7 +580,6 @@ var Engine = (() => {
     splitOf: () => splitOf,
     startKg: () => startKg,
     stepKg: () => stepKg,
-    voiceKgs: () => voiceKgs,
     zoneOf: () => zoneOf
   });
   var ZONES = {
@@ -996,6 +995,5 @@ var Engine = (() => {
     }
     return { wo: { ...wo, steps, items, totalSec: sum(steps), moveSec: sum(steps.filter((s) => s.kind === "move")), route: routeZ }, index: first };
   }
-  var voiceKgs = () => [.../* @__PURE__ */ new Set([0.5, 1.5, ...DBS, ...KBS, ...range(2.5, 140, 2.5), ...range(145, 260, 5)])].sort((a, b) => a - b);
   return __toCommonJS(index_exports);
 })();

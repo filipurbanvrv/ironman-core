@@ -52,17 +52,18 @@ def kgw(h):                                       # h = půlkila
     n, half = divmod(h, 2)
     if not half: return f"{ {1: 'jeden', 2: 'dva'}.get(n, n)} " + ('kilogram' if n == 1 else 'kilogramy' if n in (2, 3, 4) else 'kilogramů')
     return 'půl kilogramu' if n == 0 else ('jeden' if n == 1 else 'dva' if n == 2 else str(n)) + ' a půl kilogramu'
-half = {1, 3, *(2 * k for k in [*range(1, 11), 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32]), *range(5, 281, 5), *range(290, 521, 10)}   # musí obsahovat vše z voiceKgs() v gym.ts
+half = {1, 3, *(2 * k for k in [*range(1, 11), 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32]), *range(5, 281, 5), *range(290, 521, 10)}   # musí obsahovat vše, co vrací scale() v gym.ts
 for h in sorted(half): P['g/kg_' + (str(h // 2) if h % 2 == 0 else f'{h // 2}_5')] = f'Závaží {kgw(h)}.'
 for k in range(5, 81, 5): P[f'g/as_{k}'] = f'Dopomoc {kgw(2 * k)}.'
-out = ROOT + '/docs/voice'; os.makedirs(out + '/g', exist_ok=True)
+out = ROOT + '/docs/voice'; clips = ROOT + '/scripts/tts/clips'; os.makedirs(clips + '/g', exist_ok=True)   # clips = krátké nahrávky, do aplikace jdou v balíčcích
 tmp = tempfile.mkdtemp(); os.makedirs(tmp + '/g')
 ALL = P
 if ONLY: P = {k: t for k, t in P.items() if any(k == o or k in ('n_' + o, 'i_' + o) or (o.endswith('*') and k.startswith(o[:-1])) for o in ONLY)}
 for k, t in P.items(): synth(t, f'{tmp}/{k}.wav')          # espeak není vláknově bezpečný → sériově
 def enc(k):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{tmp}/{k}.wav', '-af', 'silenceremove=start_periods=1:start_threshold=-50dB,loudnorm=I=-16:TP=-1.5,highpass=f=70,apad=pad_dur=0.1',
-                    '-ac', '1', '-ar', '22050', '-b:a', '56k', f'{out}/{k}.mp3'], check=True)
+                    '-ac', '1', '-ar', '22050', '-b:a', '56k', f"{out if k[:2] in ('n_', 'i_') else clips}/{k}.mp3"], check=True)
 with ThreadPoolExecutor(2) as x: list(x.map(enc, P))
 json.dump(ALL, open(f'{out}/index.json', 'w'), ensure_ascii=False, indent=0)
 print(len(P), 'nahrávek')
+subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pack.py')], check=True)

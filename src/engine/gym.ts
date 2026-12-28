@@ -329,5 +329,5 @@ export function regym(all: GymExercise[], i: GymInput, wo: GymWorkout, id: strin
   const routeZ: string[] = []; for (const s of steps) { if (lib.get(s.ex)!.st === 'floor') continue; const z = zoneOf(lib.get(s.ex)!, i.loc); if (routeZ.at(-1) !== z) routeZ.push(z); }
   return { wo: { ...wo, steps, items, totalSec: sum(steps), moveSec: sum(steps.filter(s => s.kind === 'move')), route: routeZ }, index: first };
 }
-/** Všechny váhy, které umí říct hlas. */
-export const voiceKgs = () => [...new Set([.5, 1.5, ...DBS, ...KBS, ...range(2.5, 140, 2.5), ...range(145, 260, 5)])].sort((a, b) => a - b);
+
+

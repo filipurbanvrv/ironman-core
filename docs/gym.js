@@ -445,7 +445,7 @@ A.gymHome = home;
 A.gymStart = () => { if (!all.length) { A.gymPending = true; return; } home(); if (!gs.setup && !logs.length) openSettings(true); };
 A.gymReload = () => { gs = { ...DEF, ...store.get('gym_settings', {}) }; logs = store.get('gym_logs', []); loads = store.get('gym_loads', {}); cache = null; dur = null; pick = null; if (all.length) home(); if (!$('gset').classList.contains('hidden')) openSettings(!gs.setup); };
 A.gymBackedUp = () => { if (!store.get('gym_settings', null)) return; gs.backupN = logs.length; gs.backupSnooze = 0; store.set('gym_settings', gs); };
-A.gymUrls = () => all.flatMap(e => [`videos/g/${e.id}.mp4`, poster(e.id), `voice/g/n_${e.id}.mp3?v=2`, `voice/g/i_${e.id}.mp3?v=2`]).concat(['ramp', 'last', 'switch', ...Object.keys(G.ZONES).filter(z => z !== 'home').map(z => 'go_' + z), 'band_1', 'band_2', 'band_3'].map(k => `voice/g/${k}.mp3?v=2`), ['pauza', 'dalsi_cvik', 'hotovo'].map(k => `voice/${k}.mp3?v=2`), Array.from({ length: 20 }, (_, i) => `voice/reps_${i + 1}.mp3?v=2`), G.voiceKgs().map(k => `voice/g/kg_${String(k).replace('.', '_')}.mp3?v=2`), Array.from({ length: 16 }, (_, i) => `voice/g/as_${5 * i + 5}.mp3?v=2`));
+A.gymUrls = () => [...all.flatMap(e => [`videos/g/${e.id}.mp4`, poster(e.id)]), ...A.voicePacks(() => true)];
 // Ze zálohy převezme jen známé položky ve správném tvaru.
 A.gymParse = o => {
   const { isObj, num, oneOf, arr, isDate } = A, s = o.settings, set = { ...DEF }, keys = (v, ok) => arr(v).filter(k => Object.hasOwn(ok, k)), kg = v => num(v, 0, 300, 0), idOf = k => String(k).replace('@home', '');
