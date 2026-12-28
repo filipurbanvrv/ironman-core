@@ -6,8 +6,9 @@ from supertonic import TTS
 from pron import pron
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); V, ONLY = sys.argv[1], sys.argv[2:]
 STYLE, SPEED = {'m': ('M5', .92), 'f': ('F5', .94)}[V]
-P = {'pauza': 'Pauza.', 'dalsi_cvik': 'Další cvik:', 'hotovo': 'Hotovo. Skvělá práce!', 'voicetest': 'Ahoj, tady je tvůj trenérský hlas. Nadechni se, uvolni ramena a jdeme na to.'}
+P = {'pauza': 'Dej si pauzu.', 'dalsi_cvik': 'Další cvik:', 'hotovo': 'Hotovo. Skvělá práce!', 'voicetest': 'Ahoj, tady je tvůj trenérský hlas. Nadechni se, uvolni ramena a jdeme na to.'}
 for n in range(1, 41): P[f'reps_{n}'] = f'{n} opakování.'
+P['reps_21'], P['reps_31'] = 'Dvacet jedna opakování.', 'Třicet jedna opakování.'
 gym = json.load(open(ROOT + '/src/data/gym.json'))['exercises']
 for e in gym:
     P['n_' + e['id']] = e['name']['cs'] + '.'

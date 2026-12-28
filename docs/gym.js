@@ -158,7 +158,7 @@ function go(i) {
     beep(1046, 160); buzz(150);
     say([...(s.ramp ? [gT('ramp', 'Rozcvičovací série.')] : s.set === s.sets ? [gT('last', 'Poslední série.')] : []), ...(s.pair && s.set > 1 ? [nameT(s.ex)] : []), ...(s.reps ? [repT(s.reps)] : []), ...(A.audio().explain && fresh ? [infoT(s.ex)] : [])]); P.seen.add(s.ex);
   } else if (s.kind === 'rest') {
-    say(s.swap ? [nameT(s.ex)] : [T('pauza', 'Pauza.')]);
+    say(s.swap ? [nameT(s.ex)] : [T('pauza', 'Dej si pauzu.')]);
   } else { beep(880, 140); say([nameT(s.ex), ...(A.audio().explain && fresh ? [infoT(s.ex)] : [])]); P.seen.add(s.ex); }
   persist(); render();
 }
