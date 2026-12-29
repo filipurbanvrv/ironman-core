@@ -1,6 +1,6 @@
 // Offline režim: kód a data nejdřív ze sítě (vždy aktuální verze), videa a hlas nejdřív z paměti telefonu.
-const SHELL = 'shell-v10', MEDIA = 'media-v3';
-const FILES = ['./', 'index.html', 'app.js', 'engine.js', 'figures.js', 'music.js', 'exercises.json', 'gym.js', 'gym.json', 'voice-pack.json', 'youtube.json', 'manifest.webmanifest', 'hero.jpg', 'hero-gym.jpg'];
+const SHELL = 'shell-v11', MEDIA = 'media-v3';
+const FILES = ['./', 'index.html', 'app.js', 'engine.js', 'figures.js', 'music.js', 'exercises.json', 'gym.js', 'gym.json', 'voice-pack.json', 'youtube.json', 'manifest.webmanifest', 'hero.jpg', 'silence.mp3', 'hero-gym.jpg'];
 self.addEventListener('install', e => e.waitUntil(caches.open(SHELL).then(c => Promise.allSettled(FILES.map(f => c.add(f)))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => ![SHELL, MEDIA].includes(n)).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

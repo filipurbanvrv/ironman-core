@@ -190,7 +190,30 @@ function makeWorkout() {
 
 // ---------- zvuk a hlas ----------
 let actx = null;
-const getCtx = () => { try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); actx.resume?.(); } catch {} return actx; };
+// iPhone: v tichém režimu (přepínač na boku) systém ztlumí zvuk webu. Relace „playback“ a přehrávaný tichý soubor ho povolí;
+// bez nich by nebyl slyšet hlas, pípání ani hudba. Volitelně („iosLoud“ vypnuto) zvuk hraje přes hudbu z jiných aplikací, ale tichý režim ho ztlumí.
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let quiet = null, quietOff = 0;
+function iosSession() {
+  if (!IOS) return;
+  if (training()) clearTimeout(quietOff); else audioRelease(); const loud = settings.iosLoud !== false;
+  try { const t = loud ? 'playback' : 'ambient'; if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; } catch {}
+  if (!loud) { quiet?.pause(); return; }
+  if (!quiet) { quiet = new Audio('silence.mp3'); quiet.loop = true; quiet.setAttribute('playsinline', ''); }
+  if (quiet.paused) quiet.play().catch(() => {});             // mimo klepnutí smí selhat, zkusí se při dalším
+}
+// po tréninku vrať zvuk jiným aplikacím (až dozní poslední věta)
+function audioRelease() { if (!IOS) return; clearTimeout(quietOff); quietOff = setTimeout(() => { if (training()) return; quiet?.pause(); try { navigator.audioSession.type = 'auto'; } catch {} }, 8000); }
+const getCtx = () => { iosSession(); try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') actx.resume?.()?.catch?.(() => {}); } catch {} return actx; };
+// Zvuk smí na iPhonu začít (i po hovoru nebo návratu do aplikace) jen při klepnutí, proto ho každé klepnutí během tréninku zkontroluje.
+const training = () => P.active || !!window.App?.gymActive?.();
+let ctxT = -1;
+function wakeAudio() {
+  if (!training()) return; const c = getCtx(); if (!IOS || !c || c.state !== 'running') return;
+  if (c.currentTime === ctxT) c.suspend().then(() => c.resume()).catch(() => {});   // „běží“, ale hodiny stojí: známá chyba po přerušení
+  const t = c.currentTime; setTimeout(() => { ctxT = c.currentTime === t ? t : -1; }, 400);
+}
+for (const ev of ['touchend', 'click']) document.addEventListener(ev, wakeAudio, { capture: true, passive: true });
 function beep(f = 880, ms = 120) {
   if (!settings.beep) return;
   try {
@@ -225,6 +248,7 @@ function useClips() {
   const m = settings.voiceMode || 'auto';
   if (m === 'clips') return true;
   if (m === 'device') return !('speechSynthesis' in window);
+  if (IOS) return true;                                    // systémový hlas iPhonu ve webu často mlčí, nahrávky hrají vždy
   return !csVoice;                                         // automaticky: hlas zařízení jen když má češtinu
 }
 // Krátké nahrávky jsou v balíčcích (voice/p_*.mp3), rejstřík ve voice-pack.json říká, kde která leží.
@@ -613,6 +637,7 @@ function togglePause() {
 function finish(early) {
   P.active = false; clearInterval(P.timer); P.stopFig?.(); P.figId = null; Music.stop();
   $('pauseBtn').textContent = '❚❚'; if (early) { SP.token++; stopSpeech(); showSub(''); }
+  audioRelease();
   try { wakeLock?.release(); } catch {} wakeLock = null;
   $('player').classList.add('hidden');
   const sec = Math.round((Date.now() - P.startedAt) / 1000);
@@ -938,7 +963,7 @@ function renderProgress() {
 $('toProgress').addEventListener('click', () => { renderProgress(); $('progress').classList.remove('hidden'); });
 $('toSettings').addEventListener('click', () => { fillSettings(); $('settings').classList.remove('hidden'); });
 $('durChips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { dur = +b.dataset.d; renderHome(); } });
-$('startBtn').addEventListener('click', () => { try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {} startWorkout(); });
+$('startBtn').addEventListener('click', () => { getCtx(); if (!useClips()) try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {} startWorkout(); });
 $('pauseBtn').addEventListener('click', togglePause);
 // Přeskočený cvik se počítá jako hotový jen tehdy, když z něj uběhla aspoň polovina.
 const halfDone = st => st.mode !== 'max' && P.left <= st.seconds / 2;
@@ -1049,9 +1074,13 @@ function begin() {
 document.querySelectorAll('[data-prog]').forEach(b => b.addEventListener('click', () => { $('choose').classList.add('hidden'); setProgram(b.dataset.prog); }));
 window.App = {
   $, esc, store, utc, fmtD, mmss, addDays, today, DAYN, DOW, CAN_EMBED, SP, T, say, beep, buzz, loadClip, preloadClips, voicePacks, stopSpeech, showSub, getCtx, lockScreen, useClips, isSpeaking, dayChips, chipDays, csvCell, spark, isDate, num, isObj, oneOf, arr, backupText, copyBackup, downloadBackup, ytSearch: ytLink, closePages,
-  unlockScreen: () => { try { wakeLock?.release(); } catch {} wakeLock = null; },
+  unlockScreen: () => { audioRelease(); try { wakeLock?.release(); } catch {} wakeLock = null; },
   audio: () => settings, saveAudio: o => { Object.assign(settings, o); store.set('settings', { ...settings, setup: settings.setup || false }); },
 };
+
+document.querySelectorAll('.iosloud').forEach(l => { l.classList.toggle('hidden', !IOS); l.querySelector('input').addEventListener('change', e => { settings.iosLoud = e.target.checked; store.set('settings', { ...settings, setup: settings.setup || false }); iosLoudUi(); if (training()) getCtx(); }); });
+function iosLoudUi() { document.querySelectorAll('.iosloud input').forEach(i => { i.checked = settings.iosLoud !== false; }); }
+iosLoudUi();
 
 // ---------- start ----------
 showProgram(program() || 'core');

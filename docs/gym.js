@@ -377,7 +377,7 @@ $('gSave').addEventListener('click', () => {
 });
 let dropArm = 0;
 $('gDrop').addEventListener('click', () => { if (Date.now() - dropArm > 3000) { dropArm = Date.now(); $('gDrop').textContent = 'Opravdu zahodit? Klepni znovu'; setTimeout(() => { $('gDrop').textContent = 'Neukládat tento trénink'; }, 3000); return; } dropArm = 0; store.set('gym_active', null); $('grate').classList.add('hidden'); home(); });
-$('gStart').addEventListener('click', () => { try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {} start(); });
+$('gStart').addEventListener('click', () => { A.getCtx(); if (!A.useClips()) try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {} start(); });
 
 // ---------- stránky: náhled, plán, cviky, pokrok ----------
 function page(title, html) { $('gpTitle').textContent = title; $('gpBody').innerHTML = html; $('gpage').classList.remove('hidden'); $('gpage').scrollTop = 0; }
