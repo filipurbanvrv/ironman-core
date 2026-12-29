@@ -444,7 +444,7 @@ const toMenu = (box, menu) => { if (box.scrollTop > 40) box.scrollTo({ top: 0, b
 $('pMoreBtn').addEventListener('click', () => toMenu($('player'), $('pMore')));
 $('pSwap').addEventListener('click', () => { $('player').scrollTo({ top: 0, behavior: 'instant' }); swapNow(); });
 function startWorkout() {
-  P.wo = structuredClone(makeWorkout()); P.input = workoutCache.input; P.i = -1; P.doneSteps = new Set(); P.swapSeen = new Set(); P.swapped = false; P.active = true; P.paused = false; P.halfSaid = false; P.startedAt = Date.now(); P.seen = new Set(); P.tests = {}; P.did = new Set(); P.rates = {};
+  P.wo = structuredClone(makeWorkout()); P.input = workoutCache.input; P.i = -1; P.doneSteps = new Set(); P.swapSeen = new Set(); P.swapped = false; P.active = true; P.paused = false; P.halfSaid = false; P.intro = null; P.startedAt = Date.now(); P.seen = new Set(); P.tests = {}; P.did = new Set(); P.rates = {};
   openPlayer(); beep(660, 80); Music.setPart('warmup');
   say([T('zaciname', 'Začínáme.')]);
   // přednačti nahrávky pro tento trénink
@@ -469,13 +469,16 @@ function go(i) {
     else head = [nameTok(ex), ...sideTok(st.side), ...(st.mode === 'reps' ? [T('reps_' + Math.min(40, st.reps), `${st.reps} opakování.`)] : [])];
     // u prvního výskytu cviku v tréninku přečti i popis a pokyny techniky
     if (P.swapped) { head.push(...kgTok(st)); P.swapped = false; }       // po výměně zazní i váha
-    if (settings.explain && !P.seen.has(ex.id) && st.mode !== 'max') say([...head, infoTok(ex)]);
+    // popis z pauzy se nechá dočíst, strana a počet opakování zazní až po něm
+    const wait = P.intro === ex.id && st.mode !== 'max' && settings.voice ? SP.busyUntil - Date.now() : 0; P.intro = null;
+    if (wait > 0) { const at = P.i, tail = head.slice(1); if (tail.length) setTimeout(() => { if (P.active && !P.paused && P.i === at) say(tail, true); }, wait + 50); }
+    else if (settings.explain && !P.seen.has(ex.id) && st.mode !== 'max') say([...head, infoTok(ex)]);
     else say(head);
     P.seen.add(ex.id);
   } else if (nxt && settings.explain && !P.seen.has(nxt.exerciseId) && st.seconds >= 12 && nxt.mode !== 'max') {
     const nex = byId.get(nxt.exerciseId);
     say([...(st.kind === 'rest' ? [T('pauza', 'Pauza.')] : []), T('dalsi_cvik', 'Další cvik:'), nameTok(nex), ...kgTok(nxt), infoTok(nex)]);
-    P.seen.add(nex.id);
+    P.seen.add(nex.id); P.intro = nex.id;
   } else if (nxt) {
     const nex = byId.get(nxt.exerciseId);
     say(st.kind === 'rest' ? [T('pauza', 'Pauza.'), T('dalsi_cvik', 'Další cvik:'), nameTok(nex), ...kgTok(nxt)] : (nxt.side === 'P' && P.wo.steps[P.i - 1]?.exerciseId === nxt.exerciseId ? [T('druha_strana', 'Druhá strana.')] : [T('dalsi', 'Další:'), nameTok(nex), ...kgTok(nxt)]));

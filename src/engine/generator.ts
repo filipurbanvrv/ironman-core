@@ -241,18 +241,16 @@ function mainItem(ex: Exercise, d: Dosing, input: GeneratorInput, target: number
   return { ex, mode: 'time', seconds: Math.max(20, seconds), load };
 }
 
-function mainBlock(budgetSec: number, items: MainItem[], d: Dosing): Step[] {
+/** Vrací kroky a zbylý čas (sekundy), který dostane protažení. Pauzy se nikdy nenatahují přes plán. */
+function mainBlock(budgetSec: number, items: MainItem[], d: Dosing): { steps: Step[]; left: number } {
   const unit = (it: MainItem) => (it.ex.perSide ? it.seconds * 2 + 5 : it.seconds);
   const roundDur = items.reduce((s, it) => s + unit(it) + d.rest, 0) - d.rest;
   let rounds = Math.max(1, Math.floor((budgetSec + d.roundRest) / (roundDur + d.roundRest)));
   // Zbývá-li hodně času, přidá se částečné kolo z prvních cviků.
   let used = rounds * roundDur + (rounds - 1) * d.roundRest;
-  let partial: MainItem[] = [];
-  let left = budgetSec - used - d.roundRest;
-  for (const it of items) {
-    if (left >= unit(it) + d.rest) { partial.push(it); left -= unit(it) + d.rest; } else break;
-  }
-  if (partial.length < 2) partial = [];
+  const partial: MainItem[] = [];
+  let left = budgetSec - used - d.roundRest + d.rest;
+  for (const it of items) if (left >= unit(it) + d.rest) { partial.push(it); left -= unit(it) + d.rest; }
 
   const steps: Step[] = [];
   const totalRounds = rounds + (partial.length ? 1 : 0);
@@ -276,17 +274,19 @@ function mainBlock(budgetSec: number, items: MainItem[], d: Dosing): Step[] {
   }
   if (partial.length) emit(partial, totalRounds);
 
-  // Dorovnání: zbytek času rozprostře do pauz.
-  const sum = steps.reduce((s, st) => s + st.seconds, 0);
+  // Dorovnání: chybějící čas zkrátí pauzy, přebývající prodlouží cviky na čas (nejvýš o 10 s), zbytek jde do protažení.
+  let diff = budgetSec - steps.reduce((s, st) => s + st.seconds, 0);
   const rests = steps.filter(s => s.kind === 'rest');
-  let diff = budgetSec - sum;
-  if (rests.length && diff !== 0) {
-    const each = Math.trunc(diff / rests.length);
-    rests.forEach(r => { r.seconds = Math.max(10, r.seconds + each); });
-    diff = budgetSec - steps.reduce((s, st) => s + st.seconds, 0);
-    rests[rests.length - 1].seconds = Math.max(10, rests[rests.length - 1].seconds + diff);
+  for (let moved = true; diff < 0 && moved;) {
+    moved = false;
+    for (const x of rests) if (diff < 0 && x.seconds > 10) { x.seconds--; diff++; moved = true; }
   }
-  return steps;
+  // cvik se prodlouží ve všech kolech a na obou stranách stejně
+  for (let k = 0; k < 2; k++) for (const it of items) {
+    const same = steps.filter(s => s.kind === 'work' && s.mode === 'time' && s.exerciseId === it.ex.id);
+    if (same.length && diff >= same.length * 5) { same.forEach(s => { s.seconds += 5; }); diff -= same.length * 5; }
+  }
+  return { steps, left: Math.max(0, diff) };
 }
 
 // --- testovací blok (každé 4 týdny) -----------------------------------------
@@ -315,7 +315,7 @@ export function generateWorkout(lib: Exercise[], input: GeneratorInput): Workout
   const warm = timedPart('warmup', wSec, Array(8).fill('warmup'), picker, 35, 5, 2, general);
   const act = timedPart('activation', aSec, Array(4).fill('activation'), picker, 40, 10, Math.max(2, Math.ceil(target - 1)), undefined, undefined, input);
 
-  let main: Step[];
+  let main: Step[], spare = 0;
   let format = d.format;
   if (input.test) {
     format = 'Test: max. výkony (každé 4 týdny)';
@@ -344,7 +344,7 @@ export function generateWorkout(lib: Exercise[], input: GeneratorInput): Workout
       if (ex) chosen.push(ex);
     }
     const items = chosen.map(ex => mainItem(ex, d, input, target));
-    main = mainBlock(mSec, items, d);
+    ({ steps: main, left: spare } = mainBlock(mSec, items, d));
   }
 
   // Zklidnění: protažení, vždy zakončené dětskou pozicí (dech).
@@ -352,7 +352,7 @@ export function generateWorkout(lib: Exercise[], input: GeneratorInput): Workout
   const hip = picker.take(['hip_flexor_stretch']);
   const extra = easyLegs ? [picker.take(['figure4']), picker.take(['sphinx', 'cat_cow'])] : [];
   const finalStretch = picker.take(['childs_pose']);
-  const cool = timedPart('cooldown', cSec, Array(6).fill('stretch'), picker, 30, 5, 5, [hip, ...extra], finalStretch);
+  const cool = timedPart('cooldown', cSec + spare, Array(6).fill('stretch'), picker, 30, 5, 5, [hip, ...extra], finalStretch);
   if (easyLegs) format += ' · den po kole/běhu: bez zátěže nohou';
 
   const steps = [...warm, ...act, ...main, ...cool];

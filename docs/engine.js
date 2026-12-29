@@ -284,15 +284,12 @@ var Engine = (() => {
     const roundDur = items.reduce((s, it) => s + unit(it) + d.rest, 0) - d.rest;
     let rounds = Math.max(1, Math.floor((budgetSec + d.roundRest) / (roundDur + d.roundRest)));
     let used = rounds * roundDur + (rounds - 1) * d.roundRest;
-    let partial = [];
-    let left = budgetSec - used - d.roundRest;
-    for (const it of items) {
-      if (left >= unit(it) + d.rest) {
-        partial.push(it);
-        left -= unit(it) + d.rest;
-      } else break;
+    const partial = [];
+    let left = budgetSec - used - d.roundRest + d.rest;
+    for (const it of items) if (left >= unit(it) + d.rest) {
+      partial.push(it);
+      left -= unit(it) + d.rest;
     }
-    if (partial.length < 2) partial = [];
     const steps = [];
     const totalRounds = rounds + (partial.length ? 1 : 0);
     const emit = (list, r) => {
@@ -323,18 +320,26 @@ var Engine = (() => {
       if (r < totalRounds) steps.push({ kind: "rest", part: "main", seconds: d.roundRest, label: "Pauza mezi koly" });
     }
     if (partial.length) emit(partial, totalRounds);
-    const sum2 = steps.reduce((s, st) => s + st.seconds, 0);
+    let diff = budgetSec - steps.reduce((s, st) => s + st.seconds, 0);
     const rests = steps.filter((s) => s.kind === "rest");
-    let diff = budgetSec - sum2;
-    if (rests.length && diff !== 0) {
-      const each = Math.trunc(diff / rests.length);
-      rests.forEach((r) => {
-        r.seconds = Math.max(10, r.seconds + each);
-      });
-      diff = budgetSec - steps.reduce((s, st) => s + st.seconds, 0);
-      rests[rests.length - 1].seconds = Math.max(10, rests[rests.length - 1].seconds + diff);
+    for (let moved = true; diff < 0 && moved; ) {
+      moved = false;
+      for (const x of rests) if (diff < 0 && x.seconds > 10) {
+        x.seconds--;
+        diff++;
+        moved = true;
+      }
     }
-    return steps;
+    for (let k = 0; k < 2; k++) for (const it of items) {
+      const same = steps.filter((s) => s.kind === "work" && s.mode === "time" && s.exerciseId === it.ex.id);
+      if (same.length && diff >= same.length * 5) {
+        same.forEach((s) => {
+          s.seconds += 5;
+        });
+        diff -= same.length * 5;
+      }
+    }
+    return { steps, left: Math.max(0, diff) };
   }
   var TESTS = [
     { id: "plank", cap: 180, label: "TEST: plank \u2013 max. v\xFDdr\u017E" },
@@ -355,7 +360,7 @@ var Engine = (() => {
     const general = picker.take(["jumping_jacks", "swim_arm_swings", "arm_circles"]);
     const warm = timedPart("warmup", wSec, Array(8).fill("warmup"), picker, 35, 5, 2, general);
     const act = timedPart("activation", aSec, Array(4).fill("activation"), picker, 40, 10, Math.max(2, Math.ceil(target - 1)), void 0, void 0, input);
-    let main;
+    let main, spare = 0;
     let format = d.format;
     if (input.test) {
       format = "Test: max. v\xFDkony (ka\u017Ed\xE9 4 t\xFDdny)";
@@ -384,12 +389,12 @@ var Engine = (() => {
         if (ex) chosen.push(ex);
       }
       const items = chosen.map((ex) => mainItem(ex, d, input, target));
-      main = mainBlock(mSec, items, d);
+      ({ steps: main, left: spare } = mainBlock(mSec, items, d));
     }
     const hip = picker.take(["hip_flexor_stretch"]);
     const extra = easyLegs ? [picker.take(["figure4"]), picker.take(["sphinx", "cat_cow"])] : [];
     const finalStretch = picker.take(["childs_pose"]);
-    const cool = timedPart("cooldown", cSec, Array(6).fill("stretch"), picker, 30, 5, 5, [hip, ...extra], finalStretch);
+    const cool = timedPart("cooldown", cSec + spare, Array(6).fill("stretch"), picker, 30, 5, 5, [hip, ...extra], finalStretch);
     if (easyLegs) format += " \xB7 den po kole/b\u011Bhu: bez z\xE1t\u011B\u017Ee nohou";
     const steps = [...warm, ...act, ...main, ...cool];
     return { durationMin: input.durationMin, phase: input.phase, deload: input.deload, format, steps, ...sums(steps) };
