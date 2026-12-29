@@ -715,6 +715,7 @@ $('painAt').addEventListener('click', e => { const b = e.target.closest('button'
 let dropArm = false;
 $('dropRate').addEventListener('click', () => {
   if (!dropArm) { dropArm = true; $('dropRate').textContent = 'Opravdu zahodit? Klepni znovu'; setTimeout(() => { dropArm = false; $('dropRate').textContent = 'Neukládat tento trénink'; }, 3000); return; }
+  dropArm = false; $('dropRate').textContent = 'Neukládat tento trénink';
   store.set('core_active', null); $('rate').classList.add('hidden'); renderHome();
 });
 $('saveRate').addEventListener('click', () => {
