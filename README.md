@@ -7,6 +7,13 @@ Tréninková aplikace se dvěma programy, mezi kterými se přepíná nahoře na
 
 **Aplikace:** po zapnutí GitHub Pages běží na `https://<uživatel>.github.io/<repozitář>/` (otevři v Chrome na Androidu).
 
+
+## Uspořádání a data
+
+- Jedna nabídka pro oba programy: Trénink, Plán, Cviky, Pokrok, Nastavení. Program se přepíná nahoře a záložka zůstane otevřená.
+- Hlas, zvuk a data jsou společné, plán a vybavení má každý program vlastní. Změny v nastavení se ukládají hned.
+- Ukládání řeší `docs/sync.js`: na webu prohlížeč (`localStorage`, klíče `imc_*`), v artefaktu Claude navíc soukromá databáze uživatele. Nastavení: platí novější verze. Tréninky: sjednocení, maže je jen obnova zálohy. Klíče při aktualizacích neměnit.
+
 ## Program Síla pro ženy
 - 86 cviků s 3D videem, nastavením stroje a technikou. Před každým tréninkem se volí Posilovna / Doma, plán je společný.
 - Trasa: cviky jsou seřazené po zónách (kardio → stojany → stroje → kladky → činky → podložka). Krok „Přesun“ řekne, kam jít a jak stroj nastavit, a jeho čas se počítá do délky.
@@ -14,7 +21,7 @@ Tréninková aplikace se dvěma programy, mezi kterými se přepíná nahoře na
 - Doporučené závaží: první odhad podle úrovně a tělesné hmotnosti (bez údaje 65 kg), u osy a kotoučů i rozpis na strany. Po každé sérii lehká / akorát / těžká; nejdřív přibývají opakování, pak váha. Odhady jsou orientační, stroje se liší.
 - iPhone: zvuk hraje i v tichém režimu (jde vypnout, pak nezastaví hudbu z jiných aplikací); hlas vždy z nahrávek.
 - Nabídka během tréninku: sjeď pod ovládání nebo klepni na ☰ (obsazený stroj, výběr jiného zbývajícího cviku, hlas a zvuky).
-- Hlas: hluboký klidný mužský (výchozí), jemný ženský, nebo hlas telefonu. Syntetické hlasy z modelu Supertonic 3 (OpenRAIL-M), `scripts/tts/build_gym.py`.
+- Hlas (společný pro oba programy): hluboký klidný mužský (výchozí), jemný ženský, nebo hlas telefonu. Syntetické hlasy z modelu Supertonic 3 (OpenRAIL-M), `scripts/tts/build_voices.py`.
 - Bloky po 6 týdnech, šestý lehčí; plán se posouvá odcvičenými tréninky, ne kalendářem. 2–5 dnů v týdnu, 15–75 min.
 - Cíl, zaměření, omezení (koleno, bedra, rameno, pánevní dno), bolest = 7 dní bez rizikových cviků.
 - Rozdělaný trénink přežije zavření aplikace (4 hodiny). Data programu jsou v `imc_gym_*` a jsou součástí společné zálohy.
@@ -26,9 +33,9 @@ Tréninková aplikace se dvěma programy, mezi kterými se přepíná nahoře na
 - Plnohodnotný trénink pro jakékoli vybavení (i jen podložka).
 - Složení hlavního bloku: ~60 % plavání (tah, tlak, plavecký core), ~30 % stabilita trupu pro kolo a běh, nejvýš 1 cvik s nohama (jen Base a Build, jako stabilizace pánve). Zklidnění vždy s protažením flexorů kyčle.
 - Přepínač „Dnes po náročném kole nebo běhu“: bez zátěže nohou a doskoků, o stupeň lehčí, víc protažení kyčlí a beder.
-- Hlas: české nahrávky všech pokynů v `docs/voice/` (fungují i ve vestavěných prohlížečích, např. v aplikaci Claude); kde má zařízení český hlas, použije se automaticky ten. Nahrávky jsou namluvené neuronovým hlasem Piper `cs_CZ-jirka-medium` (dataset CC0) a generují se skriptem `scripts/tts/build.py <model.onnx> [id cviku …]`, krátké nahrávky z `scripts/tts/clips/` spojí do balíčků `scripts/tts/pack.py` (`pip install piper-tts`, model z vydání `tts-models` projektu k2-fsa/sherpa-onnx).
+- Hlas: nahrávky všech pokynů v balíčcích `docs/voice/p_*.mp3`, stejné hlasy jako v programu Síla pro ženy (`scripts/tts/build_voices.py`, potom `scripts/tts/pack.py`). Hlas telefonu jde zvolit v nastavení.
 - Hudba generovaná v prohlížeči (bez souborů a licencí), tempo podle fáze, ztlumení při pokynech, vypínač v přehrávači.
-- Ukázky z YouTube: ke každému cviku lze vložit odkaz, uloží se v zařízení; seznam lze sdílet s kolegy (Nastavení → Videa cviků).
+- Ukázky z YouTube: ke každému cviku lze vložit odkaz, uloží se v zařízení; seznam lze sdílet s kolegy (Nastavení → Videa z YouTube).
 - 3D video ke každému z 69 cviků (`docs/videos/`) se zvýrazněnými svaly, přepínač na kreslené schéma. Postava: MakeHuman (CC0), render: Blender, postup v `scripts/render3d/`.
 - Výchozí ukázky z YouTube v `docs/youtube.json`; zadání pro jejich doplnění je v `ZADANI-YOUTUBE.md`.
 - Pokrok: minuty po týdnech, výsledky testů, historie, export CSV. Trénink jde přesunout nebo vynechat, zmeškaný test se přenese.
@@ -41,7 +48,7 @@ Tréninková aplikace se dvěma programy, mezi kterými se přepíná nahoře na
 - Historie rozlišuje hotové a vynechané cviky; trénink pod 50 % se do plánu nezapočítá.
 - Připomenutí zálohy po každých 10 trénincích.
 - Rotace cviků podle posledních 4 tréninků.
-- Záloha a obnova všech dat (Nastavení → Záloha dat).
+- Záloha a obnova všech dat (Nastavení → Data a zálohy).
 - Hodnocení po tréninku (RPE, bolest) – další trénink se podle něj zlehčí nebo ztíží.
 - Knihovna 69 cviků s animací, technikou, chybami a variantami.
 - Filtr podle vybavení a omezení (např. citlivé rameno).

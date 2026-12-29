@@ -2,7 +2,7 @@
 {
 'use strict';
 const A = window.App, { $, esc, store, utc, fmtD, mmss, addDays, today, DAYN, say, beep, buzz } = A, G = Engine.Gym;
-const DEF = { loc: 'gym', goal: 'shape', focus: 'balanced', level: 0, days: [0, 2, 4], bodyKg: null, contra: [], missing: [], homeKit: ['loop', 'band', 'wheel'], homeDb: [1, 2, 3], walk: 'medium', supersets: false, music: false, voiceWho: 'm', durGym: 60, durHome: 30, painUntil: {} };
+const DEF = { loc: 'gym', goal: 'shape', focus: 'balanced', level: 0, days: [0, 2, 4], bodyKg: null, contra: [], missing: [], homeKit: ['loop', 'band', 'wheel'], homeDb: [1, 2, 3], walk: 'medium', supersets: false, durGym: 60, durHome: 30, painUntil: {} };
 const DURG = { gym: [30, 45, 60, 75], home: [15, 20, 30, 45] };
 const LIM = { knee: 'Koleno', lumbar: 'Bedra', shoulder: 'Rameno', pf: 'Pánevní dno' };
 const ACC = { knee: 'koleno', lumbar: 'bedra', shoulder: 'rameno', pf: 'pánevní dno' };
@@ -87,7 +87,7 @@ function notes(gap) {
     out.push(`<div class="note"><p><b>Šetříme ${ACC[k]}</b> do ${fmtD(gs.painUntil[k])} Rizikové cviky jsou vynechané.${again ? ' Bolest se vrací, nech si ji zkontrolovat u lékaře nebo fyzioterapeuta.' : ''}</p><button data-pain="${k}">Už to nebolí</button></div>`);
   }
   if (gap >= 14) out.push('<div class="note"><p style="margin:0"><b>Vítej zpátky.</b> Po pauze začneme s lehčími váhami.</p></div>');
-  if (n >= 10 && logs.length >= (gs.backupSnooze || 0)) out.push(`<div class="note"><p><b>Čas na zálohu.</b> Nezálohovaných tréninků: ${n}. Data jsou jen v tomto prohlížeči.</p><button data-a="backup">${A.CAN_EMBED ? 'Stáhnout zálohu' : 'Kopírovat zálohu'}</button><button data-a="later">Později</button></div>`);
+  if (!store.cloud && n >= 10 && logs.length >= (gs.backupSnooze || 0)) out.push(`<div class="note"><p><b>Čas na zálohu.</b> Nezálohovaných tréninků: ${n}. Data jsou jen v tomto prohlížeči.</p><button data-a="backup">${A.canSave() ? 'Stáhnout zálohu' : 'Kopírovat zálohu'}</button><button data-a="later">Později</button></div>`);
   $('gNotes').innerHTML = out.join('');
 }
 $('gNotes').addEventListener('click', async e => {
@@ -96,7 +96,7 @@ $('gNotes').addEventListener('click', async e => {
   else if (b.dataset.a === 'resume') return resume();
   else if (b.dataset.a === 'forget') store.set('gym_active', null);
   else if (b.dataset.a === 'later') gs.backupSnooze = logs.length + 5;
-  else { if (A.CAN_EMBED) A.downloadBackup(); else if (!(await A.copyBackup())) { openSettings(); $('bkCopy').click(); $('bkBox').scrollIntoView(); return; } b.closest('.note').innerHTML = `<p style="margin:0">${A.CAN_EMBED ? 'Záloha je připravená ke stažení.' : 'Záloha je zkopírovaná, vlož si ji třeba do e-mailu.'}</p>`; return; }
+  else return A.backupNote(b.closest('.note'));
   saveS(); home();
 });
 $('gLoc').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { gs.loc = b.dataset.l; dur = null; saveS(); home(); } });
@@ -108,7 +108,7 @@ $('gDays').addEventListener('click', e => { const b = e.target.closest('button')
 
 // ---------- hlas ----------
 const plural = n => (n === 1 ? 'kilogram' : n >= 2 && n <= 4 && Number.isInteger(n) ? 'kilogramy' : Number.isInteger(n) ? 'kilogramů' : 'kilogramu');
-const gT = (k, t) => A.T(`g${gs.voiceWho === 'f' ? 'f' : 'm'}/${k}`, t), T = gT;
+const gT = (k, t) => A.T(`g${A.audio().voiceWho === 'f' ? 'f' : 'm'}/${k}`, t), T = gT;
 const nameT = id => gT('n_' + id, nm(id) + '.');
 const infoT = id => { const e = ex(id); return gT('i_' + id, `${e.why} ${e.technique.join('. ')}.`); };
 const goT = z => gT('go_' + z, G.ZONES[z][1] + '.');
@@ -131,7 +131,7 @@ function resume() {
   Object.assign(P, { active: true, wo: a.wo, input: a.input, res: a.res, timed: a.timed, base: a.base, started: Date.now(), paused: false, seen: new Set(a.seen), tried: new Set(), last: a.last, early: false });
   gs.loc = a.input.loc; open(); go(Math.min(a.i, a.wo.steps.length - 1));
 }
-function open() { $('gplayer').classList.remove('hidden'); A.lockScreen(); A.getCtx(); bar(); musicBtn(); moreSet(); toTop(); clearInterval(P.timer); P.timer = setInterval(tick, 200); if (A.useClips()) A.preloadClips([...new Set(P.wo.items.flatMap(x => [nameT(x.ex)[0], ...kgT(x.ex, x.kg).map(t => t[0])]))]); }
+function open() { $('gplayer').classList.remove('hidden'); A.lockScreen(); A.getCtx(); A.mountSound($('gMoreSet')); bar(); musicBtn(); toTop(); clearInterval(P.timer); P.timer = setInterval(tick, 200); if (A.useClips()) A.preloadClips([...new Set(P.wo.items.flatMap(x => [nameT(x.ex)[0], ...kgT(x.ex, x.kg).map(t => t[0])]))]); }
 const persist = () => store.set('gym_active', { at: Date.now(), wo: P.wo, input: P.input, i: P.i, res: P.res, timed: P.timed, base: elapsed(), seen: [...P.seen], last: P.last });
 const elapsed = () => P.base + Math.round((Date.now() - P.started) / 1000);
 // pruh průběhu: díl za zahřátí, každý cvik a protažení
@@ -271,9 +271,9 @@ $('gPrevBtn').addEventListener('click', () => {
 });
 let endArm = 0; const END = $('gEnd').innerHTML;
 $('gEnd').addEventListener('click', () => { if (!P.active) return; if (Date.now() - endArm < 3000) { endArm = 0; $('gEnd').innerHTML = END; return finish(true); } endArm = Date.now(); $('gEnd').innerHTML = 'Opravdu<br><small>ukončit?</small>'; setTimeout(() => { if (endArm && Date.now() - endArm >= 2900) { endArm = 0; $('gEnd').innerHTML = END; } }, 3000); });
-const music = () => { if (gs.music && P.active && !P.paused) { Music.setVolume(A.audio().musicVol ?? .6); Music.start(A.getCtx(), A.isSpeaking); } };
-function musicBtn() { $('gMusic').textContent = gs.music ? '♪ zap.' : '♪ vyp.'; $('gMusic').style.opacity = gs.music ? 1 : .55; music(); }
-$('gMusic').addEventListener('click', () => { gs.music = !gs.music; store.set('gym_settings', gs); if (!gs.music) Music.stop(); musicBtn(); });
+const music = () => { if (A.audio().music && P.active && !P.paused) { Music.setVolume(A.audio().musicVol ?? .6); Music.start(A.getCtx(), A.isSpeaking); } };
+function musicBtn() { $('gMusic').textContent = A.audio().music ? '♪ zap.' : '♪ vyp.'; $('gMusic').style.opacity = A.audio().music ? 1 : .55; music(); }
+$('gMusic').addEventListener('click', () => { A.saveAudio({ music: !A.audio().music }); if (!A.audio().music) Music.stop(); musicBtn(); });
 
 // ---------- nabídka pod přehrávačem (stačí sjet níž nebo ☰ nahoře) ----------
 function more() {
@@ -283,7 +283,7 @@ function more() {
   if ($('gMoreList').dataset.h !== html) { $('gMoreList').dataset.h = html; $('gMoreList').innerHTML = html; }
 }
 const toTop = () => $('gplayer').scrollTo({ top: 0, behavior: 'instant' });
-$('gMoreBtn').addEventListener('click', () => { const g = $('gplayer'); if (g.scrollTop > 40) toTop(); else g.scrollTo({ top: $('gMore').offsetTop - 8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); });
+$('gMoreBtn').addEventListener('click', () => A.toMenu($('gplayer'), $('gMore')));
 $('gMoreList').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !P.active) return; if (P.paused) pause();
   if (b.dataset.m === 'busy') { const s = step(); if (s.kind === 'rest') { const k = P.wo.steps.findIndex((x, j) => j > P.i && x.kind === 'set' && x.ex === s.ex); if (k < 0) return; } return openAlt(); }
@@ -292,13 +292,6 @@ $('gMoreList').addEventListener('click', e => {
   if (at.ex !== b.dataset.now) { const r = G.regym(all, P.input, P.wo, at.ex, { now: b.dataset.now }, (P.res[at.ex]?.length || 0) - (at.from || 0)); if (!r) return; P.wo = r.wo; bar(); toTop(); if (s.part === 'warm') { persist(); return render(); } return go(r.index); }
   toTop(); if (s.part === 'warm') return; const j = P.wo.steps.findLastIndex(x => x.kind === 'move' && x.part === 'main' && [x.ex, itOf(x.ex)?.pairWith].includes(at.ex)); if (j >= 0) go(j);
 });
-function moreSet() { const a = A.audio(); $('gmVoice').checked = a.voice; $('gmWho').value = gs.voiceWho; $('gmExplain').checked = a.explain; $('gmBeep').checked = a.beep; $('gmMusic').checked = gs.music; }
-$('gMoreSet').addEventListener('change', () => {
-  A.saveAudio({ voice: $('gmVoice').checked, explain: $('gmExplain').checked, beep: $('gmBeep').checked });
-  gs.voiceWho = $('gmWho').value; gs.music = $('gmMusic').checked; store.set('gym_settings', gs); hush(); if (!gs.music) Music.stop(); musicBtn();
-});
-const hush = () => { A.SP.token++; A.SP.busyUntil = 0; A.stopSpeech(); A.showSub(''); };
-$('gSub').addEventListener('click', hush);                    // klepnutí na titulek ztlumí právě čtený popis
 
 // ---------- obsazený stroj / výměna ----------
 $('gBusy').addEventListener('click', () => {
@@ -373,15 +366,15 @@ $('gSave').addEventListener('click', () => {
   Object.assign(loads, P.next);
   logs.push({ date: today(), savedAt: new Date().toISOString(), loc: P.input.loc, key: P.wo.key, name: P.wo.name, week: P.wo.week, block: P.wo.block, rpe: R.rpe, pain: [...R.pain], note: $('gNote').value.trim(), easy: !!P.input.easy, ...P.out, ex: Object.entries(P.res).filter(([, r]) => r.length).map(([id, r]) => ({ id, sets: r.map(s => [s.kg, s.hold || s.reps]) })) });
   for (const p of R.pain) if (LIM[p]) gs.painUntil[p] = addDays(today(), 7);
-  store.set('gym_logs', logs); store.set('gym_loads', loads); store.set('gym_active', null); pick = null; saveS(); $('grate').classList.add('hidden'); home(); scrollTo(0, 0);
+  store.set('gym_logs', logs); store.persist(); store.set('gym_loads', loads); store.set('gym_active', null); pick = null; saveS(); $('grate').classList.add('hidden'); home(); scrollTo(0, 0);
 });
 let dropArm = 0;
 $('gDrop').addEventListener('click', () => { if (Date.now() - dropArm > 3000) { dropArm = Date.now(); $('gDrop').textContent = 'Opravdu zahodit? Klepni znovu'; setTimeout(() => { $('gDrop').textContent = 'Neukládat tento trénink'; }, 3000); return; } dropArm = 0; store.set('gym_active', null); $('grate').classList.add('hidden'); home(); });
 $('gStart').addEventListener('click', () => { A.getCtx(); if (!A.useClips()) try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {} start(); });
 
 // ---------- stránky: náhled, plán, cviky, pokrok ----------
-function page(title, html) { $('gpTitle').textContent = title; $('gpBody').innerHTML = html; $('gpage').classList.remove('hidden'); $('gpage').scrollTop = 0; }
-$('gpBack').addEventListener('click', () => { $('gpage').classList.add('hidden'); home(); });
+function page(title, html, back) { $('gpTitle').textContent = title; $('gpBody').innerHTML = html; show('gpBack', !!back); $('ghome').classList.add('hidden'); $('gpage').classList.remove('hidden'); scrollTo(0, 0); }
+$('gpBack').addEventListener('click', () => A.openTab('home'));
 $('gToPrev').addEventListener('click', () => {
   const { wo } = workout(), li = (id, txt, sub) => `<li data-ex="${id}"><img src="${poster(id)}" alt="" loading="lazy" width="96" height="72"><div><b>${esc(nm(id))}</b>${txt ? ' – ' + esc(txt) : ''}<br><span class="mute" style="font-size:14px">${esc(sub)}</span></div></li>`;
   let h = `<p class="mute">${esc(wo.name)} · asi ${Math.round(wo.totalSec / 60)} min</p><ul class="route" style="padding:0">${routeHtml(wo)}</ul>`, z = null, openUl = false;
@@ -394,21 +387,20 @@ $('gToPrev').addEventListener('click', () => {
     const it = wo.items.find(x => x.ex === s.ex), l = it && s.part === 'main' ? lbl(s.ex, it.kg) : null;
     h += li(s.ex, l ? `${doseTxt(it)}${l.main ? ' · ' + l.main : ''}` : s.seconds >= 60 ? Math.round(s.seconds / 60) + ' min' : s.seconds + ' s', l ? (it.isNew && l.detail ? 'doporučený začátek: ' + l.detail : l.detail || ex(s.ex).why) : ex(s.ex).why);
   }
-  page('Náhled tréninku', h + (openUl ? '</ul>' : ''));
+  page('Náhled tréninku', h + (openUl ? '</ul>' : ''), true);
 });
-$('gToPlan').addEventListener('click', () => {
+function planPage() {
   const n = doneN(), pw = perWeek(), cur = G.blockOf(pw, n), split = G.splitOf(pw), b0 = (cur.block - 1) * G.WEEKS;
   page('Plán', `<p>Blok má ${G.WEEKS} týdnů: pět přidáváš a šestý je lehčí. V dalším bloku se cviky vymění, aby tělo dostalo nový podnět.</p>` + Array.from({ length: G.WEEKS }, (_, w) => {
     const d = Math.max(0, Math.min(pw, n - (b0 + w) * pw)), last = w === G.WEEKS - 1;
     return `<div class="wk${w + 1 === cur.week ? ' cur' : ''}"><span class="n">${w + 1}</span><div><div>${last ? 'Lehčí týden: méně sérií a nižší váhy' : w === 0 ? 'Rozjezd: hledáš správné váhy' : 'Přidáváš opakování, pak váhu'}</div><div class="bar" style="background:linear-gradient(90deg,${last ? 'var(--cooldown)' : 'var(--main)'} ${d / pw * 100}%,rgba(255,255,255,.12) ${d / pw * 100}%)"></div></div><span class="mute">${d}/${pw}</span></div>`;
   }).join('') + `<h3 class="lib-cat">Dny v týdnu plánu</h3>` + split.map((d, i) => `<div class="hs"><b>${esc(d[1])}</b>${i === nextDay() ? ' <span style="color:var(--activation)">· na řadě</span>' : ''}<br><span class="mute">${[...new Set(d[2].slice(0, 6).map(p => PATN[p].toLowerCase()))].join(', ')}</span></div>`).join(''));
-});
+}
 let libLoc = null;
 function library() {
   libLoc ??= gs.loc; const i = { ...input(), loc: libLoc }, L = all.filter(e => e.loc.includes(libLoc === 'home' ? 'h' : 'g')), cat = [...new Set(L.map(e => PATN[e.pat]))];
   page('Cviky', `<div class="seg" id="glSeg" style="margin:0 0 8px"><button data-l="gym" aria-pressed="${libLoc === 'gym'}">Posilovna</button><button data-l="home" aria-pressed="${libLoc === 'home'}">Doma</button></div><p class="mute">${L.length} cviků. Klepni na cvik pro video, nastavení a doporučené závaží. Šedé teď do tréninku nezařazujeme.</p>` + cat.map(c => `<h3 class="lib-cat">${c}</h3><div class="lib-grid">` + L.filter(e => PATN[e.pat] === c).map(e => `<button data-ex="${e.id}" style="${G.available(e, i) ? '' : 'opacity:.45'}"><img src="${poster(e.id)}" alt="" loading="lazy" width="280" height="210"><span>${esc(e.name.cs)}</span><small>${esc(libLoc === 'gym' ? G.STATIONS[e.st][1] : e.name.en)}</small></button>`).join('') + '</div>').join(''));
 }
-$('gToLib').addEventListener('click', () => { libLoc = null; library(); });
 $('gpBody').addEventListener('click', e => { const s = e.target.closest('#glSeg button'); if (s) { libLoc = s.dataset.l; return library(); } const b = e.target.closest('[data-ex]'); if (b) detail(b.dataset.ex); });
 function detail(id) {
   const e = ex(id), loc = e.loc.includes(gs.loc === 'home' ? 'h' : 'g') ? (libLoc && !$('gpage').classList.contains('hidden') && $('glSeg') && e.loc.includes(libLoc === 'home' ? 'h' : 'g') ? libLoc : gs.loc) : e.loc.includes('g') ? 'gym' : 'home';
@@ -421,7 +413,7 @@ function detail(id) {
     <p style="margin:14px 0 0"><a href="${A.ytSearch(e)}" target="_blank" rel="noopener" style="color:var(--activation);font-weight:600">Najít ukázku na YouTube</a></p><button class="go" id="gdClose" style="margin-top:16px">Zavřít</button>`;
   $('exd').classList.remove('hidden'); $('exdBody').scrollTop = 0; $('gdClose').addEventListener('click', () => { $('exd').classList.add('hidden'); $('exdBody').innerHTML = ''; });
 }
-$('gToProg').addEventListener('click', () => {
+function progressPage() {
   if (!logs.length) return page('Pokrok', '<p class="mute">Zatím žádný trénink. Po prvním tu uvidíš váhy, série a historii.</p>');
   const wk = new Map(); for (const l of logs) { const m = addDays(l.date, -((utc(l.date).getUTCDay() + 6) % 7)); wk.set(m, (wk.get(m) || 0) + (l.sec || 0) / 60); }
   const ws = [...wk].sort().slice(-10), mx = Math.max(...ws.map(x => x[1]), 1), hist = {};
@@ -432,7 +424,7 @@ $('gToProg').addEventListener('click', () => {
     const rows = [['datum', 'misto', 'trenink', 'cvik', 'serie', 'vaha_kg', 'opakovani_nebo_s', 'rpe', 'poznamka'], ...logs.flatMap(l => l.ex.flatMap(x => x.sets.map((s, k) => [l.date, l.loc === 'home' ? 'doma' : 'posilovna', l.name, nm(x.id), k + 1, G.hasKg(ex(x.id).load) ? kgN(s[0]) : '', s[1], l.rpe, l.note])))].map(r => r.map(A.csvCell).join(';')).join('\n');
     try { await navigator.clipboard.writeText(rows); $('gCsvMsg').textContent = 'Zkopírováno, vlož do Excelu.'; } catch { $('gCsvMsg').textContent = 'Kopírování prohlížeč nepovolil.'; }
   });
-});
+}
 
 // ---------- nastavení ----------
 const pressed = box => [...box.children].filter(b => b.getAttribute('aria-pressed') === 'true');
@@ -441,55 +433,53 @@ const DBO = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10];
 const missSum = () => { const n = $('gsMiss').querySelectorAll('input:checked').length; $('gsMissSum').textContent = n ? `Chybí: ${n}` : 'Mají všechno'; };
 function openSettings(first = false) {
   const s = first ? { ...DEF, ...gs } : gs;
-  $('gsTitle').textContent = first ? 'Nastav si trénink' : 'Nastavení'; show('gsIntro', first); show('gsBack', !first); show('gsHave', first); show('gsMore', !first); $('gsSave').textContent = first ? 'Sestavit plán' : 'Uložit';
-  $('gBkSlot').append($('bkBox')); $('gsErr').textContent = ''; $('bkMsg').textContent = '';
+  $(first ? 'gFirstSlot' : 'gFormSlot').append($('gForm')); for (const id of ['gsIntro', 'gsHave', 'gsSave']) show(id, first);
+  A.setupMode(first); $('ghome').classList.toggle('hidden', true); show('gset', first); $('gsErr').textContent = ''; if (first) scrollTo(0, 0);
   for (const b of $('gsLoc').children) b.setAttribute('aria-pressed', String(b.dataset.v === s.loc));
   $('gsGoal').value = s.goal; $('gsFocus').value = s.focus; $('gsLevel').value = String(s.level); $('gsKg').value = s.bodyKg || ''; A.dayChips($('gsDays'), s.days); $('gsWalk').value = s.walk;
   $('gsMiss').innerHTML = Object.entries(G.ZONES).filter(([z]) => z !== 'home').map(([z, [n]]) => { const st = Object.entries(G.STATIONS).filter(([k, v]) => v[0] === z && !['mat', 'floor'].includes(k)); return st.length ? `<p class="mute" style="margin:10px 0 0">${n}</p>` + st.map(([k, v]) => chk('', k, v[1], s.missing.includes(k))).join('') : ''; }).join('') + chk('', 'wheel', 'Posilovací kolečko', s.missing.includes('wheel')); missSum();
   $('gsDb').innerHTML = DBO.map(k => `<button type="button" data-k="${k}" aria-pressed="${s.homeDb.includes(k)}">${kgN(k)}</button>`).join('');
   $('gsKit').innerHTML = Object.entries(KIT).map(([k, t]) => chk('', k, t, s.homeKit.includes(k))).join('');
   $('gsContra').innerHTML = [['knee', 'Citlivé koleno (bez dřepů a výpadů)'], ['lumbar', 'Citlivá bedra (bez předklonů s váhou)'], ['shoulder', 'Citlivé rameno (bez tlaků a upažování)'], ['pf', 'Oslabené pánevní dno nebo po porodu (bez skoků a velkého tlaku v břiše)']].map(([k, t]) => chk('', k, t, s.contra.includes(k))).join('');
-  const a = A.audio(); $('gsSuper').checked = s.supersets; $('gsVoice').checked = a.voice; $('gsWho').value = s.voiceWho; $('gsBeep').checked = a.beep; $('gsMusic').checked = s.music;
-  $('gset').classList.remove('hidden'); $('gset').scrollTop = 0;
+  $('gsSuper').checked = s.supersets;
 }
 const toggle = e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); $('gsErr').textContent = ''; };
-$('gsDays').addEventListener('click', toggle); $('gsDb').addEventListener('click', toggle); $('gsMiss').addEventListener('change', missSum);
-$('gsLoc').addEventListener('click', e => { const b = e.target.closest('button'); if (b) for (const x of $('gsLoc').children) x.setAttribute('aria-pressed', String(x === b)); });
-$('gToSet').addEventListener('click', () => openSettings());
-$('gsBack').addEventListener('click', () => { $('gset').classList.add('hidden'); home(); });
-$('gsHave').addEventListener('click', () => { show('gsMore', true); $('bkBox').scrollIntoView({ block: 'start' }); });
-$('gForm').addEventListener('submit', e => {
-  e.preventDefault(); const days = A.chipDays($('gsDays')), kg = +$('gsKg').value;
+const auto = () => { if (!$('gFormSlot').contains($('gForm'))) return; if (save()) A.toast('Uloženo'); else $('gsErr').textContent += ' Změna zatím není uložená.'; };   // v nastavení se ukládá hned, při prvním spuštění až tlačítkem
+for (const id of ['gsDays', 'gsDb']) $(id).addEventListener('click', e => { toggle(e); if (e.target.closest('button')) auto(); });
+$('gsMiss').addEventListener('change', missSum); $('gForm').addEventListener('change', auto);
+$('gsLoc').addEventListener('click', e => { const b = e.target.closest('button'); if (b) for (const x of $('gsLoc').children) x.setAttribute('aria-pressed', String(x === b)); if (b) auto(); });
+$('gsHave').addEventListener('click', () => A.openBackup());
+function save() {
+  const days = A.chipDays($('gsDays')), kg = +$('gsKg').value;
   const err = days.length < 2 || days.length > 5 ? 'Vyber 2 až 5 tréninkových dnů.' : $('gsKg').value && !(kg >= 35 && kg <= 180) ? 'Hmotnost zadej mezi 35 a 180 kg, nebo pole nech prázdné.' : '';
-  if (err) { $('gsErr').textContent = err; return; }
+  $('gsErr').textContent = err; if (err) return false;
   const on = id => [...$(id).querySelectorAll('input:checked')].map(i => i.dataset.k);
   if (days.length !== gs.days.length) pick = null;
-  Object.assign(gs, { setup: true, loc: pressed($('gsLoc'))[0]?.dataset.v || 'gym', goal: $('gsGoal').value, focus: $('gsFocus').value, level: +$('gsLevel').value, bodyKg: kg || null, days, walk: $('gsWalk').value, missing: on('gsMiss'), homeDb: pressed($('gsDb')).map(b => +b.dataset.k), homeKit: on('gsKit'), contra: on('gsContra'), supersets: $('gsSuper').checked, voiceWho: $('gsWho').value, music: $('gsMusic').checked });
-  A.saveAudio({ voice: $('gsVoice').checked, beep: $('gsBeep').checked }); dur = null; saveS(); $('gset').classList.add('hidden'); home(); scrollTo(0, 0);
-});
+  Object.assign(gs, { setup: true, loc: pressed($('gsLoc'))[0]?.dataset.v || 'gym', goal: $('gsGoal').value, focus: $('gsFocus').value, level: +$('gsLevel').value, bodyKg: kg || null, days, walk: $('gsWalk').value, missing: on('gsMiss'), homeDb: pressed($('gsDb')).map(b => +b.dataset.k), homeKit: on('gsKit'), contra: on('gsContra'), supersets: $('gsSuper').checked });
+  dur = null; saveS(); home(); return true;
+}
+$('gForm').addEventListener('submit', e => { e.preventDefault(); if ($('gset').classList.contains('hidden')) return; if (save()) { store.persist(); A.openTab('home'); } });
 
 // ---------- napojení na zbytek aplikace ----------
 A.gymActive = () => P.active;
-A.gymVoice = () => gs.voiceWho;
-$('gsTry').addEventListener('click', () => {               // ukázka vybraného hlasu, volba se uloží až tlačítkem Uložit
-  const who = gs.voiceWho, on = A.audio().voice; gs.voiceWho = $('gsWho').value; A.audio().voice = true; A.getCtx();
-  say([gT('voicetest', 'Ahoj, tady je tvůj trenérský hlas. Nadechni se, uvolni ramena a jdeme na to.')]); gs.voiceWho = who; A.audio().voice = on;
-});
+A.gymMusic = () => { if (P.active) musicBtn(); };
+A.gymSettings = () => openSettings();
+A.gymTab = t => { if (all.length) ({ plan: planPage, lib: () => { libLoc = null; library(); }, progress: progressPage })[t](); };
 A.gymHome = home;
-A.gymStart = () => { if (!all.length) { A.gymPending = true; return; } home(); if (!gs.setup && !logs.length) openSettings(true); };
-A.gymReload = () => { gs = { ...DEF, ...store.get('gym_settings', {}) }; logs = store.get('gym_logs', []); loads = store.get('gym_loads', {}); cache = null; dur = null; pick = null; if (all.length) home(); if (!$('gset').classList.contains('hidden')) openSettings(!gs.setup); };
+A.gymStart = () => { if (!all.length) { A.gymPending = true; return; } home(); if (!gs.setup && !logs.length) openSettings(true); else show('ghome', true); };
+A.gymReload = () => { gs = { ...DEF, ...store.get('gym_settings', {}) }; logs = store.get('gym_logs', []); loads = store.get('gym_loads', {}); cache = null; dur = null; pick = null; if (all.length) home(); if (!$('settings').classList.contains('hidden') && document.body.classList.contains('gym')) openSettings(); };
 A.gymBackedUp = () => { if (!store.get('gym_settings', null)) return; gs.backupN = logs.length; gs.backupSnooze = 0; store.set('gym_settings', gs); };
-A.gymUrls = () => [...all.flatMap(e => [`videos/g/${e.id}.mp4`, poster(e.id)]), ...A.voicePacks(p => p.startsWith(gs.voiceWho === 'f' ? 'gf' : 'gm'))];
+A.gymUrls = () => [...all.flatMap(e => [`videos/g/${e.id}.mp4`, poster(e.id)]), ...A.voicePacks(p => p.startsWith(A.audio().voiceWho === 'f' ? 'gf' : 'gm'))];
 // Ze zálohy převezme jen známé položky ve správném tvaru.
 A.gymParse = o => {
   const { isObj, num, oneOf, arr, isDate } = A, s = o.settings, set = { ...DEF }, keys = (v, ok) => arr(v).filter(k => Object.hasOwn(ok, k)), kg = v => num(v, 0, 300, 0), idOf = k => String(k).replace('@home', '');
   set.setup = !!s.setup; set.loc = oneOf(s.loc, ['gym', 'home'], 'gym'); set.goal = oneOf(s.goal, ['shape', 'strength', 'fit'], 'shape'); set.focus = oneOf(s.focus, ['balanced', 'glutes', 'back', 'arms', 'core'], 'balanced'); set.level = oneOf(s.level, [0, 1, 2], 0); set.walk = oneOf(s.walk, ['small', 'medium', 'large'], 'medium');
   const d = [...new Set(arr(s.days).filter(x => Number.isInteger(x) && x >= 0 && x <= 6))].sort(); if (d.length >= 2 && d.length <= 5) set.days = d;
   set.bodyKg = num(s.bodyKg, 35, 180, null); set.contra = keys(s.contra, LIM); set.missing = keys(s.missing, { ...G.STATIONS, wheel: 1 }); set.homeKit = keys(s.homeKit, KIT); set.homeDb = DBO.filter(k => arr(s.homeDb).includes(k));
-  set.supersets = !!s.supersets; set.music = !!s.music; set.voiceWho = oneOf(s.voiceWho, ['m', 'f', 'device'], 'm'); set.durGym = oneOf(s.durGym, DURG.gym, 60); set.durHome = oneOf(s.durHome, DURG.home, 30); set.painUntil = Object.fromEntries(Object.keys(LIM).filter(k => isDate(s.painUntil?.[k])).map(k => [k, s.painUntil[k]]));
+  set.supersets = !!s.supersets; set.durGym = oneOf(s.durGym, DURG.gym, 60); set.durHome = oneOf(s.durHome, DURG.home, 30); set.painUntil = Object.fromEntries(Object.keys(LIM).filter(k => isDate(s.painUntil?.[k])).map(k => [k, s.painUntil[k]]));
   const lg = arr(o.logs).filter(l => isObj(l) && isDate(l.date)).map(l => ({ date: l.date, savedAt: String(l.savedAt || ''), loc: oneOf(l.loc, ['gym', 'home'], 'gym'), key: oneOf(l.key, ['A', 'B', 'C', 'D', 'E'], 'A'), name: String(l.name || ''), week: num(l.week, 1, 6, 1), block: num(l.block, 1, 999, 1), rpe: num(l.rpe, 1, 10, 7), pain: arr(l.pain).filter(k => k === 'other' || Object.hasOwn(LIM, k)), note: String(l.note || ''), easy: !!l.easy, sec: num(l.sec, 0, 86400, 0), done: num(l.done, 0, 200, 0), total: num(l.total, 1, 200, 1), vol: num(l.vol, 0, 1e6, 0), skipped: arr(l.skipped).filter(k => byId.has(k)), ex: arr(l.ex).filter(x => byId.has(x?.id)).map(x => ({ id: x.id, sets: arr(x.sets).filter(Array.isArray).map(v => [kg(v[0]), num(v[1], 0, 600, 0)]) })).filter(x => x.sets.length) }));
   const ld = Object.fromEntries(Object.entries(isObj(o.loads) ? o.loads : {}).filter(([k, v]) => byId.has(idOf(k)) && isObj(v)).map(([k, v]) => [k, { kg: kg(v.kg), reps: Math.round(num(v.reps, 0, 60, 10)) }]));
   set.backupN = lg.length; return { settings: set, logs: lg, loads: ld };
 };
-fetch('gym.json').then(r => r.json()).then(d => { all = d.exercises; byId = new Map(all.map(e => [e.id, e])); if (A.gymPending) { A.gymPending = false; A.gymStart(); } }).catch(err => { $('gName2').textContent = 'Cviky se nepodařilo načíst'; console.error(err); });
+fetch('gym.json').then(r => r.json()).then(d => { all = d.exercises; byId = new Map(all.map(e => [e.id, e])); if (A.gymPending) { A.gymPending = false; A.openTab('home'); } }).catch(err => { $('gName2').textContent = 'Cviky se nepodařilo načíst'; console.error(err); });
 }

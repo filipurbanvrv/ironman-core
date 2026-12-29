@@ -9,23 +9,29 @@ const PHASE_C = { base: '#3fb6ff', build: '#ff7a45', peak: '#ff5a3c', taper: '#f
 const EQUIP = { band: 'Odporová guma', db_light: 'Jednoručky (0,5–4 kg)', wrist_weight: 'Závaží 0,5 kg', ball: 'Švýcarský míč', trx: 'TRX', bar: 'Hrazda' };
 const DOW = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'];
 
-// ---------- úložiště (jen tento prohlížeč) ----------
-const store = {
-  get(k, d) { try { const v = localStorage.getItem('imc_' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('imc_' + k, JSON.stringify(v)); } catch {} },
-};
+// ---------- úložiště: sync.js (prohlížeč, v Claude i účet) ----------
+const store = window.Store;
 const localISO = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const utc = iso => new Date(iso + 'T00:00:00Z');
 const fmtD = iso => { const d = utc(iso); return `${DOW[d.getUTCDay()]} ${d.getUTCDate()}. ${d.getUTCMonth() + 1}.`; };
 const mmss = s => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const hash = s => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
 
-let settings = Object.assign({
+const DEFAULTS = () => ({
   raceDate: '2027-06-13', level: 'advanced', sessionsPerWeek: 3,
   equipment: ['band', 'db_light', 'wrist_weight'], contraTags: [], dbMax: 4,
-  voice: true, beep: true, explain: true, video: true, music: true, musicVol: 0.6, planStart: localISO(), progression: 0,
-}, store.get('settings', {}));
-const firstRun = (s => !s || s.setup === false)(store.get('settings', null));   // nastavení (a začátek plánu) uloží až úvodní obrazovka
+  voice: true, voiceWho: 'm', beep: true, explain: true, video: true, music: false, musicVol: 0.6, planStart: localISO(), progression: 0,
+});
+// Zvuk je společný pro oba programy. Dřív měl každý svoje nastavení: převezme se volba z toho, který se používá.
+function audioFrom(s, g, prog) {
+  if (s && ['m', 'f', 'device'].includes(s.voiceWho)) return {};
+  const gym = g?.setup && (prog === 'gym' || !s?.setup);
+  return { voiceWho: g?.setup && ['m', 'f', 'device'].includes(g.voiceWho) ? g.voiceWho : s?.voiceMode === 'device' ? 'device' : 'm', ...(gym ? { music: !!g.music } : {}) };
+}
+const loadSettings = () => { const s = store.get('settings', null); return { ...DEFAULTS(), ...s, ...audioFrom(s, store.get('gym_settings', null), store.get('program', null)) }; };
+let settings = loadSettings();
+const firstRun = () => (s => !s || s.setup === false)(store.get('settings', null));   // nastavení (a začátek plánu) uloží až úvodní obrazovka
+const saveSettings = () => store.set('settings', { ...settings, setup: settings.setup || false });
 let logs = store.get('logs', []);           // {date, durationMin, rpe, pain, note, sec, db}
 let loads = store.get('loads', {});         // naučené váhy činek: {id cviku: {kg, reps, easy}}
 let lib = [], byId = new Map(), plan = [], dur = null;
@@ -147,22 +153,23 @@ function renderHome() {
 // Upozornění na úvodní stránce: šetřená partie a dlouho nezálohovaná data
 const BACKUP_EVERY = 10;
 function renderNotes() {
-  const pains = painNow(), n = logs.length - (settings.backupN || 0), out = [];
+  const pains = painNow(), n = logs.length - (settings.backupN || 0), out = [], act = savedCore();
+  if (act) out.push(`<div class="note"><p><b>Rozdělaný trénink</b> z ${mmss(act.wo.totalSec)} min. Skončilo to v části ${PART[act.wo.steps[act.i].part]}.</p><button data-w="resume">Pokračovat</button><button data-w="forget">Zahodit</button></div>`);
   for (const k of pains) {
     const again = logs.filter(l => l.painAt?.includes(k) && (utc(today()) - utc(l.date)) / 864e5 <= 28).length > 1;
     out.push(`<div class="note"><p><b>Šetříme ${PAIN_ACC[k]}</b> do ${fmtD(settings.painUntil[k])} Rizikové cviky jsou vynechané a testy počkají.${again ? ' Bolest se vrací, nech si ji zkontrolovat u lékaře nebo fyzioterapeuta.' : ''}</p><button data-pain="${k}">Už to nebolí</button></div>`);
   }
-  if (n >= BACKUP_EVERY && logs.length >= (settings.backupSnooze || 0)) out.push(`<div class="note"><p><b>Čas na zálohu.</b> Nezálohovaných tréninků: ${n}. Data jsou jen v tomto prohlížeči.</p><button data-bk="do">${CAN_EMBED ? 'Stáhnout zálohu' : 'Kopírovat zálohu'}</button><button data-bk="later">Později</button></div>`);
+  if (!store.cloud && n >= BACKUP_EVERY && logs.length >= (settings.backupSnooze || 0)) out.push(`<div class="note"><p><b>Čas na zálohu.</b> Nezálohovaných tréninků: ${n}. Data jsou jen v tomto prohlížeči.</p><button data-bk="do">${canSave() ? 'Stáhnout zálohu' : 'Kopírovat zálohu'}</button><button data-bk="later">Později</button></div>`);
   $('notes').innerHTML = out.join('');
 }
 $('notes').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.w === 'resume') return resumeWorkout();
+  if (b.dataset.w) { store.set('core_active', null); return renderNotes(); }
   if (b.dataset.pain) delete settings.painUntil[b.dataset.pain];
   else if (b.dataset.bk === 'later') settings.backupSnooze = logs.length + 5;
   else {
-    if (!CAN_EMBED && !(await copyBackup())) { fillSettings(); $('settings').classList.remove('hidden'); $('bkCopy').click(); $('bkText').scrollIntoView({ block: 'center' }); return; }
-    if (CAN_EMBED) downloadBackup();
-    b.closest('.note').innerHTML = `<p style="margin:0">${CAN_EMBED ? 'Záloha je připravená ke stažení.' : 'Záloha je zkopírovaná, vlož si ji třeba do e-mailu.'}</p>`; return;
+    return backupNote(b.closest('.note'));
   }
   store.set('settings', settings); workoutCache = null; renderHome();
 });
@@ -235,21 +242,18 @@ try { speechSynthesis.onvoiceschanged = pickVoice; pickVoice(); } catch {}
 // say() dostává seznam dvojic [klíč nahrávky, text]; prostý text funguje jen s hlasem zařízení.
 const SP = { token: 0, busyUntil: 0, timer: 0, src: null };
 const VOICE = { buf: new Map(), loading: new Map() };
-const T = (key, text) => [key, text];
+const T0 = (key, text) => [key, text];
+// Oba programy mluví stejným hlasem: složky g? (společné hlášky) a c? (Core a paže), druhé písmeno = m/f.
+const COMMON = /^(reps_|hotovo$|pauza$|dalsi_cvik$|voicetest$)/;
+const vkey = k => (COMMON.test(k) ? 'g' : 'c') + (settings.voiceWho === 'f' ? 'f' : 'm') + '/' + k;
+const T = (key, text) => [vkey(key), text];
 const sideTok = side => side ? [T('side_' + side, side === 'L' ? 'Levá strana.' : 'Pravá strana.')] : [];
 const nameTok = ex => T('n_' + ex.id, ex.name.cs + '.');
 const infoTok = ex => T('i_' + ex.id, `${ex.swimTransfer} Technika: ${ex.technique.join('. ')}.`);
 const kgTok = st => (st.kg === undefined ? [] : [T(st.kg > 0 ? `db${byId.get(st.exerciseId).dumbbell.hands}_${st.kg * 10}` : 'db_0', st.load[0].toUpperCase() + st.load.slice(1) + '.')]);
-const DB_CLIPS = ['db_0', ...[1, 2].flatMap(h => Array.from({ length: 8 }, (_, i) => `db${h}_${(i + 1) * 5}`))];
 const TEST_KEYS = ['plank', 'pushup', 'side_plank:L', 'side_plank:P', 'hollow_hold'];
 function useClips() {
-  const gv = document.body.classList.contains('gym') && window.App?.gymVoice?.();     // program Síla pro ženy má vlastní volbu hlasu
-  if (gv) return gv !== 'device' || !('speechSynthesis' in window);
-  const m = settings.voiceMode || 'auto';
-  if (m === 'clips') return true;
-  if (m === 'device') return !('speechSynthesis' in window);
-  if (IOS) return true;                                    // systémový hlas iPhonu ve webu často mlčí, nahrávky hrají vždy
-  return !csVoice;                                         // automaticky: hlas zařízení jen když má češtinu
+  return settings.voiceWho !== 'device' || !('speechSynthesis' in window);
 }
 // Krátké nahrávky jsou v balíčcích (voice/p_*.mp3), rejstřík ve voice-pack.json říká, kde která leží.
 const getAB = url => fetch(url).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); });
@@ -259,7 +263,6 @@ const packUrl = (p, v) => `voice/p_${p}.mp3?v=${v}`;
 let packVer = {}; const voicePacks = f => Object.keys(packVer).filter(f).map(p => packUrl(p, packVer[p]));
 packIdx().then(x => { packVer = x.packs; }).catch(() => {});
 async function clipData(key) {
-  if (/^[ni]_/.test(key)) return getAB('voice/' + key + '.mp3?v=2');
   const x = await packIdx(), [p, a, n] = x.clips[key];
   if (!PACK.ab.has(p)) PACK.ab.set(p, getAB(packUrl(p, x.packs[p])).catch(e => { PACK.ab.delete(p); throw e; }));
   return (await PACK.ab.get(p)).slice(a, a + n);
@@ -357,8 +360,8 @@ function showMedia(box, id, side) {
   }
   return () => stop();
 }
-const viewLabel = () => (settings.view || 'video') === 'video' ? 'Schéma' : 'Video';
-function toggleView() { settings.view = (settings.view || 'video') === 'video' ? 'schema' : 'video'; store.set('settings', settings); }
+const viewLabel = () => (settings.view || 'video') === 'video' ? 'Ukázat schéma svalů' : 'Ukázat 3D video';
+function toggleView() { settings.view = (settings.view || 'video') === 'video' ? 'schema' : 'video'; saveSettings(); if ($('viewSel')) $('viewSel').value = settings.view; }
 $('viewBtn').addEventListener('click', () => { toggleView(); P.figId = null; if (P.active) render(true); });
 const ytLink = ex => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(ex.name.en + ' exercise proper form');
 
@@ -367,9 +370,32 @@ const isSpeaking = () => Date.now() < SP.busyUntil;
 function musicOn() { if (!settings.music || !P.active || P.paused) return; Music.setVolume(settings.musicVol ?? .6); Music.start(getCtx(), isSpeaking); }
 function updateMusicBtn() { const b = $('musicBtn'); b.setAttribute('aria-pressed', String(!!settings.music)); b.textContent = settings.music ? '♪ zap.' : '♪ vyp.'; b.style.opacity = settings.music ? 1 : .55; }
 $('musicBtn').addEventListener('click', () => {
-  settings.music = !settings.music; store.set('settings', settings); updateMusicBtn();
+  settings.music = !settings.music; saveSettings(); updateMusicBtn(); fillSound();
   if (settings.music) musicOn(); else Music.stop();
 });
+
+
+// ---------- Hlas a zvuk: jeden společný blok; přesouvá se mezi nastavením a nabídkou během tréninku ----------
+const IOS_WEB = IOS && /github\.io$/.test(location.hostname) && !navigator.standalone;
+function fillSound() {
+  $('sVoice').checked = settings.voice; $('sWho').value = settings.voiceWho; $('sExplain').checked = settings.explain !== false; $('sBeep').checked = settings.beep;
+  $('sMusic').checked = !!settings.music; $('sVol').value = String(Math.round((settings.musicVol ?? .6) * 100)); $('sLoud').checked = settings.iosLoud !== false; $('sLoudBox').classList.toggle('hidden', !IOS);
+  $('sWho').disabled = $('sExplain').disabled = !settings.voice; $('sVol').disabled = !settings.music;
+}
+const mountSound = slot => { if ($('soundBox').parentNode !== slot) slot.append($('soundBox')); $('sInfo').textContent = ''; fillSound(); };
+const hush = () => { SP.token++; SP.busyUntil = 0; stopSpeech(); showSub(''); };
+$('soundBox').addEventListener('change', e => {
+  Object.assign(settings, { voice: $('sVoice').checked, voiceWho: $('sWho').value, explain: $('sExplain').checked, beep: $('sBeep').checked, music: $('sMusic').checked, musicVol: +$('sVol').value / 100, iosLoud: $('sLoud').checked });
+  saveSettings(); fillSound(); $('sInfo').textContent = '';
+  if (['sVoice', 'sWho', 'sExplain'].includes(e.target.id)) hush();
+  if (training()) { getCtx(); Music.setVolume(settings.musicVol); if (!settings.music) Music.stop(); updateMusicBtn(); musicOn(); window.App.gymMusic?.(); }
+});
+$('sTry').addEventListener('click', () => {
+  const was = settings.voice; settings.voice = true; pickVoice(); getCtx();
+  say([T('voicetest', 'Ahoj, tady je tvůj trenérský hlas. Nadechni se, uvolni ramena a jdeme na to.')]); settings.voice = was;
+  $('sInfo').textContent = useClips() ? '' : csVoice ? `Hlas telefonu: ${csVoice.name}.` : 'Český hlas jsme v telefonu nenašli. Vyber raději mužský nebo ženský hlas.';
+});
+for (const id of ['subtitle', 'gSub']) $(id).addEventListener('click', hush);   // klepnutí na titulek ztlumí právě čtený popis
 
 // ---------- YouTube ukázky (odkazy uložené v tomto prohlížeči) ----------
 let ytMap = store.get('yt', {}), ytDefault = {};          // vlastní odkazy mají přednost před seznamem z youtube.json
@@ -399,15 +425,30 @@ $('ytChip').addEventListener('click', () => { if (P.figId) openYt(P.figId); });
 // ---------- přehrávač ----------
 const P = { active: false, wo: null, i: 0, endsAt: 0, left: 0, paused: false, timer: null, spoken: {}, halfSaid: false, startedAt: 0, elapsedWork: 0 };
 
-function startWorkout() {
-  P.wo = structuredClone(makeWorkout()); P.input = workoutCache.input; P.i = -1; P.doneSteps = new Set(); P.swapSeen = new Set(); P.swapped = false; P.active = true; P.paused = false; P.halfSaid = false; P.startedAt = Date.now(); P.seen = new Set(); P.tests = {}; P.did = new Set(); P.rates = {};
-  $('player').classList.remove('hidden'); $('player').scrollTop = 0;
+// Rozdělaný trénink se průběžně ukládá, aby šel po zavření nebo aktualizaci aplikace dokončit.
+const ACTIVE_MAX = 4 * 36e5;
+const persistCore = () => { if (P.active && P.i >= 0) store.set('core_active', { at: Date.now(), wo: P.wo, input: P.input, i: P.i, done: [...P.doneSteps], did: [...P.did], rates: P.rates, tests: P.tests, seen: [...P.seen], half: P.halfSaid, sec: Math.round((Date.now() - P.startedAt) / 1000) }); };
+const savedCore = () => { const a = store.get('core_active', null); return a && Date.now() - a.at < ACTIVE_MAX && a.wo?.steps?.[a.i] && a.wo.steps.every(s => !s.exerciseId || byId.has(s.exerciseId)) ? a : null; };
+function resumeWorkout() {
+  const a = savedCore(); if (!a) return renderHome(); getCtx();
+  Object.assign(P, { wo: a.wo, input: a.input, i: a.i, doneSteps: new Set(a.done), did: new Set(a.did), rates: a.rates || {}, tests: a.tests || {}, seen: new Set(a.seen), swapSeen: new Set(), swapped: false, active: true, paused: false, halfSaid: !!a.half, startedAt: Date.now() - (a.sec || 0) * 1000 });
+  openPlayer(); go(a.i); clearInterval(P.timer); P.timer = setInterval(tick, 200);
+}
+function openPlayer() {
+  $('player').classList.remove('hidden'); $('player').scrollTop = 0; mountSound($('pMoreSet'));
   const parts = ['warmup', 'activation', 'main', 'test', 'cooldown'].filter(p => P.wo.parts[p] > 0);
   $('pbar').innerHTML = parts.map(p => `<span style="flex:${P.wo.parts[p]};color:var(--${p})" data-p="${p}"><i></i></span>`).join('');
-  lockScreen(); beep(660, 80); updateMusicBtn(); musicOn(); Music.setPart('warmup');
+  lockScreen(); updateMusicBtn(); musicOn();
+}
+const toMenu = (box, menu) => { if (box.scrollTop > 40) box.scrollTo({ top: 0, behavior: 'instant' }); else box.scrollTo({ top: menu.offsetTop - 8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); };
+$('pMoreBtn').addEventListener('click', () => toMenu($('player'), $('pMore')));
+$('pSwap').addEventListener('click', () => { $('player').scrollTo({ top: 0, behavior: 'instant' }); swapNow(); });
+function startWorkout() {
+  P.wo = structuredClone(makeWorkout()); P.input = workoutCache.input; P.i = -1; P.doneSteps = new Set(); P.swapSeen = new Set(); P.swapped = false; P.active = true; P.paused = false; P.halfSaid = false; P.startedAt = Date.now(); P.seen = new Set(); P.tests = {}; P.did = new Set(); P.rates = {};
+  openPlayer(); beep(660, 80); Music.setPart('warmup');
   say([T('zaciname', 'Začínáme.')]);
   // přednačti nahrávky pro tento trénink
-  if (useClips()) { const ids = [...new Set(P.wo.steps.filter(x => x.exerciseId).map(x => x.exerciseId))]; preloadClips(['zaciname', 'pauza', 'dalsi_cvik', 'dalsi', 'druha_strana', 'deset', 'polovina', 'hotovo', 'side_L', 'side_P', ...P.wo.steps.flatMap(kgTok).map(t => t[0]), ...ids.flatMap(id => ['n_' + id, 'i_' + id])]); }
+  if (useClips()) { const ids = [...new Set(P.wo.steps.filter(x => x.exerciseId).map(x => x.exerciseId))]; preloadClips([...['zaciname', 'pauza', 'dalsi_cvik', 'dalsi', 'druha_strana', 'deset', 'polovina', 'hotovo', 'side_L', 'side_P'].map(vkey), ...P.wo.steps.flatMap(kgTok).map(t => t[0]), ...ids.flatMap(id => ['n_' + id, 'i_' + id].map(vkey))]); }
   setTimeout(() => go(0), 1200);
   clearInterval(P.timer); P.timer = setInterval(tick, 200);
 }
@@ -440,7 +481,8 @@ function go(i) {
     say(st.kind === 'rest' ? [T('pauza', 'Pauza.'), T('dalsi_cvik', 'Další cvik:'), nameTok(nex), ...kgTok(nxt)] : (nxt.side === 'P' && P.wo.steps[P.i - 1]?.exerciseId === nxt.exerciseId ? [T('druha_strana', 'Druhá strana.')] : [T('dalsi', 'Další:'), nameTok(nex), ...kgTok(nxt)]));
   }
   const total = P.wo.totalSec, done = P.wo.steps.slice(0, P.i).reduce((a, s) => a + s.seconds, 0);
-  if (!P.halfSaid && done >= total / 2) { P.halfSaid = true; setTimeout(() => say([T('polovina', 'Polovina tréninku.')], true), 1500); }
+  if (!P.halfSaid && done >= total / 2) { P.halfSaid = true; setTimeout(() => say([T('polovina', 'Máš za sebou polovinu tréninku.')], true), 1500); }
+  persistCore();
 }
 const markDone = st => { if (st.kind === 'work') { P.did.add(st.exerciseId); P.doneSteps.add(P.wo.steps.indexOf(st)); } };
 // Výměna cviku za podobný, i v dalších kolech. Opakované klepnutí nabídne další možnost.
@@ -454,7 +496,7 @@ function swapNow() {
   const r = Engine.swapExercise(lib, P.input, P.wo, P.i, alt.id);
   P.wo = r.wo; for (const i of [...P.doneSteps]) if (i >= r.index) P.doneSteps.delete(i);
   for (const sp of $('pbar').children) sp.style.flex = P.wo.parts[sp.dataset.p];
-  if (useClips()) preloadClips(['n_' + alt.id, 'i_' + alt.id, ...P.wo.steps.filter(s => s.exerciseId === alt.id).flatMap(kgTok).map(t => t[0])]);
+  if (useClips()) preloadClips([vkey('n_' + alt.id), vkey('i_' + alt.id), ...P.wo.steps.filter(s => s.exerciseId === alt.id).flatMap(kgTok).map(t => t[0])]);
   P.paused = false; $('pauseBtn').textContent = '❚❚'; musicOn(); P.swapped = true;
   go(r.index);
 }
@@ -520,6 +562,7 @@ function render(full) {
   if (!work && nxt) { const n = byId.get(nxt.exerciseId); $('nextUp').textContent = `Další: ${nxt.mode === 'max' ? nxt.label.replace('TEST: ', '') : n.name.cs}${nxt.side ? ' (' + nxt.side + ')' : ''}${nxt.reps ? ' – ' + nxt.reps + '×' : nxt.mode === 'time' ? ' – ' + nxt.seconds + ' s' : ''}${nxt.kg !== undefined ? ' · ' + nxt.load : ''}`; }
   // během cviku slouží stejné tlačítko k výměně cviku, v pauze k jejímu prodloužení
   $('addBtn').innerHTML = work ? '⇄<br><small>vyměnit</small>' : '+15 s'; $('addBtn').setAttribute('aria-label', work ? 'Vyměnit cvik za podobný' : 'Prodloužit pauzu');
+  $('pSwap').classList.toggle('hidden', !work || st.part === 'test'); if (ex) $('pSwap').textContent = '⇄ Vyměnit: ' + ex.name.cs;
   $('addBtn').disabled = work && st.part === 'test'; $('addBtn').style.opacity = $('addBtn').disabled ? .4 : 1;
 }
 
@@ -672,7 +715,7 @@ $('painAt').addEventListener('click', e => { const b = e.target.closest('button'
 let dropArm = false;
 $('dropRate').addEventListener('click', () => {
   if (!dropArm) { dropArm = true; $('dropRate').textContent = 'Opravdu zahodit? Klepni znovu'; setTimeout(() => { dropArm = false; $('dropRate').textContent = 'Neukládat tento trénink'; }, 3000); return; }
-  $('rate').classList.add('hidden'); renderHome();
+  store.set('core_active', null); $('rate').classList.add('hidden'); renderHome();
 });
 $('saveRate').addEventListener('click', () => {
   const prev = logs.at(-1);
@@ -681,7 +724,7 @@ $('saveRate').addEventListener('click', () => {
   for (const d of P.result.db) loads[d.id] = nextLoad(d);
   store.set('loads', loads);
   entry.db = P.result.db.map(({ id, kg, reps }) => ({ id, kg, reps, rate: P.rates[id] }));
-  logs.push(entry); store.set('logs', logs);
+  logs.push(entry); store.set('logs', logs); store.set('core_active', null); store.persist();
   // Bolest na známém místě řeší vynechání rizikových cviků, obtížnost ostatních kvůli ní neklesá (ani neroste).
   const local = entry.painAt.length > 0 && !entry.painAt.includes('other');
   const next = Engine.adjustProgression(settings.progression, { rpe: entry.rpe, pain: entry.pain && !local }, prev && counts(prev) ? prev : undefined);
@@ -761,21 +804,17 @@ function openExercise(id) {
 }
 $('libBody').addEventListener('click', ev => { const b = ev.target.closest('[data-ex]'); if (b) openExercise(b.dataset.ex); });
 $('previewBody').addEventListener('click', ev => { const b = ev.target.closest('[data-ex]'); if (b) openExercise(b.dataset.ex); });
-$('toLib').addEventListener('click', () => { renderLib(); $('lib').classList.remove('hidden'); });
 
 // ---------- nastavení ----------
 const dbMaxOpts = () => Array.from({ length: 8 }, (_, i) => (i + 1) / 2).map(k => `<option value="${k}" ${k === settings.dbMax ? 'selected' : ''}>${kgTxt(k)}</option>`).join('');
 function fillSettings() {
-  $('bkSlot').append($('bkBox'));                            // blok zálohy sdílí oba programy
   $('raceDate').value = settings.raceDate; $('level').value = settings.level; dayChips($('days'), daysOf(settings)); $('setErr').textContent = '';
   $('equipBox').innerHTML = Object.entries(EQUIP).map(([k, v]) => `<label style="font-weight:400;margin:6px 0"><input type="checkbox" id="eq_${k}" data-k="${k}" style="width:auto" ${settings.equipment.includes(k) ? 'checked' : ''}> ${v}</label>`).join('');
   $('dbMax').innerHTML = dbMaxOpts();
   $('c_shoulder').checked = settings.contraTags.includes('shoulder_overhead');
   $('c_lumbar').checked = settings.contraTags.includes('lumbar_flexion');
   $('c_impact').checked = settings.contraTags.includes('impact');
-  $('musicOn').checked = settings.music !== false; $('musicVol').value = String(Math.round((settings.musicVol ?? .6) * 100));
-  $('voiceMode').value = settings.voiceMode || 'auto';
-  $('voiceOn').checked = settings.voice; $('beepOn').checked = settings.beep; $('explainOn').checked = settings.explain !== false; $('viewSel').value = settings.view || 'video';
+  $('viewSel').value = settings.view || 'video';
 }
 $('ytCopy').addEventListener('click', async () => {
   const txt = JSON.stringify(Object.fromEntries(Object.entries(ytMap).map(([k, v]) => [k, v.url])));
@@ -807,7 +846,7 @@ function parseBackup(text) {
   const s = o.data.settings, kg = v => Math.round(num(v, 0, 4, 0) * 2) / 2, reps = v => (typeof v === 'number' ? Math.round(num(v, 1, 40, 10)) : undefined);
   const known = id => byId.has(id), dbEx = id => !!byId.get(id)?.dumbbell;
   const set = { ...settings, setup: s.setup !== false, noRace: false };
-  for (const k of ['voice', 'beep', 'explain', 'video', 'music', 'noRace']) if (typeof s[k] === 'boolean') set[k] = s[k];
+  for (const k of ['voice', 'beep', 'explain', 'video', 'music', 'noRace', 'iosLoud']) if (typeof s[k] === 'boolean') set[k] = s[k];
   if (isDate(s.raceDate)) set.raceDate = s.raceDate;
   if (isDate(s.planStart)) set.planStart = s.planStart;
   set.easyDate = isDate(s.easyDate) ? s.easyDate : null;
@@ -816,7 +855,7 @@ function parseBackup(text) {
   if (okDays(s.days)) { set.days = [...s.days]; set.sessionsPerWeek = s.days.length; } else delete set.days;
   set.daysLog = arr(s.daysLog).filter(h => isDate(h?.until) && okDays(h.days)).map(h => ({ until: h.until, days: [...h.days] }));
   set.painUntil = Object.fromEntries(Object.keys(PAIN).filter(k => isDate(s.painUntil?.[k])).map(k => [k, s.painUntil[k]]));
-  set.voiceMode = oneOf(s.voiceMode, ['auto', 'clips', 'device'], 'auto'); set.view = oneOf(s.view, ['video', 'schema'], 'video');
+  Object.assign(set, { voiceWho: oneOf(s.voiceWho, ['m', 'f', 'device'], 'm') }, audioFrom(s, o.data.gym?.settings, store.get('program', null))); delete set.voiceMode; set.view = oneOf(s.view, ['video', 'schema'], 'video');
   set.musicVol = num(s.musicVol, 0, 1, .6); set.progression = Math.round(num(s.progression, -2, 3, 0)); set.dbMax = Math.max(.5, kg(s.dbMax ?? 4));
   if (Array.isArray(s.equipment)) set.equipment = s.equipment.filter(k => Object.hasOwn(EQUIP, k));
   if (Array.isArray(s.contraTags)) set.contraTags = s.contraTags.filter(k => ['shoulder_overhead', 'lumbar_flexion', 'impact'].includes(k));
@@ -837,18 +876,26 @@ function parseBackup(text) {
   const g = isObj(o.data.gym) && isObj(o.data.gym.settings) ? window.App.gymParse(o.data.gym) : null;
   return { settings: set, logs: lg, loads: ld, yt, ...(g ? { gym_settings: g.settings, gym_logs: g.logs, gym_loads: g.loads } : {}) };
 }
-if (!CAN_EMBED) $('bkSave').classList.add('hidden');       // v náhledu v Claude stahování nefunguje
-const markBackup = () => { settings.backupN = logs.length; settings.backupSnooze = 0; store.set('settings', { ...settings, setup: settings.setup || false }); window.App.gymBackedUp?.(); };
-async function copyBackup() { try { await navigator.clipboard.writeText(backupText()); markBackup(); return true; } catch { return false; } }
-function downloadBackup() {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([backupText()], { type: 'application/json' }));
-  a.download = `ironman-core-zaloha-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  markBackup();
+// Stažení souboru: na webu přímo, v aplikaci Claude přes její potvrzení (když ho nabízí).
+let DL = null;
+const canSave = () => CAN_EMBED || !!DL;
+async function saveFile(name, text, type) {
+  if (DL) { await DL.save({ filename: name, data: text }); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-$('bkSave').addEventListener('click', () => {
-  downloadBackup();
-  $('bkMsg').textContent = `Záloha připravena ke stažení (tréninků: ${logsN()}).`;
-});
+const saveUi = () => $('bkSave').classList.toggle('hidden', !canSave());
+saveUi();
+try { window.claude?.use?.('downloads').then(d => { DL = d; saveUi(); }).catch(() => {}); } catch {}
+const markBackup = () => { settings.backupN = logs.length; settings.backupSnooze = 0; saveSettings(); window.App.gymBackedUp?.(); };
+async function copyBackup() { try { await navigator.clipboard.writeText(backupText()); markBackup(); return true; } catch { return false; } }
+async function downloadBackup() { try { await saveFile(`ironman-core-zaloha-${today()}.json`, backupText(), 'application/json'); markBackup(); return true; } catch { return false; } }
+// Záloha z upozornění na úvodní stránce (oba programy)
+async function backupNote(box) {
+  const dl = canSave(), ok = dl ? await downloadBackup() : await copyBackup();
+  if (!ok) return openBackup();
+  box.innerHTML = `<p style="margin:0">${dl ? 'Záloha je stažená.' : 'Záloha je zkopírovaná, vlož si ji třeba do e-mailu.'}</p>`;
+}
+$('bkSave').addEventListener('click', async () => { $('bkMsg').textContent = await downloadBackup() ? `Záloha stažena (tréninků: ${logsN()}).` : 'Stažení se nepovedlo. Použij Kopírovat zálohu.'; });
 $('bkCopy').addEventListener('click', async () => {
   if (await copyBackup()) $('bkMsg').textContent = `Zkopírováno (tréninků: ${logsN()}). Vlož si zálohu třeba do e-mailu.`;
   else { $('bkText').value = backupText(); $('bkMsg').textContent = 'Záloha je v poli výše, zkopíruj ji ručně.'; }
@@ -865,24 +912,15 @@ $('bkRestore').addEventListener('click', () => {
     $('bkMsg').textContent = `V záloze je tréninků: ${b.logs.length}${b.gym_logs ? ` + ${b.gym_logs.length} v programu Síla pro ženy` : ''}. Nahradí současná data (tréninků: ${logsN()}). Potvrď druhým klepnutím.`; return;
   }
   disarm();
-  const keys = [...BK_KEYS, ...(b.gym_logs ? GYM_KEYS : [])], old = keys.map(k => localStorage.getItem('imc_' + k));
-  try { keys.forEach(k => localStorage.setItem('imc_' + k, JSON.stringify(b[k]))); }
-  catch {                                                  // plné úložiště: vrať původní data
-    keys.forEach((k, i) => { try { if (old[i] === null) localStorage.removeItem('imc_' + k); else localStorage.setItem('imc_' + k, old[i]); } catch {} });
+  const keys = [...BK_KEYS, ...(b.gym_logs ? GYM_KEYS : [])], old = keys.map(k => store.get(k, null));
+  if (!keys.every(k => store.set(k, b[k], true))) {         // plné úložiště: vrať původní data
+    keys.forEach((k, i) => { if (old[i] !== null) store.set(k, old[i], true); });
     $('bkMsg').textContent = 'Zálohu se nepodařilo uložit. Původní data zůstala.'; return;
   }
-  ({ settings, logs, loads } = b); ytMap = b.yt; window.App.gymReload();
-  dur = null; workoutCache = null; rebuildPlan(); fillSettings(); renderHome();
+  ({ settings, logs, loads } = b); ytMap = b.yt; window.App.gymReload(); fillSound();
+  dur = null; workoutCache = null; rebuildPlan(); fillSettings(); renderHome(); showTabs();
   $('bkText').value = ''; $('bkFile').value = '';
   $('bkMsg').textContent = `Obnoveno, tréninků: ${logsN()}.`;
-});
-$('voiceMode').addEventListener('change', () => { settings.voiceMode = $('voiceMode').value; });
-$('voiceTest').addEventListener('click', () => {
-  const was = settings.voice; settings.voice = true; pickVoice();
-  getCtx(); say([T('voicetest', 'Test hlasu. Plank na předloktích. Lokty pod rameny, tělo v jedné linii. Klidné dýchání.')]);
-  settings.voice = was || $('voiceOn').checked;
-  let n = 0; try { n = speechSynthesis.getVoices().length; } catch {}
-  $('voiceInfo').textContent = useClips() ? 'Čte se z nahrávek v aplikaci (funguje všude, i v aplikaci Claude).' : csVoice ? `Hlas: ${csVoice.name} (${csVoice.lang}).` : (n ? 'Český hlas v zařízení nenalezen – čte se výchozím hlasem. Android: Nastavení → Převod textu na řeč → nainstalovat češtinu.' : 'Seznam hlasů se zatím nenačetl, zkus to za chvíli znovu.');
 });
 function setDays(days) {
   const old = daysOf(settings);
@@ -893,30 +931,67 @@ function setDays(days) {
   }
   settings.days = days; settings.sessionsPerWeek = days.length;
 }
-$('setForm').addEventListener('submit', e => {
-  e.preventDefault();
-  const days = chipDays($('days'));
-  if (!dayOk(days)) { $('setErr').textContent = DAY_ERR; return; }
-  const rd = $('raceDate').value || settings.raceDate;
+let toastT = 0;
+const toast = m => { $('toast').textContent = m; $('toast').classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.add('hidden'), 1800); };
+// Změny v nastavení se ukládají hned.
+function saveCore() {
+  const days = chipDays($('days')), rd = $('raceDate').value || settings.raceDate;
+  const err = !dayOk(days) ? DAY_ERR : rd !== settings.raceDate && rd <= today() ? 'Datum závodu musí být v budoucnu.' : '';
+  $('setErr').textContent = err ? err + ' Změna zatím není uložená.' : ''; if (err) return;
   if (rd !== settings.raceDate) settings.noRace = false;    // zadaný termín = skutečný závod
   settings.raceDate = rd;
   settings.level = $('level').value; setDays(days);
   settings.equipment = [...$('equipBox').querySelectorAll('input:checked')].map(i => i.dataset.k);
   settings.dbMax = +$('dbMax').value || 4;
   settings.contraTags = [['c_shoulder', 'shoulder_overhead'], ['c_lumbar', 'lumbar_flexion'], ['c_impact', 'impact']].filter(([id]) => $(id).checked).map(([, t]) => t);
-  settings.music = $('musicOn').checked; settings.musicVol = (+$('musicVol').value || 60) / 100;
-  settings.voiceMode = $('voiceMode').value;
-  settings.voice = $('voiceOn').checked; settings.beep = $('beepOn').checked; settings.explain = $('explainOn').checked; settings.view = $('viewSel').value;
-  settings.setup = true; store.set('settings', settings); rebuildPlan(); dur = null; workoutCache = null;
-  closePages(); renderHome();
-  const n = $('previewLine'); n.style.color = 'var(--activation)'; setTimeout(() => { n.style.color = ''; }, 2500);
-});
+  settings.view = $('viewSel').value;
+  settings.setup = true; store.set('settings', settings); rebuildPlan(); dur = null; workoutCache = null; renderHome(); toast('Uloženo');
+}
+$('setForm').addEventListener('submit', e => e.preventDefault());
+$('setForm').addEventListener('change', saveCore);
+$('days').addEventListener('click', e => { if (e.target.closest('button')) saveCore(); });
 
 // ---------- navigace a ovládání ----------
+// Jedna nabídka pro oba programy: Trénink, Plán, Cviky, Pokrok, Nastavení. Přepnutí programu nechá otevřenou stejnou záložku.
+let tab = 'home';
 const closePages = () => document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
-document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { closePages(); if (program() === 'gym') return window.App.gymHome(); renderHome(); maybeSetup(); }));
-$('toPlan').addEventListener('click', () => { renderPlan(); $('plan').classList.remove('hidden'); });
-$('toPreview').addEventListener('click', () => { renderPreview(); $('preview').classList.remove('hidden'); });
+const showTabs = () => { for (const b of $('tabs').children) b.setAttribute('aria-current', b.dataset.t === tab ? 'page' : 'false'); };
+function openTab(t) {
+  const gym = document.body.classList.contains('gym'); if (!lib.length) return;
+  document.body.classList.remove('firstrun'); tab = t; closePages(); $('home').classList.toggle('hidden', gym || t !== 'home'); $('ghome').classList.toggle('hidden', !gym || t !== 'home'); showTabs(); scrollTo(0, 0);
+  if (t === 'settings') return openSettings();
+  if (gym) return t === 'home' ? window.App.gymStart() : window.App.gymTab(t);
+  if (t === 'home') { renderHome(); return maybeSetup(); }
+  ({ plan: renderPlan, lib: renderLib, progress: renderProgress })[t](); $(t).classList.remove('hidden');
+}
+function openSettings() {
+  const gym = document.body.classList.contains('gym');
+  $('setProg').textContent = gym ? 'Trénink: Síla pro ženy' : 'Trénink: Core a paže';
+  $('setForm').classList.toggle('hidden', gym); $('gFormSlot').classList.toggle('hidden', !gym); $('secYt').classList.toggle('hidden', gym);
+  if (gym) window.App.gymSettings(); else fillSettings();
+  mountSound($('sndSlot')); storeInfo(); $('settings').classList.remove('hidden');
+}
+function openBackup() { $('setup').classList.add('hidden'); openTab('settings'); $('secData').open = true; $('bkMsg').textContent = ''; $('secData').scrollIntoView({ block: 'start' }); }
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) openTab(b.dataset.t); });
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => openTab('home')));
+$('toPreview').addEventListener('click', () => { renderPreview(); $('home').classList.add('hidden'); $('preview').classList.remove('hidden'); scrollTo(0, 0); });
+
+// Kde jsou data uložená
+function storeInfo() {
+  const s = store.state, at = store.last ? new Date(store.last).toLocaleTimeString('cs', { hour: '2-digit', minute: '2-digit' }) : '';
+  const short = { local: 'Data jsou uložená v tomto prohlížeči.', connecting: 'Připojuji se k tvému účtu Claude…', saving: 'Ukládám do tvého účtu Claude…', saved: 'Data jsou uložená v tvém účtu Claude.', error: 'Uloženo v zařízení. Do účtu Claude to zkusím znovu za chvíli.' }[s];
+  document.querySelectorAll('.savestate').forEach(e => { e.textContent = short; });
+  $('dataInfo').textContent = s === 'local' ? 'Nastavení a tréninky zůstanou i po aktualizaci aplikace. Jsou jen v tomto prohlížeči: smazání dat prohlížeče je odstraní, proto si občas ulož zálohu.' + (IOS_WEB ? ' Safari navíc maže data webů, které delší dobu neotevřeš. Přidej si aplikaci na plochu (Sdílet → Přidat na plochu) a data do ní přenes zálohou.' : '')
+    : `Nastavení i tréninky obou programů se ukládají k tvému účtu Claude. Zůstanou po aktualizaci aplikace a uvidíš je i na dalších zařízeních.${at ? ` Naposledy uloženo v ${at}.` : ''}`;
+}
+store.hooks({ state: storeInfo, change: reload, busy: () => training() || !$('rate').classList.contains('hidden') || !$('grate').classList.contains('hidden') });
+// Z účtu přišla novější data
+function reload() {
+  settings = loadSettings(); logs = store.get('logs', []); loads = store.get('loads', {}); ytMap = store.get('yt', {}); dur = null; workoutCache = null; fillSound();
+  if (!lib.length) return;
+  rebuildPlan(); if (!store.get('safetyOk', false)) return renderHome(); for (const id of ['setup', 'choose', 'safety']) $(id).classList.add('hidden');
+  window.App.gymReload(); const p = program(); if (p) setProgram(p); else begin();
+}
 $('moveRow').addEventListener('click', e => {
   const b = e.target.closest('button'), date = $('moveRow').dataset.date; if (!b || !date) return;
   settings.moves = [...(settings.moves || []), { date, act: b.dataset.act }];
@@ -951,17 +1026,15 @@ function renderProgress() {
     <h3 class="lib-cat">Minuty po týdnech</h3>${ws.map(([m, v]) => `<div class="pr"><span>${fmtD(m).slice(3)}</span><div><i style="width:${(v / mx * 100).toFixed(1)}%"></i></div><b>${Math.round(v)}</b></div>`).join('')}` : '<p class="mute">Zatím žádný trénink. Po prvním tréninku tady uvidíš objem po týdnech, výsledky testů a historii.</p>') + `
     <div id="dbProg"></div><h3 class="lib-cat">Testy</h3>${tl.length ? TEST_DEF.map(([k, n, u]) => { const v = tl.map(l => l.tests[k]).filter(Boolean); if (!v.length) return ''; const d = v.at(-1) - v[0]; return `<div class="ts"><span>${n}</span>${spark(v)}<b>${v.at(-1)} ${u}</b><small class="mute">${v.length > 1 ? (d >= 0 ? '+' : '−') + Math.abs(d) + ' od prvního testu' : 'první test'}</small></div>`; }).join('') : '<p class="mute">Testy jsou v plánu na začátku a pak v každém odlehčovacím týdnu. Výsledky se uloží po dokončení testovacího tréninku.</p>'}
     ${logs.length ? `<h3 class="lib-cat">Historie</h3>${[...logs].reverse().slice(0, 40).map(l => `<div class="hs"><b>${fmtD(l.date)}</b> ${mmss(l.sec || l.durationMin * 60)} · RPE ${+l.rpe}${l.total ? ` · ${+l.done} z ${+l.total} cvičení${counts(l) ? '' : ' (částečný)'}` : ''}${l.pain ? ' · bolest' + (l.painAt?.length ? ': ' + l.painAt.map(k => PAIN[k]?.[0].toLowerCase() || 'jinde').join(', ') : '') : ''}${l.tests ? ' · test' : ''}${l.skipped?.length ? `<br><span class="mute">Vynecháno: ${esc(l.skipped.map(id => byId.get(id)?.name.cs || id).join(', '))}</span>` : ''}${l.note ? `<br><span class="mute">${esc(l.note)}</span>` : ''}</div>`).join('')}
-    <div class="seg" style="margin-top:16px"><button id="csvCopy">Kopírovat CSV</button>${CAN_EMBED ? '<button id="csvSave">Stáhnout CSV</button>' : ''}</div><p class="mute" id="csvMsg"></p>` : ''}`;
+    <div class="seg" style="margin-top:16px"><button id="csvCopy">Kopírovat CSV</button>${canSave() ? '<button id="csvSave">Stáhnout CSV</button>' : ''}</div><p class="mute" id="csvMsg"></p>` : ''}`;
   const used = Object.keys(loads).filter(id => byId.get(id)?.dumbbell);
   if (used.length) $('dbProg').innerHTML = '<h3 class="lib-cat">Činky</h3>' + used.map(id => {
     const h = logs.flatMap(l => (l.db || []).filter(d => d.id === id).map(d => +d.kg)).slice(-20);
     return `<div class="ts"><span>${esc(byId.get(id).name.cs)}</span>${h.length ? spark(h) : '<span></span>'}<b>${h.length ? kgTxt(h.at(-1)) : ''}</b><small class="mute">příště ${doseTxt(loads[id])}</small></div>`;
   }).join('');
   $('csvCopy')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(csv()); $('csvMsg').textContent = 'Zkopírováno, vlož do Excelu.'; } catch { $('csvMsg').textContent = 'Kopírování prohlížeč nepovolil.'; } });
-  $('csvSave')?.addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv()], { type: 'text/csv' })); a.download = 'ironman-core-historie.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
+  $('csvSave')?.addEventListener('click', async () => { try { await saveFile('ironman-core-historie.csv', '\ufeff' + csv(), 'text/csv'); } catch { $('csvMsg').textContent = 'Stažení se nepovedlo, použij kopírování.'; } });
 }
-$('toProgress').addEventListener('click', () => { renderProgress(); $('progress').classList.remove('hidden'); });
-$('toSettings').addEventListener('click', () => { fillSettings(); $('settings').classList.remove('hidden'); });
 $('durChips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { dur = +b.dataset.d; renderHome(); } });
 $('startBtn').addEventListener('click', () => { getCtx(); if (!useClips()) try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {} startWorkout(); });
 $('pauseBtn').addEventListener('click', togglePause);
@@ -1005,7 +1078,7 @@ function suSync() {
 function maybeSetup() {
   if (settings.setup || logs.length || program() !== 'core') return;
   // úplně nový uživatel začíná s prázdným formulářem, jinak se předvyplní uložené volby
-  const s = firstRun ? { raceDate: '', level: 'beginner', sessionsPerWeek: 3, equipment: [], contraTags: [] } : settings;
+  const s = firstRun() ? { raceDate: '', level: 'beginner', sessionsPerWeek: 3, equipment: [], contraTags: [] } : settings;
   $('su_race').min = addDays(today(), 1); $('su_race').value = s.raceDate; $('su_norace').checked = !!s.noRace;
   $('su_level').value = s.level; dayChips($('su_days'), daysOf(s));
   $('su_equip').innerHTML = Object.entries(EQUIP).map(([k, v]) => `<label style="font-weight:400;margin:6px 0"><input type="checkbox" id="su_eq_${k}" data-k="${k}" style="width:auto" ${s.equipment.includes(k) ? 'checked' : ''}> ${v}</label>`).join('');
@@ -1029,41 +1102,37 @@ $('setupForm').addEventListener('submit', e => {
     equipment: [...$('su_equip').querySelectorAll('input:checked')].map(i => i.dataset.k),
     contraTags: SU_CONTRA.filter(([id]) => $(id).checked).map(([, t]) => t),
   });
-  store.set('settings', settings); dur = null; workoutCache = null; rebuildPlan(); renderHome();
+  store.set('settings', settings); store.persist(); dur = null; workoutCache = null; rebuildPlan(); renderHome();
   $('setup').classList.add('hidden'); scrollTo(0, 0);
 });
 // Obnova ze zálohy: když ji uživatel nedokončí, úvodní obrazovka se příště ukáže znovu.
 $('su_backup').addEventListener('click', () => {
-  $('setup').classList.add('hidden'); fillSettings(); $('settings').classList.remove('hidden');
-  $('bkFile').scrollIntoView({ block: 'center' });
+  openBackup();
 });
 
 // ---------- offline (jen na GitHub Pages; náhled v Claude service worker neumožňuje) ----------
 if (CAN_EMBED && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').then(() => { $('offBox').classList.remove('hidden'); $('gOffBox').classList.remove('hidden'); }).catch(() => {});
-  const coreUrls = () => [...lib.flatMap(e => ['videos/' + e.id + '.mp4', poster(e.id), 'voice/n_' + e.id + '.mp3?v=2', 'voice/i_' + e.id + '.mp3?v=2']), ...voicePacks(p => p === 'core' || p === 'num')];
+  navigator.serviceWorker.register('sw.js').then(() => $('offBox').classList.remove('hidden')).catch(() => {});
+  const coreUrls = () => [...lib.flatMap(e => ['videos/' + e.id + '.mp4', poster(e.id)]), ...voicePacks(p => p.startsWith(settings.voiceWho === 'f' ? 'cf' : 'cm') || p === (settings.voiceWho === 'f' ? 'gf' : 'gm'))];
   const download = async (urls, btn, msg) => {
     let n = 0, bad = 0; const all = urls.length; btn.disabled = true;
     const work = async () => { while (urls.length) { const u = urls.pop(); try { if (!(await fetch(u)).ok) bad++; } catch { bad++; } msg.textContent = `Stahuji… ${++n} z ${all} souborů`; } };
     await Promise.all([work(), work(), work(), work()]);
     btn.disabled = false; msg.textContent = bad ? `Uloženo, ${bad} souborů se nepodařilo stáhnout. Zkus to znovu.` : 'Hotovo, aplikace funguje i bez internetu.';
   };
-  $('offBtn').addEventListener('click', () => download(coreUrls(), $('offBtn'), $('offMsg')));
-  $('gOffBtn').addEventListener('click', () => download(window.App.gymUrls(), $('gOffBtn'), $('gOffMsg')));
+  $('offBtn').addEventListener('click', () => download(program() === 'gym' ? window.App.gymUrls() : coreUrls(), $('offBtn'), $('offMsg')));
 }
 
 // ---------- programy: Core a paže / Síla pro ženy ----------
-// Každý program má vlastní nastavení, historii i váhy. Odkaz s #sila otevře rovnou druhý program.
+// Každý program má vlastní plán, historii i váhy; hlas, zvuk a data jsou společné. Odkaz s #sila otevře rovnou druhý program.
 const program = () => store.get('program', null) || (settings.setup || logs.length ? 'core' : null);
 function showProgram(p) {
   document.body.classList.toggle('gym', p === 'gym');
-  $('home').classList.toggle('hidden', p === 'gym'); $('ghome').classList.toggle('hidden', p !== 'gym');
   document.querySelectorAll('.progsw button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.prog === p)));
   document.querySelector('meta[name=theme-color]').content = p === 'gym' ? '#1a1730' : '#07222f';
 }
 function setProgram(p) {
-  store.set('program', p); showProgram(p); closePages(); scrollTo(0, 0);
-  if (p === 'gym') window.App.gymStart(); else { renderHome(); maybeSetup(); }
+  store.set('program', p); showProgram(p); $('setup').classList.add('hidden'); openTab(tab);
 }
 function begin() {
   if (/^#(sila|gym)$/.test(location.hash) && program() !== 'gym') return setProgram('gym');
@@ -1073,21 +1142,20 @@ function begin() {
 }
 document.querySelectorAll('[data-prog]').forEach(b => b.addEventListener('click', () => { $('choose').classList.add('hidden'); setProgram(b.dataset.prog); }));
 window.App = {
-  $, esc, store, utc, fmtD, mmss, addDays, today, DAYN, DOW, CAN_EMBED, SP, T, say, beep, buzz, loadClip, preloadClips, voicePacks, stopSpeech, showSub, getCtx, lockScreen, useClips, isSpeaking, dayChips, chipDays, csvCell, spark, isDate, num, isObj, oneOf, arr, backupText, copyBackup, downloadBackup, ytSearch: ytLink, closePages,
+  $, esc, store, utc, fmtD, mmss, addDays, today, DAYN, DOW, SP, T: T0, say, beep, buzz, loadClip, preloadClips, voicePacks, stopSpeech, showSub, getCtx, lockScreen, useClips, isSpeaking, dayChips, chipDays, csvCell, spark, isDate, num, isObj, oneOf, arr, backupText, backupNote, openBackup, canSave, saveFile, toast, hush, mountSound, toMenu, ytSearch: ytLink, openTab, showTabs,
   unlockScreen: () => { audioRelease(); try { wakeLock?.release(); } catch {} wakeLock = null; },
-  audio: () => settings, saveAudio: o => { Object.assign(settings, o); store.set('settings', { ...settings, setup: settings.setup || false }); },
+  audio: () => settings, saveAudio: o => { Object.assign(settings, o); saveSettings(); fillSound(); },
+  setupMode: on => document.body.classList.toggle('firstrun', on),
 };
 
-document.querySelectorAll('.iosloud').forEach(l => { l.classList.toggle('hidden', !IOS); l.querySelector('input').addEventListener('change', e => { settings.iosLoud = e.target.checked; store.set('settings', { ...settings, setup: settings.setup || false }); iosLoudUi(); if (training()) getCtx(); }); });
-function iosLoudUi() { document.querySelectorAll('.iosloud input').forEach(i => { i.checked = settings.iosLoud !== false; }); }
-iosLoudUi();
-
 // ---------- start ----------
-showProgram(program() || 'core');
+showProgram(program() || 'core'); fillSound(); storeInfo();
 fetch('youtube.json').then(r => r.json()).then(o => { for (const [k, u] of Object.entries(o.videos || {})) { const v = parseYt(u); if (v) ytDefault[k] = v; } }).catch(() => {});
-fetch('exercises.json').then(r => r.json()).then(data => {
+fetch('exercises.json').then(r => r.json()).then(async data => {
   lib = data.exercises; byId = new Map(lib.map(e => [e.id, e]));
   rebuildPlan(); renderHome();
+  // Nové zařízení v aplikaci Claude: nejdřív se podívej, jestli už data v účtu nejsou.
+  const link = store.connect(); if (window.claude?.use && !program()) { $('loading').classList.remove('hidden'); await Promise.race([link, new Promise(r => setTimeout(r, 8000))]); $('loading').classList.add('hidden'); }
   if (!store.get('safetyOk', false)) $('safety').classList.remove('hidden'); else begin();
 }).catch(err => { $('nextTitle').textContent = 'Knihovnu cviků se nepodařilo načíst'; console.error(err); });
 }

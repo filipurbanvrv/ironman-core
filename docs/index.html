@@ -28,7 +28,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 <!-- ===== Domů ===== -->
 <style>
-#home .hero{background:linear-gradient(0deg,var(--bg) 2%,rgba(7,34,47,0) 45%),linear-gradient(90deg,rgba(7,34,47,.78),rgba(7,34,47,0) 62%),#005872 url(hero.jpg) 58% 22%/cover;position:relative;padding:84px 16px 20px;min-height:min(50vh,420px);display:flex;align-items:flex-end}
+#home .hero{background:linear-gradient(0deg,var(--bg) 2%,rgba(7,34,47,0) 45%),linear-gradient(90deg,rgba(7,34,47,.78),rgba(7,34,47,0) 62%),#005872 url(hero.jpg) 58% 22%/cover;position:relative;padding:30px 16px 20px;min-height:min(40vh,340px);display:flex;align-items:flex-end}
 #home .hero .wrap{width:100%}
 #home .hero .wrap{padding:0 16px}
 .days{font-size:clamp(64px,22vw,120px);color:var(--ink)}
@@ -54,8 +54,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .week div.s{color:var(--ink);box-shadow:inset 0 -4px 0 var(--main)}
 .week div.done{background:#1d5a43;color:var(--ink)}
 .week div.today{outline:2px solid var(--ink)}
-.navrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:16px}
-.navrow button{background:var(--card)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
 .stats div{background:var(--card);border-radius:14px;padding:12px}
 .stats b{display:block;font-family:"Barlow Condensed";font-size:30px}
@@ -65,10 +63,27 @@ body.gym{--bg:#1a1730;--bg2:#272244;--card:#322c56;--mute:#b9b3d6;--main:#a78bff
 .progsw{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(0,0,0,.35);border-radius:16px;padding:4px;max-width:420px}
 .progsw button{background:none;min-height:44px;font-weight:600;border-radius:12px}
 .progsw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.herotop{position:absolute;left:0;right:0;top:calc(12px + env(safe-area-inset-top));padding:0 16px}
+#top{position:sticky;top:0;z-index:3;background:var(--bg);padding-top:env(safe-area-inset-top);box-shadow:0 1px 0 rgba(255,255,255,.1)}
+#top .wrap{padding:10px 12px 0}.progsw{max-width:none}
+#tabs{display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;margin-top:4px}
+#tabs button{background:none;min-height:46px;padding:0 6px;border-radius:0;color:var(--mute);font-weight:600;font-size:clamp(14px,4vw,16px);box-shadow:inset 0 0 0 transparent}
+#tabs button[aria-current=page]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--acc)}
+.firstrun #tabs{display:none}.firstrun #top .wrap{padding-bottom:10px}
+#toast{position:fixed;z-index:4;left:50%;top:calc(116px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:600;border-radius:99px;padding:8px 18px}
+.sec{border-bottom:1px solid rgba(255,255,255,.12)}.sec>summary{list-style:none;cursor:pointer;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:12px;font:700 23px/1.1 "Barlow Condensed",sans-serif}.sec>summary::-webkit-details-marker{display:none}
+.sec>summary small{display:block;font:14px/1.3 Barlow,system-ui,sans-serif;color:var(--mute);margin-top:3px}.sec>summary{padding:10px 0}
+.sec>summary::after{content:"";width:10px;height:10px;flex:none;border:solid var(--mute);border-width:0 3px 3px 0;transform:rotate(45deg);margin:-4px 6px 0 0}.sec[open]>summary::after{transform:rotate(-135deg);margin-top:6px}.sec>summary:focus-visible{outline:3px solid var(--activation)}
+.sec>div,.sec>form{padding:0 0 20px}.sec .btn,.btn{background:var(--card);padding:0 14px}.hint{color:var(--mute);font-size:14px;margin:6px 0 0}
+#soundBox .chk{min-height:44px;display:flex;align-items:center;gap:8px;margin:0}
 </style>
+<header id="top"><div class="wrap">
+  <div class="progsw" role="group" aria-label="Program"><button data-prog="core">Core a paže</button><button data-prog="gym">Síla pro ženy</button></div>
+  <nav id="tabs" aria-label="Hlavní nabídka"><button data-t="home">Trénink</button><button data-t="plan">Plán</button><button data-t="lib">Cviky</button><button data-t="progress">Pokrok</button><button data-t="settings">Nastavení</button></nav>
+</div></header>
+<div id="toast" class="hidden" role="status"></div>
+<div id="loading" class="sheet hidden" role="status" style="align-items:center"><p style="font-size:20px;font-weight:600">Načítám tvoje data…</p></div>
 <section id="home">
-  <div class="hero"><div class="herotop"><div class="wrap" style="padding:0"><div class="progsw" role="group" aria-label="Program"><button data-prog="core">Core a paže</button><button data-prog="gym">Síla pro ženy</button></div></div></div><div class="wrap">
+  <div class="hero"><div class="wrap">
     <p class="mute" style="margin:0" id="raceLabel">Do závodu Ironman zbývá</p>
     <h1 class="days num"><span id="daysLeft">–</span><small>dní</small></h1>
     <p style="margin:8px 0 0"><span class="phase-tag" id="phaseTag">–</span> <span class="mute" id="weekInfo"></span></p>
@@ -81,25 +96,21 @@ body.gym{--bg:#1a1730;--bg2:#272244;--card:#322c56;--mute:#b9b3d6;--main:#a78bff
       <div class="chips" id="durChips"></div>
       <label class="easy" for="easyLegs"><input type="checkbox" id="easyLegs"><span><b>Dnes po náročném kole nebo běhu</b><br><small>bez zátěže nohou a doskoků, o stupeň lehčí, víc protažení kyčlí</small></span></label>
       <button class="go" id="startBtn">Začít trénink</button>
+      <div class="seg"><button id="toPreview">Náhled tréninku</button></div>
       <div class="seg" id="moveRow"><button data-act="move">Přesunout trénink</button><button data-act="skip">Vynechat</button></div>
       <p class="mute" style="font-size:14px;margin:6px 0 0"><span id="moveMsg" role="status"></span> <button id="undoMove" class="hidden" style="background:none;min-height:32px;padding:0 6px;text-decoration:underline">Vrátit</button></p>
       <p class="mute" style="font-size:14px;margin:10px 0 0" id="previewLine"></p>
     </div>
     <div class="week" id="weekStrip"></div>
     <div class="stats" id="stats"></div>
-    <div class="navrow">
-      <button id="toPlan">Plán</button>
-      <button id="toPreview">Náhled</button>
-      <button id="toLib">Cviky</button>
-      <button id="toProgress">Pokrok</button>
-      <button id="toSettings">Nastavení</button>
-    </div>
-    <p class="mute" style="font-size:13px;margin-top:20px">Data se ukládají jen v tomto prohlížeči. Postava ve videích je 3D model, ne záznam skutečného člověka.</p>
+    <p class="mute savestate" style="font-size:13px;margin-top:20px"></p>
+    <p class="mute" style="font-size:13px;margin:4px 0 0">Postava ve videích je 3D model, ne záznam skutečného člověka.</p>
   </div>
 </section>
 
 <!-- ===== Přehrávač ===== -->
 <style>
+#player,#gplayer{z-index:5}
 #player{position:fixed;inset:0;height:100vh;height:100dvh;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding-top:env(safe-area-inset-top)}
 .ptop{flex:none;display:flex;justify-content:space-between;align-items:center;padding:8px 16px}
 .ptop .num{font-size:28px}
@@ -148,7 +159,7 @@ body.gym{--bg:#1a1730;--bg2:#272244;--card:#322c56;--mute:#b9b3d6;--main:#a78bff
 <section id="player" class="hidden" aria-live="polite"><div class="pcol">
   <div class="ptop">
     <span class="partlabel" id="partLabel">Zahřátí</span>
-    <span style="display:flex;align-items:center;gap:6px;flex:none"><button id="musicBtn" aria-pressed="true" aria-label="Zapnout nebo vypnout hudbu" style="background:var(--card);min-height:40px;padding:0 10px;font-size:14px;white-space:nowrap">♪</button><button id="viewBtn" style="background:var(--card);min-height:40px;padding:0 10px;font-size:14px;white-space:nowrap">Schéma</button><span style="white-space:nowrap;margin-left:4px"><span class="mute" style="font-size:13px">zbývá </span><span class="num" id="totalLeft">0:00</span></span></span>
+    <span style="display:flex;align-items:center;gap:6px;flex:none"><button id="pMoreBtn" aria-label="Možnosti tréninku" style="background:var(--card);min-height:40px;min-width:44px;font-size:18px">☰</button><button id="musicBtn" aria-pressed="true" aria-label="Zapnout nebo vypnout hudbu" style="background:var(--card);min-height:40px;padding:0 10px;font-size:14px;white-space:nowrap">♪</button><span style="white-space:nowrap;margin-left:4px"><span class="mute" style="font-size:13px">zbývá </span><span class="num" id="totalLeft">0:00</span></span></span>
   </div>
   <div class="stage">
     <div class="media" id="media"><svg class="fig" id="fig" aria-label="Animace cviku"></svg></div>
@@ -177,7 +188,12 @@ body.gym{--bg:#1a1730;--bg2:#272244;--card:#322c56;--mute:#b9b3d6;--main:#a78bff
     <button id="skipBtn" aria-label="Přeskočit">⏭<br><small>dál</small></button>
     <button id="endBtn" aria-label="Ukončit">✕<br><small>konec</small></button>
   </div>
-  </div><div class="pend"></div>
+  </div>
+  <div id="pMore" class="wrap pmore"><p class="mhead">Možnosti tréninku ▾</p>
+    <button class="go" id="pSwap" style="font-size:19px;min-height:52px"></button>
+    <button id="viewBtn" style="background:var(--card);width:100%;margin-top:8px"></button>
+    <h3>Hlas a zvuk</h3><div id="pMoreSet"></div>
+  </div>
 </section>
 
 <!-- ===== Hodnocení ===== -->
@@ -211,8 +227,7 @@ label{display:block;margin:14px 0 6px;font-weight:600}
 
 <!-- ===== Plán ===== -->
 <style>
-.page{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:4}
-.page header{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:12px;padding:12px 16px;z-index:1}
+.page header{display:flex;align-items:center;gap:12px;max-width:720px;margin:0 auto;padding:18px 16px 0}
 .page header button{background:var(--card);padding:0 16px}
 .wk{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}
 .wk .n{font-family:"Barlow Condensed";font-size:26px}
@@ -224,7 +239,7 @@ label{display:block;margin:14px 0 6px;font-weight:600}
 .pv li{margin:2px 0}
 </style>
 <section id="plan" class="page hidden">
-  <header><button data-close>← Zpět</button><h2 style="font-size:26px">Plán do závodu</h2></header>
+  <header><h2 style="font-size:30px">Plán</h2></header>
   <div class="wrap" id="planBody"></div>
 </section>
 <section id="preview" class="page hidden">
@@ -233,11 +248,11 @@ label{display:block;margin:14px 0 6px;font-weight:600}
 </section>
 
 <section id="lib" class="page hidden">
-  <header><button data-close>← Zpět</button><h2 style="font-size:26px">Knihovna cviků</h2></header>
+  <header><h2 style="font-size:30px">Cviky</h2></header>
   <div class="wrap" id="libBody"></div>
 </section>
 <section id="progress" class="page hidden">
-  <header><button data-close>← Zpět</button><h2 style="font-size:26px">Pokrok</h2></header>
+  <header><h2 style="font-size:30px">Pokrok</h2></header>
   <div class="wrap" id="progBody"></div>
 </section>
 <section id="exd" class="sheet hidden"><div id="exdBody"></div></section>
@@ -246,8 +261,11 @@ label{display:block;margin:14px 0 6px;font-weight:600}
 
 <!-- ===== Nastavení ===== -->
 <section id="settings" class="page hidden">
-  <header><button data-close>← Zpět</button><h2 style="font-size:26px">Nastavení</h2></header>
-  <form class="wrap" id="setForm">
+  <header><h2 style="font-size:30px">Nastavení</h2></header>
+  <div class="wrap" style="padding-top:4px">
+  <p class="hint">Změny se ukládají hned.</p>
+  <details class="sec" id="secTrain"><summary><span><span id="setProg">Trénink</span><small>dny, úroveň, vybavení, omezení</small></span></summary>
+  <form id="setForm">
     <label for="raceDate">Datum závodu</label>
     <input type="date" id="raceDate">
     <label for="level">Úroveň</label>
@@ -263,39 +281,39 @@ label{display:block;margin:14px 0 6px;font-weight:600}
     <div><label style="font-weight:400;margin:6px 0"><input type="checkbox" id="c_shoulder" style="width:auto"> Citlivé rameno (bez cviků nad hlavou)</label>
     <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="c_lumbar" style="width:auto"> Citlivá bedra (bez opakované flexe)</label>
     <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="c_impact" style="width:auto"> Bez doskoků</label></div>
-    <label>Hudba</label>
-    <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="musicOn" style="width:auto"> Hudba během tréninku (tempo podle fáze, ztiší se při pokynech)</label>
-    <label for="musicVol" style="font-weight:400;margin:6px 0">Hlasitost hudby</label>
-    <input type="range" id="musicVol" min="0" max="100" step="5" style="padding:0">
-    <label>Zvuk</label>
-    <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="voiceOn" style="width:auto"> Hlasové pokyny (čeština)</label>
-    <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="beepOn" style="width:auto"> Pípání 3-2-1</label>
-    <label class="chk iosloud hidden" style="font-weight:400;margin:6px 0"><input type="checkbox" style="width:auto"> Hrát i v tichém režimu iPhonu (zastaví hudbu z jiných aplikací)</label>
-    <label style="font-weight:400;margin:6px 0"><input type="checkbox" id="explainOn" style="width:auto"> U nového cviku přečíst popis a pokyny</label>
-    <label for="voiceMode" style="font-weight:400;margin:6px 0">Hlas</label>
-    <select id="voiceMode"><option value="auto">Automaticky (český hlas zařízení, jinak nahrávky)</option><option value="clips">Nahrávky v aplikaci (funguje všude)</option><option value="device">Hlas zařízení</option></select>
-    <button type="button" id="voiceTest" style="background:var(--card);padding:0 16px;margin-top:6px">🔊 Vyzkoušet hlas</button>
-    <p class="mute" id="voiceInfo" style="font-size:14px;margin:6px 0 0"></p>
     <label for="viewSel">Ukázka cviku</label>
     <select id="viewSel"><option value="video">3D video</option><option value="schema">Schéma svalů (kreslené)</option></select>
-    <div id="offBox" class="hidden"><label>Offline</label><button type="button" id="offBtn" style="background:var(--card);padding:0 16px">Stáhnout videa a hlas do telefonu</button><p class="mute" id="offMsg" style="font-size:14px;margin:6px 0 0">Přibližně 10 MB, stačí jednou.</p></div>
-    <div id="bkSlot"><div id="bkBox"><label>Záloha dat</label>
-    <p class="mute" style="font-size:14px;margin:0 0 6px">Historie, váhy, plán i odkazy obou programů jsou jen v tomto prohlížeči. Zálohu si ulož jinam, třeba do e-mailu nebo na disk.</p>
+    <p id="setErr" role="alert" style="color:var(--activation);margin:14px 0 0"></p>
+    <p class="hint">Změna data závodu nebo tréninkových dnů přepočítá plán od dneška. Hotové tréninky zůstanou.</p>
+  </form><div id="gFormSlot" class="hidden"></div></details>
+  <details class="sec" id="secSound"><summary><span><span>Hlas a zvuk</span><small>hlas, pokyny, hudba, společné pro oba programy</small></span></summary><div><div id="sndSlot"><div id="soundBox">
+    <label class="chk"><input type="checkbox" id="sVoice"> Hlasové pokyny</label>
+    <div class="seg" style="margin:4px 0 8px"><select id="sWho" aria-label="Hlas" style="flex:2"><option value="m">Mužský, hluboký</option><option value="f">Ženský, jemný</option><option value="device">Hlas telefonu</option></select><button type="button" id="sTry" style="background:var(--card)">▶ Ukázka</button></div>
+    <p class="hint" id="sInfo" role="status" style="margin:0"></p>
+    <label class="chk"><input type="checkbox" id="sExplain"> Číst popis techniky u nového cviku</label>
+    <label class="chk"><input type="checkbox" id="sBeep"> Pípání odpočtu</label>
+    <label class="chk"><input type="checkbox" id="sMusic"> Hudba z aplikace</label>
+    <label for="sVol" style="font-weight:400;margin:0">Hlasitost hudby</label><input type="range" id="sVol" min="5" max="100" step="5" style="padding:0">
+    <label class="chk" id="sLoudBox"><input type="checkbox" id="sLoud"> Hrát i v tichém režimu iPhonu (zastaví hudbu z jiných aplikací)</label>
+  </div></div></div></details>
+  <details class="sec" id="secData"><summary><span><span>Data a zálohy</span><small>kde jsou uložená, záloha, použití bez signálu</small></span></summary><div>
+    <p style="margin:0 0 12px" id="dataInfo"></p>
+    <div id="offBox" class="hidden" style="margin-bottom:16px"><button type="button" class="btn" id="offBtn">Stáhnout program do telefonu</button><p class="hint" id="offMsg">Videa a hlas pak fungují i bez signálu. Stačí jednou přes Wi-Fi.</p></div>
+    <div id="bkBox"><p class="mute" style="font-size:14px;margin:0 0 6px">Záloha obsahuje historii, váhy, plán i nastavení obou programů. Ulož si ji třeba do e-mailu nebo na disk.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="bkSave" style="background:var(--card);padding:0 14px">Stáhnout zálohu</button><button type="button" id="bkCopy" style="background:var(--card);padding:0 14px">Kopírovat zálohu</button></div>
     <label for="bkFile" style="font-weight:400;margin:12px 0 6px">Obnovit ze souboru</label>
     <input type="file" id="bkFile" accept=".json,application/json">
     <textarea id="bkText" rows="2" aria-label="Text zálohy" placeholder="Nebo sem vlož zkopírovanou zálohu" style="margin-top:8px"></textarea>
     <button type="button" id="bkRestore" style="background:var(--card);padding:0 14px;margin-top:8px">Obnovit zálohu</button>
-    <p class="mute" id="bkMsg" role="status" style="font-size:14px;margin:6px 0 0"></p></div></div>
-    <label>Videa cviků z YouTube</label>
+    <p class="mute" id="bkMsg" role="status" style="font-size:14px;margin:6px 0 0"></p></div></div></details>
+  <details class="sec" id="secYt"><summary><span><span>Videa z YouTube</span><small>vlastní ukázky cviků</small></span></summary><div>
     <p class="mute" style="font-size:14px;margin:0 0 6px">Odkazy se ukládají v tomto zařízení. Seznam můžeš zkopírovat a poslat kolegům, kteří si ho tady vloží.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="ytCopy" style="background:var(--card);padding:0 14px">Kopírovat seznam</button><button type="button" id="ytImport" style="background:var(--card);padding:0 14px">Načíst vložený seznam</button></div>
     <textarea id="ytShare" rows="2" placeholder="Sem vlož seznam od kolegy" style="margin-top:8px"></textarea>
     <p class="mute" id="ytShareMsg" style="font-size:14px;margin:6px 0 0"></p>
-    <p id="setErr" role="alert" style="color:var(--activation);margin:14px 0 0"></p>
-    <button class="go" type="submit" style="margin-top:6px">Uložit</button>
-    <p class="mute" style="font-size:14px">Změna data závodu nebo tréninkových dnů přepočítá plán od dneška. Hotové tréninky zůstanou.</p>
-  </form>
+  </div></details>
+  <details class="sec"><summary><span><span>O aplikaci</span><small>bezpečnost, hlasy, videa</small></span></summary><div><p style="margin:0">Dva tréninkové programy se společným nastavením. Plán, historii a váhy má každý program vlastní.</p><p class="hint">Před zahájením tréninku se poraď s lékařem, zvlášť pokud máš zdravotní potíže, v těhotenství nebo po porodu. Při ostré bolesti cvik ukonči.</p><p class="hint">Hlasy jsou syntetické (Supertonic 3). Postava ve videích je 3D model.</p><div style="display:flex;gap:8px;margin-top:12px"><claude-share></claude-share><claude-comment></claude-comment></div></div></details>
+  </div>
 </section>
 
 <!-- ===== První spuštění ===== -->
@@ -323,7 +341,7 @@ label{display:block;margin:14px 0 6px;font-weight:600}
 
 <!-- ===== Program Síla pro ženy (posilovna / doma) ===== -->
 <style>
-#ghome .hero{position:relative;background:linear-gradient(0deg,var(--bg) 2%,rgba(26,23,48,0) 45%),linear-gradient(90deg,rgba(26,23,48,.8),rgba(26,23,48,0) 66%),#36335c url(hero-gym.jpg) 70% 30%/cover;padding:84px 16px 20px;min-height:min(50vh,420px);display:flex;align-items:flex-end}
+#ghome .hero{position:relative;background:linear-gradient(0deg,var(--bg) 2%,rgba(26,23,48,0) 45%),linear-gradient(90deg,rgba(26,23,48,.8),rgba(26,23,48,0) 66%),#36335c url(hero-gym.jpg) 70% 30%/cover;padding:30px 16px 20px;min-height:min(40vh,340px);display:flex;align-items:flex-end}
 #ghome .hero .wrap{width:100%;padding:0 16px}
 #ghome .days{font-size:clamp(56px,18vw,104px)}
 .route{display:flex;flex-wrap:wrap;gap:6px 0;list-style:none;margin:12px 0 0;padding:0;font-size:15px;font-weight:600}
@@ -342,10 +360,10 @@ label{display:block;margin:14px 0 6px;font-weight:600}
 .feel>span{grid-column:1/-1;font-size:15px;color:var(--mute)}
 #gname{flex:none;font-size:clamp(24px,6.5vw,40px)}
 #gmeta{flex:none;color:var(--mute);font-size:17px}
-.pcol{height:calc(100vh - env(safe-area-inset-top));height:calc(100dvh - env(safe-area-inset-top));display:flex;flex-direction:column}#gplayer .pcol{height:calc(100vh - 34px - env(safe-area-inset-top));height:calc(100dvh - 34px - env(safe-area-inset-top))}
-.pend{height:130px}#gMore{padding-top:0;padding-bottom:150px}#gMore .mhead{margin:0;height:34px;line-height:30px;text-align:center;color:var(--mute);font-size:14px;font-weight:600}#gMore h3{margin:20px 0 4px;font-size:22px}#gMore .chk{min-height:44px;display:flex;align-items:center;gap:8px}
+.pcol{height:calc(100vh - env(safe-area-inset-top));height:calc(100dvh - env(safe-area-inset-top));display:flex;flex-direction:column}.pcol{height:calc(100vh - 34px - env(safe-area-inset-top));height:calc(100dvh - 34px - env(safe-area-inset-top))}
+.pmore{padding-top:0;padding-bottom:150px}.pmore .mhead{margin:0;height:34px;line-height:30px;text-align:center;color:var(--mute);font-size:14px;font-weight:600}.pmore h3{margin:20px 0 4px;font-size:22px}
 .chk input{flex:none}
-#gSub{max-height:76px;overflow-y:auto;cursor:pointer}
+#gSub,#subtitle{max-height:76px;overflow-y:auto;cursor:pointer}
 #gplayer .stage{gap:8px;overflow:auto;justify-content:safe center}
 #gplayer .media{min-height:110px}
 @media (max-height:680px){#gplayer .media{min-height:90px}#gplayer .stage{gap:5px}.gset{padding:8px 12px;font-size:15px}.kgrow button{min-height:46px}#gGo{min-height:50px;padding:10px}#gBig{font-size:44px}.feel button{min-height:44px}}
@@ -357,12 +375,12 @@ label{display:block;margin:14px 0 6px;font-weight:600}
 .pick2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.pick2 button{background:var(--card);padding:0 0 12px;text-align:left;overflow:hidden;display:flex;flex-direction:column}.pick2 img{width:100%;aspect-ratio:4/3;object-fit:cover;margin-bottom:8px}.pick2 b,.pick2 small{padding:0 12px}.pick2 b{font:700 22px/1.1 "Barlow Condensed",sans-serif}.pick2 small{color:var(--mute);margin-top:4px}
 #gName2{font-size:28px}
 #ghome .days{gap:0}#ghome .days small{margin-left:0}
-@media (max-width:700px){#ghome .hero{background-size:auto,auto,auto 100%;background-position:0 0,0 0,74% 50px;background-repeat:no-repeat}#gBusy small{font-size:12px;letter-spacing:-.02em}}
+@media (max-width:700px){#ghome .hero{background-size:auto,auto,auto 100%;background-position:0 0,0 0,74% 0;background-repeat:no-repeat}#gBusy small{font-size:12px;letter-spacing:-.02em}}
 .gym .media{background:none}.gym .media video{background:#36335c}.gym .sheet{background:rgba(12,10,26,.8)}
 #gpBody .route{padding:0}#gpBody .route li{padding:0;margin:0;border:0;gap:0;background:none;width:auto;cursor:default}
 </style>
 <section id="ghome" class="hidden">
-  <div class="hero"><div class="herotop"><div class="wrap" style="padding:0"><div class="progsw" role="group" aria-label="Program"><button data-prog="core">Core a paže</button><button data-prog="gym">Síla pro ženy</button></div></div></div><div class="wrap">
+  <div class="hero"><div class="wrap">
     <p class="mute" style="margin:0" id="gHeroTop"></p>
     <h1 class="days num"><span id="gWeek">1</span><small id="gWeekOf"></small></h1>
     <p style="margin:8px 0 0"><span class="phase-tag" id="gTag" style="background:var(--main);color:var(--bg)"></span> <span class="mute" id="gTagInfo"></span></p>
@@ -379,14 +397,14 @@ label{display:block;margin:14px 0 6px;font-weight:600}
       <label class="easy" for="gCrowd" id="gCrowdBox"><input type="checkbox" id="gCrowd"><span><b>Je tu plno</b><br><small>míň přecházení a méně cviků s osou</small></span></label>
       <label class="easy" for="gEasy"><input type="checkbox" id="gEasy"><span><b>Dnes míň energie</b><br><small>o sérii méně a lehčí váhy</small></span></label>
       <button class="go" id="gStart">Začít trénink</button>
-      <button id="gOther" aria-expanded="false" style="background:none;width:100%;text-decoration:underline">Vybrat jiný den plánu</button>
+      <div class="seg"><button id="gToPrev">Náhled tréninku</button><button id="gOther" aria-expanded="false">Jiný den plánu</button></div>
       <div class="dayp hidden" id="gDays"></div>
       <p class="mute" style="font-size:14px;margin:8px 0 0" id="gPrev"></p>
     </div>
     <div class="week" id="gStrip"></div>
     <div class="stats" id="gStats"></div>
-    <div class="navrow"><button id="gToPlan">Plán</button><button id="gToPrev">Náhled</button><button id="gToLib">Cviky</button><button id="gToProg">Pokrok</button><button id="gToSet">Nastavení</button></div>
-    <p class="mute" style="font-size:13px;margin-top:20px">Data se ukládají jen v tomto prohlížeči. Postava ve videích je 3D model, ne záznam skutečného člověka.</p>
+    <p class="mute savestate" style="font-size:13px;margin-top:20px"></p>
+    <p class="mute" style="font-size:13px;margin:4px 0 0">Postava ve videích je 3D model, ne záznam skutečného člověka.</p>
   </div>
 </section>
 
@@ -407,14 +425,9 @@ label{display:block;margin:14px 0 6px;font-weight:600}
   <div style="padding:8px 16px 0;flex:none;display:flex;justify-content:center"><button id="gGo" class="go"></button></div>
   <div class="ctrl"><button id="gPrevBtn" aria-label="Zpět">↺<br><small>zpět</small></button><button id="gBusy">⇄<br><small>obsazeno</small></button><button id="gPause" aria-label="Pauza" style="background:var(--ink);color:var(--bg)">❚❚</button><button id="gSkip" aria-label="Přeskočit">⏭<br><small>dál</small></button><button id="gEnd" aria-label="Ukončit">✕<br><small>konec</small></button></div>
   </div>
-  <div id="gMore" class="wrap"><p class="mhead">Možnosti tréninku ▾</p>
+  <div id="gMore" class="wrap pmore"><p class="mhead">Možnosti tréninku ▾</p>
     <div id="gMoreList"></div>
-    <div id="gMoreSet"><h3>Zvuk a pokyny</h3>
-      <label class="chk"><input type="checkbox" id="gmVoice"> Hlasové pokyny</label>
-      <select id="gmWho" aria-label="Hlas"><option value="m">Mužský, hluboký</option><option value="f">Ženský, jemný</option><option value="device">Hlas telefonu</option></select>
-      <label class="chk"><input type="checkbox" id="gmExplain"> Číst popis techniky u nového cviku</label>
-      <label class="chk"><input type="checkbox" id="gmBeep"> Pípnutí na konci pauzy</label>
-      <label class="chk"><input type="checkbox" id="gmMusic"> Hudba z aplikace</label><label class="chk iosloud hidden"><input type="checkbox"> Hrát i v tichém režimu iPhonu (zastaví hudbu z jiných aplikací)</label></div>
+    <h3>Hlas a zvuk</h3><div id="gMoreSet"></div>
   </div>
 </section>
 <section id="gAlt" class="sheet hidden" role="dialog" aria-modal="true"><div id="gAltBody"></div></section>
@@ -433,8 +446,8 @@ label{display:block;margin:14px 0 6px;font-weight:600}
 
 <section id="gpage" class="page hidden"><header><button id="gpBack">← Zpět</button><h2 style="font-size:26px" id="gpTitle"></h2></header><div class="wrap pv" id="gpBody"></div></section>
 
-<section id="gset" class="page hidden"><header><button id="gsBack">← Zpět</button><h2 style="font-size:26px" id="gsTitle">Nastavení</h2></header>
-  <form class="wrap" id="gForm" novalidate>
+<section id="gset" class="page hidden"><header><h2 style="font-size:30px">Nastav si trénink</h2></header>
+  <div class="wrap" id="gFirstSlot"><form id="gForm" novalidate>
     <p class="mute hidden" id="gsIntro" style="margin:0">Podle toho ti appka sestaví plán a odhadne první závaží. Všechno jde později změnit.</p>
     <label>Kde budeš cvičit hlavně?</label><div class="seg" id="gsLoc" style="margin:0"><button type="button" data-v="gym">V posilovně</button><button type="button" data-v="home">Doma</button></div>
     <p class="mute" style="font-size:14px;margin:6px 0 0">Místo můžeš před každým tréninkem přepnout, plán zůstane společný.</p>
@@ -448,17 +461,16 @@ label{display:block;margin:14px 0 6px;font-weight:600}
     <label>Co ve tvé posilovně není?</label><p class="mute" style="font-size:14px;margin:0 0 6px">Zaškrtnuté stroje do tréninku nezařadíme.</p><details><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600" id="gsMissSum"></summary><div id="gsMiss"></div></details></fieldset>
     <label>Co máš doma?</label><p class="mute" style="font-size:14px;margin:0 0 6px">Jednoručky v páru (kg)</p><div class="dbw" id="gsDb"></div><div id="gsKit" style="margin-top:8px"></div>
     <label>Šetřit trvale</label><div id="gsContra"></div>
-    <label>Průběh a zvuk</label>
+    <label>Průběh</label>
     <label class="chk"><input type="checkbox" id="gsSuper"> Spojovat cviky do dvojic, když jsou na jednom místě (ušetří čas)</label>
-    <label class="chk"><input type="checkbox" id="gsVoice"> Hlasové pokyny (čeština)</label><div class="seg" style="margin:4px 0 8px"><select id="gsWho" aria-label="Hlas" style="flex:2"><option value="m">Mužský, hluboký</option><option value="f">Ženský, jemný</option><option value="device">Hlas telefonu</option></select><button type="button" id="gsTry" style="background:var(--card)">▶ Ukázka</button></div><label class="chk"><input type="checkbox" id="gsBeep"> Pípnutí na konci pauzy</label><label class="chk"><input type="checkbox" id="gsMusic"> Hudba z aplikace</label><label class="chk iosloud hidden"><input type="checkbox"> Hrát i v tichém režimu iPhonu (zastaví hudbu z jiných aplikací)</label>
-    <div id="gsMore"><div id="gOffBox" class="hidden"><label>Offline</label><button type="button" id="gOffBtn" style="background:var(--card);padding:0 16px">Stáhnout videa a hlas do telefonu</button><p class="mute" id="gOffMsg" style="font-size:14px;margin:6px 0 0">V posilovně bývá slabý signál. Stačí stáhnout jednou přes Wi-Fi.</p></div><div id="gBkSlot"></div></div>
+    
     <p id="gsErr" role="alert" style="color:var(--activation);margin:14px 0 0"></p>
     <button class="go" type="submit" id="gsSave" style="margin-top:6px">Uložit</button>
     <button type="button" id="gsHave" class="hidden" style="background:none;width:100%;text-decoration:underline">Mám zálohu z jiného zařízení</button>
     <p class="mute" style="font-size:14px">V těhotenství, po porodu nebo při léčbě se nejdřív poraď s lékařem nebo fyzioterapeutem.</p>
-  </form></section>
+  </form></div></section>
 
-<section id="choose" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="ch_t"><div><h2 style="font-size:32px" id="ch_t">Co chceš trénovat?</h2><p class="mute" style="margin:4px 0 0">Mezi programy můžeš kdykoli přepnout nahoře na úvodní stránce.</p>
+<section id="choose" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="ch_t"><div><h2 style="font-size:32px" id="ch_t">Co chceš trénovat?</h2><p class="mute" style="margin:4px 0 0">Mezi programy můžeš kdykoli přepnout nahoře.</p>
   <div class="pick2"><button data-prog="gym"><img src="videos/g/hip_thrust.jpg" alt=""><b>Síla pro ženy</b><small>posilovna se stroji nebo doma s činkami a gumami</small></button><button data-prog="core"><img src="videos/plank.jpg" alt=""><b>Core a paže</b><small>doplněk k plavání, kolu a běhu, doma na podložce</small></button></div></div></section>
 
 <!-- ===== Upozornění ===== -->
@@ -489,6 +501,7 @@ label{display:block;margin:14px 0 6px;font-weight:600}
 <script src="music.js"></script>
 <script src="figures.js"></script>
 <script src="engine.js"></script>
+<script src="sync.js"></script>
 <script src="app.js"></script>
 <script src="gym.js"></script>
 </body>
